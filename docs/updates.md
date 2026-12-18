@@ -31,6 +31,13 @@ Services sharing a network namespace are updated together: selecting either the 
 
 Readiness has two checks: Compose waits for the selected containers and their defined health checks, then doctor probes the affected service scope. `--wait-seconds` defaults to 300 and permits 1–21600 for a documented long migration window. For major Uptime Kuma/database changes, read the release-specific migration guidance and allow the necessary time; an early timeout is a failure report, not a reason to kill a still-working migration blindly. Doctor retries for at most 300 additional seconds.
 
+The encrypted pre-update manifest retains the installed source revision for
+each affected service separately from the candidate checkout revision. Keep
+the matching snapshot through the entire recovery window. The
+[retention preview](recovery.md#preview-retention) protects rollback snapshots.
+If a disabled app has an older image, follow the [retained app procedure](access.md#return-a-disabled-app-to-service)
+before running the scoped updater.
+
 Private mode0600 records live in `local/update-history/`, `local/last-update.json`, and `local/current-deployment.json`. Each attempt records its phase, selected services, candidate source revision, known previous source revisions, actual old image identities, and the verified snapshot ID. Successful records are written only after scoped readiness and installed-image verification. They do not attest to off-host client flows or household security.
 
 If an update fails:

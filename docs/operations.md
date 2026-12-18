@@ -6,6 +6,24 @@ router, monitor, phone-delivery, or restore readiness. Complete the applicable
 No timer, monitor, notification destination, or household subscription is
 installed automatically.
 
+## A maintenance routine
+
+![Example of two separate issues. Free space at 12% is below 20%. The last full backup at 41 hours exceeds the 36-hour limit.](guide/art/check-2.svg)
+
+Vary the sample readings in **Technical notes** in the
+[offline guide](guide/index.html#check). This only changes the example.
+
+| When | What to check |
+| --- | --- |
+| After a change or alert | Run `./pi doctor --summary`, check the affected task on its usual device and confirm recovery. |
+| Weekly | Confirm a complete scheduled backup reached the independent destination. Review storage growth and missed alerts. |
+| Every four weeks | Run `./pi doctor --home-baseline --summary`. Recheck expiring accounts and device keys, retired devices, firmware, supported software and [reviewed updates](updates.md). Renew evidence only after actual checks. |
+| Quarterly and before a migration | Restore a sample in isolation, check offline instructions and test the second management path. |
+
+Use an existing calendar for these reminders. The weekly and quarterly
+intervals are suggested defaults. Changes to network or account settings
+require earlier checks. Manual evidence expires after 30 days.
+
 ## Keep Homer useful
 
 Back up and edit the existing `homer/assets/config.yml`; preserve personal links
@@ -13,9 +31,11 @@ and styling. Use the real private HTTPS URLs listed by
 `python3 -B scripts/access.py plan`, then verify the routes were applied and open
 them from an allowed client. Add only enabled services and remove links when a
 module is disabled. A planned URL is not proof of a working route. Use short names
-such as DNS, Health, Reading, and Administration; never put tokens, passwords,
+such as Room controls or Reading. Never put tokens, passwords,
 private document titles, or token-bearing query strings in dashboard links.
-Check login and denied-client behavior separately; see [access](access.md).
+For a shared page, follow the [household layout](household.md#put-everyday-actions-first)
+and keep administration in owner-only bookmarks. Check login and denied-client
+behavior separately using [access](access.md).
 
 ## Register native monitors and notifications
 
@@ -46,33 +66,48 @@ When ready to send, explicitly test the destination in the UI and confirm receip
 on the phone in the background. Use a disposable endpoint to verify one failure
 and one recovery notification. No notification is sent by repository setup.
 An on-Pi Kuma instance cannot report its own full power/network failure; that
-requires a tested observer outside the Pi's failure boundary.
+requires a tested observer outside the Pi's failure boundary. The
+[optional timer examples](monitoring.md) separate reachability from failed
+household checks. Configure the receiver to alert on a missed interval and
+recovery, keeping successful check-ins silent.
 
 ## Backups and freshness
 
-Follow [recovery](recovery.md) to configure the encrypted off-device destination
-and complete an application restore drill. Inspect the actual completion marker:
+Follow [recovery](recovery.md) to prepare encrypted off-device storage and test
+restoration. Use `./pi doctor --summary` to review the last full record. Missing,
+invalid or incomplete coverage and a daily backup older than 36 hours need
+attention. After enabling another service, arrange a new complete backup.
+Confirm the recorded snapshot is still available at the independent destination.
 
-```sh
-date -u
-python3 -m json.tool local/last-backup.json
-```
+### Schedule only after a recovery drill
 
-For a daily policy, investigate a missing marker or `completed_at` older than
-36 hours. Verify its `services` covers the complete intended deployment and its
-snapshot exists; a fresh optional-app-only backup does not establish core
-recovery. Reject `local_test_only` as off-device evidence. A network repository
-prefix alone does not prove a physically independent backup destination.
-Kuma's URL/DNS monitors do not check backup age or application restore success:
-review these explicitly until an owner-selected monitoring integration is tested.
+1. Prove DNS fallback, independent management and an isolated application
+   restore. Check staging space and how long each service pauses during a
+   complete manual run. Leave the timer off if a pause would strand anyone.
+2. Make private copies of the [backup service](monitoring/home-pi-backup.service)
+   and [daily timer](monitoring/home-pi-backup.timer). Set the checkout owner,
+   absolute working directory and agreed local time. Keep the job away from
+   speed tests and updates. Keep `Persistent=false` to avoid a catch-up pause
+   after boot. Check any required access to the backup repository from the
+   service account, including SSH trust without an interactive login.
+3. The example deliberately omits permission to pause running DNS. After
+   approving that interruption, append `--allow-dns-interruption` to the private
+   service's `ExecStart` line. Keep the full selection. Use
+   `Environment=PI_DOCKER_SUDO=1` only for existing noninteractive sudo access.
+   Never put repository credentials in a unit or source the checkout environment.
+4. On the Pi, verify the two private copies with `systemd-analyze verify`.
+   Install the reviewed pair in `/etc/systemd/system/` and reload systemd.
+   In the agreed window, start only `home-pi-backup.service` once. Confirm
+   service recovery, the full snapshot ID at the destination and a passing
+   `./pi doctor --operations --summary` before enabling `home-pi-backup.timer`.
+   Check the next scheduled run and its snapshot separately.
 
-For scheduled backups, use one owner-installed systemd timer running
-`scripts/backup.sh --allow-dns-interruption` as the checkout owner, from this
-checkout. Validate the command manually and arrange DNS continuity and alternate
-management first. Choose a maintenance window, avoid speed tests/updates, and
-use `Persistent=false` to avoid an unexpected catch-up DNS pause after boot.
-Inspect the timer and completed snapshot; missing runs require investigation.
-A timer alone does not provide stale-backup alerts.
+The example allows three hours for the run and seven minutes for a graceful
+stop. [Mixed termination](https://www.freedesktop.org/software/systemd/man/latest/systemd.kill.html#KillMode=)
+lets the main process handle cancellation. If a backup is interrupted, follow
+[writer recovery](recovery.md#recover-an-interrupted-backup). Disable the timer
+to retire the schedule and let any active job finish. Use the separate
+[missed-check monitor](monitoring.md) to detect stale backups.
 
 ## Retention and capacity
 

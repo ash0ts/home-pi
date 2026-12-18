@@ -42,9 +42,10 @@ Keep the backend on HTTP8384; Tailscale supplies the browser-facing HTTPS.
 
 Follow [access enrollment](../../docs/access.md#https-registration), preserving
 existing entries and adding `syncthing` only after login works. Grant only the
-chosen administrators TCP8452, apply its owned HTTPS route, test allowed/denied
-clients and add the verified URL to Homer. GUI access and sync transport are
-different permissions; an HTTPS route does not carry file synchronization.
+chosen administrators TCP8452, apply its owned HTTPS route and test allowed and
+denied clients. Save **Sync settings** in the owner's private bookmarks. Open
+the actual documents on a paired computer. GUI access and sync transport are
+different permissions. The HTTPS route does not carry file synchronization.
 
 ## Choose the sync connection before pairing
 
@@ -72,6 +73,14 @@ listeners require a separate reviewed network design. Do not expose data ports
 by relaxing the shared admin-bind policy.
 
 ## Pair one computer and folder
+
+For a [household handbook](../../docs/household.md#find-a-manual-when-the-internet-is-out),
+try a single appliance folder with a harmless manual. Choose
+[Send Only on the laptop and Receive Only on the Pi](https://docs.syncthing.net/users/foldertypes.html).
+Turn on [Simple File Versioning](https://docs.syncthing.net/users/versioning.html)
+on the Pi with a small retention limit. It archives incoming replacements
+and deletions. Local edits on the Pi have no such protection. Review conflicts
+before using Override Changes or Revert Local Changes, which can discard files.
 
 1. Compare device IDs through a trusted channel and approve the exact personal
    devices in each native UI. Do not enable automatic folder acceptance.

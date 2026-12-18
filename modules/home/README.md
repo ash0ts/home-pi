@@ -63,6 +63,8 @@ unchanged in the application's HTTP settings so the declared backend stays valid
 
 ## Add the first device
 
+![A sample wet sensor under a sink creates a notice inside Home Assistant. Phone alerts require separate setup.](../../docs/guide/art/leak-2.svg)
+
 The app uses an isolated bridge and no privileged mode, host networking, Docker
 socket, radio or host D-Bus mount. Add a compatible IP-based integration manually
 using the device's actual address. LAN multicast discovery does not cross this
@@ -72,6 +74,9 @@ network path. Do not open admin access to every guest/IoT device to make it work
 
 Pick one integration with documented local support, give the device a stable
 address, add one dashboard card and one harmless automation in the native UI.
+See [everyday examples](../../docs/household.md#try-one-useful-automation)
+for a moisture notice or a bedtime lamp control. Keep a physical fallback and
+verify the dashboard when the device is unavailable or its report is stale.
 Test its trigger, expected result, reconnect and app restart. Notifications need
 their own owner-selected destination and actual receipt test. Do not create an
 automation affecting heating, locks or other critical equipment as a first test.

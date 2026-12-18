@@ -1,5 +1,24 @@
 # Diagnostics and evidence
 
+## Start with the symptom
+
+![Example of one phone with working Wi-Fi but failed name lookups because the selected Pi is unavailable.](guide/art/dns-1.svg)
+
+Run `./pi doctor --summary` on the Pi for a short list of issues and the first
+action. Use `./pi doctor` for every check or `./pi status` for the JSON report.
+The summary and detailed views use the same exit codes. An incomplete household
+review does not prevent individual apps from running.
+
+| Symptom | First comparison | Next step |
+| --- | --- | --- |
+| One device cannot join Wi-Fi | Can a second device join the same network? | Check that client's saved network and the router's device list. Leave DNS alone. |
+| Several devices lost internet | Compare wired access, the router's upstream status and a normal lookup with a directed Pi-hole lookup. | If the router is online and DNS fails, follow [DNS recovery](home-security.md#client-dns-coverage-and-outage-recovery). |
+| Apps work at home but fail away | Compare Tailscale enrollment, the registered private URL and a signed-in browser on an authorized client. | Check [route conflicts](access.md#review-unexpected-access). Remote DNS is optional. |
+| Only one app fails | Compare `./pi doctor --services SERVICE` with its private HTTPS page and application login. | Fix the failing layer. If the app is healthy, check client permissions and the saved link. |
+| Everything slows down or the Pi disappears | Compare the [external heartbeat](monitoring.md) with local power, storage, temperature and free memory. | Use alternate access. Check [capacity](operations.md#retention-and-capacity) before adding load or scheduling another backup. |
+
+## Detailed checks
+
 Run `./scripts/doctor.sh` on the Docker host. It reads the configured project and
 desired services, inspects narrow container fields, and prints controlled,
 redacted observations. It never prints container environments, health logs,
@@ -9,6 +28,7 @@ Full production Compose output must remain private.
 ```sh
 ./scripts/doctor.sh --json
 ./scripts/doctor.sh --services pihole tailscale homer --wait 90
+./pi doctor --operations --summary
 ./scripts/doctor.sh --home-baseline --json
 ```
 
@@ -19,11 +39,26 @@ and Docker command has its own timeout, so wall-clock time can exceed the retry
 window by the current probe pass. Missing non-enrollment configuration returns
 promptly. There is no fixed startup sleep or full-stack restart.
 
-An enabled runtime check with `FAIL` or `NEEDS_CONFIGURATION` makes doctor exit
-1. Missing home controls always appear in the report, but affect the exit status
-only with `--home-baseline`. In that mode every required control must have a
-fresh owner observation. Successful container health never becomes a home
-security claim.
+Choose the check that matches the decision. Required checks with `FAIL` or
+`NEEDS_CONFIGURATION` cause exit 1 in their scope.
+
+| Decision | Command | What must pass |
+| --- | --- | --- |
+| Can the selected services run? | `./pi doctor --summary` | Runtime checks, including local probes and disk capacity. Other findings remain visible. |
+| Should the [scheduled monitor](monitoring.md) send its check-in? | `./pi doctor --operations --summary` | All selected services, disk capacity, declared storage, backup coverage, writer recovery, Docker Engine and private routes. Service filters are refused. |
+| Is the full household review current? | `./pi doctor --home-baseline --summary` | Runtime and automatic checks, observed firewall backend and all required owner and network observations. Run without a service filter for the full review. |
+
+Automatic checks skip the manual evidence file and the firewall backend
+observation. A supported daemon may omit that field. An overdue review still
+needs attention, even when the scheduled monitor succeeds. Verify effective
+rules, client denial, app login and restoration separately.
+
+The [full backup record](recovery.md#run-and-schedule-backups) is assessed
+against **all selected services**, even for a scoped runtime check. A missing
+record stays pending. A record older than 36 hours or missing a selected
+service fails the daily check. If `backup.writer` appears during maintenance,
+wait for the active job to finish. A remaining warning needs
+[interrupted backup recovery](recovery.md#recover-an-interrupted-backup).
 
 ## What is checked
 
@@ -43,9 +78,10 @@ HTTP client tools exist inside the image.
   dumping peer data. Identity persistence and denied-client tests remain live
   acceptance checks.
 - Speedtest/Webtop config-directory ownership matches declared PUID/PGID.
-- Writable state mount filesystems meet the proposed 20% free threshold. Inaccessible
-  sources require running on the real Docker host. A capacity check does not
-  prove an external disk is the expected mounted device; validate that before start.
+- Writable state filesystems meet the proposed 20% free threshold. Unreadable
+  named volumes require a separate capacity check. Check `storage.mounts` for
+  expected mount points and any configured device identities in `local/storage.json`.
+  Undeclared hardware and the contents of a filesystem still need owner review.
 
 Home Assistant and Syncthing use the same container/listener/HTTP checks. Their
 device automations, proxy login and file synchronization require the separate
@@ -122,6 +158,8 @@ Retest immediately after relevant topology/account changes even if the date is
 still fresh; the script cannot detect an unrecorded owner change.
 
 JSON reports have `schema_version: 1`, `observed_at`, `runtime_scope`, `services`,
-`runtime_ready`, `home_baseline_verified`, and `checks`. Every check has `id`,
+`runtime_ready`, `operations_ready`, `home_baseline_verified`, and `checks`.
+A scoped run leaves `operations_ready` null. Automatic-only runs leave
+`home_baseline_verified` false. Every check has `id`,
 `module`, `scope`, `status`, `method`, `observed_at`, controlled `evidence`,
 `next_action`, and `required`. These are dated observations, not certification.

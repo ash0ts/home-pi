@@ -1,6 +1,18 @@
 # Home Pi
 
-A few useful home services, together on a Raspberry Pi: ad filtering, private remote access and a home page for your apps.
+Keep using your usual Wi-Fi. Your router connects the house to the internet.
+The Pi gives you a private home page, filtering for the devices you choose
+and a way to reach your apps when you're away.
+
+**[Illustrated guide](docs/guide/README.md)** · [Print edition](docs/guide/household.pdf) · [Household setup](docs/household.md) · [Guest card](docs/household/guest-card.html) · [Troubleshooting](docs/diagnostics.md#start-with-the-symptom)
+
+[![An example living room. A cable connects the Pi to the router. The phone stays on home Wi-Fi and the lamp keeps its manual switch.](docs/guide/art/home-1.svg)](docs/guide/README.md)
+
+Open [the interactive guide](docs/guide/index.html) locally to compare two
+views of each task. **Technical notes** explains the settings and links to the
+files behind the drawing. Save the PDF to your phone and open **page 7** with
+Wi-Fi and mobile data off. The [Home help card](docs/household.md#put-everyday-actions-first)
+gives everyone a place to find that copy while the Pi is online.
 
 ## What you get
 
@@ -23,9 +35,10 @@ Ad filtering, remote access and the browser VPN each do a different job. The bro
 
 ## Start here
 
+- **Exploring?** Run `./pi modules --catalog` from the checkout to see the options before setup.
 - **Pi not set up yet?** Start with [first boot](docs/setup.md#if-your-pi-is-not-set-up-yet), then get the core apps running.
 - **Already running Home Pi?** Start with [existing installations](docs/setup.md#existing-installations) to keep your settings and data.
-- **Picking up where we left off?** Open the [remaining-work checklist](docs/TODO.md). The repository work is merged; the next step is setting up the Pi and testing one personal device.
+- **Checking a running Pi?** Run `./pi doctor --summary` on the Pi for the next action. Use the [remaining-work checklist](docs/TODO.md) to pick up an unfinished task.
 
 The code and automated checks are in place. Checks on the actual Pi and home network are still pending; [delivery notes](docs/implementation-status.md) record what has been tested.
 
@@ -35,9 +48,11 @@ The code and automated checks are in place. Checks on the actual Pi and home net
 | --- | --- |
 | Open my apps privately | [Access and sign-in](docs/access.md) |
 | See what’s working or troubleshoot a problem | [Diagnostics](docs/diagnostics.md) |
-| Back up or recover my data | [Backup and recovery](docs/recovery.md) |
+| Recover from a lost phone, failed disk or outage | [Get back in](docs/recovery.md#when-a-phone-or-the-pi-is-lost) · [Backup and recovery](docs/recovery.md) |
 | Update the apps | [Reviewed updates](docs/updates.md) |
-| Set up dashboard links, monitoring and schedules | [Everyday operations](docs/operations.md) |
+| Know when something breaks | [Everyday operations](docs/operations.md) · [Independent outage alerts](docs/monitoring.md) |
+| Schedule backups after a successful restore | [Backup schedule and DNS continuity](docs/operations.md#schedule-only-after-a-recovery-drill) |
+| Find a manual or warranty | [Household handbook](docs/household.md#find-a-manual-when-the-internet-is-out) |
 | Organize devices, guest Wi-Fi and DNS filtering at home or away | [Start with your network](docs/network.md) |
 | Try a home automation or sync a personal folder | [Home Assistant](modules/home/README.md) · [Syncthing](modules/files/README.md) |
 | Try the feed reader or private browser | [Reading](modules/reading/README.md) · [Browser](modules/browser/README.md) |
