@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>Use a second trusted device</title>
+<desc>The same trusted laptop lists the missing phone and Home Pi separately. Leave the Home Pi identity in place when removing the phone. Secure other accounts separately.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<rect x="71" y="123" width="224" height="398" rx="38" fill="#242522" stroke="#242522" stroke-width="2.5"/>
+<rect x="79" y="131" width="208" height="382" rx="32" fill="#ffffff" stroke="#ffffff" stroke-width="2.5"/>
+<rect x="152.0" y="140" width="62" height="12" rx="7" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="139.0" y="495" width="88" height="4" rx="2" fill="#242522" stroke="#242522" stroke-width="1"/>
+<path d="M69 213v29m0 12v43M297 226v54" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(251 160) scale(0.36)">
+<path d="M-12.8 -9.6A16 16 0 0 1 12.8 -9.6" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-23.200000000000003 -17.4A29 29 0 0 1 23.200000000000003 -17.4" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-33.6 -25.2A42 42 0 0 1 33.6 -25.2" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="0" cy="0" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+</g>
+<path d="M105 159v-4" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M111 159v-7" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M117 159v-10" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M123 159v-13" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(183 264)">
+<path d="M-15 0v-14a15 15 0 0 1 30 0v14" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="-23" y="0" width="46" height="37" rx="4" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<circle cx="0" cy="15" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+<path d="M0 15v10" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="183" y="355" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Lost phone</text>
+<text x="183" y="392" font-size="21" font-weight="400" fill="#60625d" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Marked lost</text>
+<text x="69" y="76" font-size="26" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Missing device</text>
+<rect x="438" y="100" width="657" height="424" rx="16" fill="#242522" stroke="#242522" stroke-width="2.5"/>
+<rect x="450" y="120" width="633" height="388" rx="5" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<circle cx="766.5" cy="110" r="3" fill="#b6b7af" stroke="#242522" stroke-width="1"/>
+<path d="M402 524h729v6q-8 15 -32 15h-665q-22 0 -32 -15Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M708.5 524q5 9 14 9h88q8 0 14 -9" fill="#b6b7af" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="471" y="174" font-size="30" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Private network devices</text>
+<path d="M471 200H1061" fill="none" stroke="#b6b7af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="469" y="228" width="593" height="92" rx="7" fill="#ffffff" stroke="#ec5b28" stroke-width="2.5"/>
+<rect x="493" y="247" width="29" height="52" rx="6" fill="#ffffff" stroke="#242522" stroke-width="2"/>
+<path d="M502 292h11" fill="none" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="550" y="281" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Lost phone</text>
+<rect x="814" y="249" width="222" height="51" rx="6" fill="#e8e9e3" stroke="#242522" stroke-width="1.7"/>
+<text x="925" y="282" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Remove phone</text>
+<rect x="469" y="354" width="593" height="92" rx="7" fill="#ffffff" stroke="#b6b7af" stroke-width="1.7"/>
+<g transform="translate(490 393) scale(.22)">
+<g transform="translate(0 0)">
+<path d="M0 0L27 -32H195L168 0Z" fill="#ffffff" stroke="#242522" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M168 0L195 -32V29L168 61Z" fill="#b6b7af" stroke="#242522" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="0" y="0" width="168" height="61" rx="3" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<path d="M49 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M59 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M69 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M79 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M89 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M99 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M109 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M119 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="11" y="9" width="36" height="18" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="16" y="14" width="26" height="6" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="11" y="33" width="36" height="18" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="16" y="38" width="26" height="6" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="55" y="9" width="36" height="18" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="60" y="14" width="26" height="6" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="55" y="33" width="36" height="18" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="60" y="38" width="26" height="6" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<path d="M107 9H156V51H107Z" fill="#ffffff" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M113 16H150V39H142V45H121V39H113Z" fill="#242522" stroke="#242522" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M118 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M122 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M126 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M130 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M134 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M138 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M142 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<text x="550" y="408" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Home Pi</text>
+<circle cx="837" cy="400" r="15" fill="#ec5b28" stroke="#242522" stroke-width="2"/>
+<path d="M829.5 400l5.1000000000000005 5.25l10.200000000000001 -11.1" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="869" y="407" font-size="23" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Kept</text>
+<path d="M296 274H437" fill="none" stroke="#ec5b28" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
+<text x="438" y="76" font-size="26" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Second trusted device</text>
+<text x="71" y="610" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Choose the missing phone by its device name.</text>
+<path d="M595 604L1144 604L1144 274L1058 274" fill="none" stroke="#ec5b28" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1058" cy="274" r="7" fill="#ec5b28" stroke="#ffffff" stroke-width="1.7"/>
+</svg>

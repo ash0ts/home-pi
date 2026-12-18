@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Generated from the editable figures, artwork and reader in docs/guide. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Home Pi · Illustrated guide</title>
+<style>$css</style>
+</head>
+<body>
+<a class="skip" href="#reading">Skip to the current task</a>
+<header>
+  <div class="top">
+    <h1>
+      <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round">
+        <path d="M3 21V12L20 3L37 12V28L20 37L3 28Z" fill="var(--white)"/>
+        <path d="M3 12L20 21V37L3 28Z" fill="var(--panel)"/>
+        <path d="M20 21L37 12V28L20 37Z" fill="var(--accent)"/>
+        <path d="M8 20L15 24M8 25L15 29M12 8L29 16"/>
+      </svg>
+      Home Pi <span>Illustrated guide</span>
+    </h1>
+    <div class="actions">
+      <button type="button" id="print">
+        <svg aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path d="M6 8V2H18V8M6 18H2V8H22V18H18M6 14H18V22H6Z"/><path d="M16 11H19"/>
+        </svg>Print<span> guide</span>
+      </button>
+      <button type="button" id="menu" aria-controls="toc" aria-expanded="false">Topics</button>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <nav aria-label="Topics" id="toc">
+    $contents
+    <p>Illustrations only. These examples never connect to your devices.</p>
+  </nav>
+  <main id="reading" tabindex="-1">
+    <div class="toolbar">
+      <div id="counter"></div>
+      <nav aria-label="Guide pages">
+        <button type="button" id="back" aria-label="Previous view">←</button>
+        <button type="button" id="next">Next <span aria-hidden="true">→</span></button>
+      </nav>
+    </div>
+    <noscript><p>All views are shown below. The examples use fictional devices and readings.</p></noscript>
+    $chapters
+    <p class="footnote">Illustrations only. Your devices and settings stay unchanged.</p>
+  </main>
+</div>
+<dialog aria-label="Enlarged drawing">
+  <div class="dialog-top"><span>Scroll across to see the whole drawing.</span><button type="button" id="close">Close ×</button></div>
+  <div class="pan" tabindex="0" role="region" aria-label="Drawing. Scroll horizontally or use arrow keys."></div>
+</dialog>
+<fieldset id="sample">
+  <legend>Try example readings</legend>
+  <label for="space">Free disk space <strong id="space-value"></strong></label>
+  <input id="space" type="range" min="0" max="100" value="42">
+  <label for="age">Time since the full backup <strong id="age-value"></strong></label>
+  <input id="age" type="range" min="0" max="72" value="18">
+  <label><input id="coverage" type="checkbox" checked> All selected services are covered</label>
+  <output id="verdict" for="space age coverage"></output>
+</fieldset>
+<div class="visually-hidden" id="announcement" role="status" aria-live="polite"></div>
+<script>$js</script>
+</body>
+</html>

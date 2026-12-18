@@ -25,7 +25,9 @@ jobs:
       - name: Shell formatting
         run: shfmt -d -i 2 -ci setup.sh pi scripts/*.sh scripts/lib/*.sh tests/*.sh
       - name: YAML lint
-        run: yamllint docker-compose.yaml modules .github/workflows .yamllint.yaml
+        run: yamllint docker-compose.yaml modules .github/workflows .yamllint.yaml docs/household
+      - name: Check offline guide sources and exports
+        run: python3 -B docs/guide/build.py --check
       - name: Immutable image and ARM64 manifest verification
         run: python3 -B scripts/check_images.py --registry
       - name: Secret scan

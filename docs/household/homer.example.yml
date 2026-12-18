@@ -1,0 +1,24 @@
+# Merge only verified, enabled destinations into the existing private config.
+# Copy docs/guide/household.pdf to a free path in Homer assets first.
+title: Home
+subtitle: Everyday
+columns: "1"
+connectivityCheck: true
+footer: false
+services:
+  - name: At home
+    items:
+      - name: Sites won’t open
+        subtitle: Save the guide offline · see page 7
+        icon: fas fa-book-open
+        url: "/assets/home-help.pdf#page=7"
+
+# To add an optional card, replace its sample URL and remove the leading #.
+#      - name: Room controls
+#        subtitle: Open Home Assistant
+#        icon: fas fa-house
+#        url: https://home.example.invalid:8451/
+#      - name: Reading
+#        subtitle: Pick up a saved story
+#        icon: fas fa-book
+#        url: https://home.example.invalid:8450/

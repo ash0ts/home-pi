@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>Turn Reading off and keep its files</title>
+<desc>The Home page links to an optional reader. Removing its link and disabling Reading stops only that service. Saved stories remain on disk. DNS and private access keep running in the intended result.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<rect x="59" y="90" width="298" height="497" rx="38" fill="#242522" stroke="#242522" stroke-width="2.5"/>
+<rect x="67" y="98" width="282" height="481" rx="32" fill="#ffffff" stroke="#ffffff" stroke-width="2.5"/>
+<rect x="177.0" y="107" width="62" height="12" rx="7" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="164.0" y="561" width="88" height="4" rx="2" fill="#242522" stroke="#242522" stroke-width="1"/>
+<path d="M57 180v29m0 12v43M359 193v54" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(313 127) scale(0.36)">
+<path d="M-12.8 -9.6A16 16 0 0 1 12.8 -9.6" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-23.200000000000003 -17.4A29 29 0 0 1 23.200000000000003 -17.4" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-33.6 -25.2A42 42 0 0 1 33.6 -25.2" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="0" cy="0" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+</g>
+<path d="M93 126v-4" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M99 126v-7" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M105 126v-10" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M111 126v-13" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="89" y="190" font-size="32" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Home</text>
+<path d="M87 217H328" fill="none" stroke="#b6b7af" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="88" y="283" font-size="23" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Reading link</text>
+<text x="88" y="313" font-size="23" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">removed</text>
+<text x="61" y="56" font-size="26" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Private bookmarks</text>
+<text x="509" y="56" font-size="26" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Services on the Pi</text>
+<path d="M500 101H706L727 122H1140V604H500Z" fill="#ffffff" stroke="#242522" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="530" y="172" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Optional app</text>
+<path d="M530 197H1110" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="535" y="227" width="235" height="131" rx="6" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<text x="560" y="273" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Reading</text>
+<rect x="560" y="305" width="20" height="20" rx="1" fill="#242522" stroke="#242522" stroke-width="1"/>
+<text x="598" y="322" font-size="23" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Stopped</text>
+<path d="M905 240Q905 218 1000 218T1095 240V320Q1095 343 1000 343T905 320Z" fill="#e8e9e3" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M905 240Q905 262 1000 262T1095 240" fill="none" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1000" y="294" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Saved stories</text>
+<text x="1000" y="322" font-size="21" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">on disk</text>
+<text x="530" y="420" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Core services</text>
+<path d="M530 441H1110" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="552" cy="489" r="14" fill="#ec5b28" stroke="#242522" stroke-width="2"/>
+<path d="M545.0 489l4.760000000000001 4.8999999999999995l9.520000000000001 -10.36" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="577" y="497" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">DNS</text>
+<circle cx="704" cy="489" r="14" fill="#ec5b28" stroke="#242522" stroke-width="2"/>
+<path d="M697.0 489l4.760000000000001 4.8999999999999995l9.520000000000001 -10.36" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="729" y="497" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Private access</text>
+<circle cx="940" cy="489" r="14" fill="#ec5b28" stroke="#242522" stroke-width="2"/>
+<path d="M933.0 489l4.760000000000001 4.8999999999999995l9.520000000000001 -10.36" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="965" y="497" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Home page</text>
+<text x="530" y="560" font-size="23" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Verify all three on a personal device.</text>
+<text x="60" y="630" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Clean up bookmarks too.</text>
+</svg>

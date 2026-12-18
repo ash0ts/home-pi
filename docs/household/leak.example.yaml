@@ -1,0 +1,20 @@
+# One automation for a moisture sensor where "on" means wet.
+# Replace both IDs before saving. This only posts in Home Assistant.
+alias: Check for a water leak
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.example_moisture
+    to: "on"
+  - trigger: homeassistant
+    event: start
+conditions:
+  - condition: state
+    entity_id: binary_sensor.example_moisture
+    state: "on"
+actions:
+  - action: persistent_notification.create
+    data:
+      notification_id: example_moisture_check
+      title: Possible water leak
+      message: The moisture sensor reported wet. Check the area and follow the home handbook.
+mode: single

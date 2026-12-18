@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "watch",
+  "kind": "comparison",
+  "title": "Understand an outage alert",
+  "eyebrow": "When things go wrong",
+  "topic": "Missing check-ins",
+  "provenance": "illustrative",
+  "summary": "An independent receiver outside the house can notice when the Pi goes quiet, even during a power cut.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "On time",
+      "body": "In this example the Pi checks in every five minutes. Each arrival gives it another fifteen minutes before the receiver raises an alert."
+    },
+    {
+      "id": "second",
+      "title": "Overdue",
+      "body": "If the last message was at 08:00, the receiver has heard nothing for sixteen minutes. Check home power, internet service and the check-in timer before assuming the Pi failed."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "On time",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/watch-1.svg",
+      "detail": [1030, 223],
+      "caption": "At 08:16 the latest check-in is one minute old. The receiver is still hearing from the Pi."
+    },
+    {
+      "id": "second",
+      "label": "Overdue",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/watch-2.svg",
+      "detail": [1030, 223],
+      "caption": "Three missed check-ins put the example past its waiting period. The alert alone cannot identify the cause."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Use a trusted off-site Kuma Push receiver and an independent delivery route. The heartbeat uses a five-minute systemd timer with a suggested 900-second monitor interval. It does not depend on Docker.",
+      "A separate 30-minute check runs ./pi doctor --operations --summary and sends only on success. An overdue owner review does not silence this signal. Verify suppression, expiry, recovery and phone delivery with disposable monitors before activation."
+    ],
+    "example": "OnUnitActiveSec=5min"
+  },
+  "source_links": [
+    {
+      "label": "Monitoring setup",
+      "url": "../monitoring.md"
+    },
+    {
+      "label": "Heartbeat timer",
+      "url": "../monitoring/home-pi-heartbeat.timer"
+    },
+    {
+      "label": "Automatic checks",
+      "url": "../monitoring/home-pi-checks.service"
+    }
+  ]
+}

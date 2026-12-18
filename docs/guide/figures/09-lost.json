@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "lost",
+  "kind": "sequence",
+  "title": "Remove a missing phone",
+  "eyebrow": "When things go wrong",
+  "topic": "Lost phone",
+  "provenance": "illustrative",
+  "summary": "Use a second trusted device. First use the phone maker’s lost-device controls, secure sign-in and revoke affected sessions.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Identify the phone",
+      "body": "Open the private network device list on the trusted computer. Match the missing phone’s name carefully. Keep the Pi and other trusted devices in place."
+    },
+    {
+      "id": "second",
+      "title": "Review access",
+      "body": "Remove the missing phone from Tailscale. Check app sessions, local files, pairing and alerts separately. Check access and notifications again on the replacement."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Identify the phone",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/lost-1.svg",
+      "detail": [919, 323],
+      "caption": "The affected phone and the Pi have separate identities. Choose only the lost phone."
+    },
+    {
+      "id": "second",
+      "label": "Review access",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/lost-2.svg",
+      "detail": [919, 323],
+      "caption": "The lost device’s private connection is revoked. Files already saved on it may remain."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Keep account recovery methods and an independent device available off the Pi. Check device approval and re-enrollment after revocation. Preserve the Pi’s Tailscale state and application keys.",
+      "Review the identity provider, password manager and synced folders separately. Follow the platform-specific recovery steps. Avoid saving codes or passwords in the handbook."
+    ],
+    "example": "./pi doctor --services tailscale"
+  },
+  "source_links": [
+    {
+      "label": "Lost device steps",
+      "url": "../recovery.md#when-a-phone-or-the-pi-is-lost"
+    },
+    {
+      "label": "Account checks",
+      "url": "../home-security.md#owner-controls-and-acceptance"
+    },
+    {
+      "label": "Help sheet",
+      "url": "../household/offline-help.md"
+    }
+  ]
+}

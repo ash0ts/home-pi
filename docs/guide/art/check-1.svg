@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>Both example readings meet the limits</title>
+<desc>Check free space and the age of the last full backup separately. Each bar shows one example value against the same project threshold in both views.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<text x="57" y="75" font-size="29" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Free disk space</text>
+<rect x="378" y="152" width="750" height="50" rx="0" fill="#ffffff" stroke="#242522" stroke-width="2"/>
+<rect x="378" y="152" width="150.0" height="50" rx="0" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<path d="M378 152L378 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M378 179.273L390 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M380 202L402 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M392 202L414 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M404 202L426 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M416 202L438 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M428 202L450 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M440 202L462 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M452 202L474 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M464 202L486 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M476 202L498 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M488 202L510 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M500 202L522 152" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M512 202L528 165.636" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M524 202L528 192.909" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M528 149L528 208" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="378" y="242" font-size="22" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">0%</text>
+<text x="528.0" y="242" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">20%</text>
+<text x="1128" y="242" font-size="22" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">100%</text>
+<text x="453.0" y="278" font-size="21" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Low</text>
+<text x="828.0" y="278" font-size="21" font-weight="400" fill="#60625d" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Enough space</text>
+<path d="M693.0 137v70" fill="none" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="693.0" cy="177" r="12" fill="#ec5b28" stroke="#242522" stroke-width="2.5"/>
+<text x="693.0" y="122" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">42%</text>
+<text x="57" y="163" font-size="46" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">42%</text>
+<circle cx="77" cy="212" r="17" fill="#ec5b28" stroke="#242522" stroke-width="2"/>
+<path d="M68.5 212l5.78 5.949999999999999l11.56 -12.58" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="108" y="219" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Within limit</text>
+<text x="57" y="269" font-size="21" font-weight="400" fill="#60625d" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Keep at least 20% free.</text>
+<text x="57" y="379" font-size="29" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Age of the full backup</text>
+<rect x="378" y="456" width="750" height="50" rx="0" fill="#ffffff" stroke="#242522" stroke-width="2"/>
+<rect x="940.5" y="456" width="187.5" height="50" rx="0" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<path d="M940.5 454.864L940 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M940.5 482.136L952 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M942 506L964 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M954 506L976 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M966 506L988 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M978 506L1000 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M990 506L1012 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1002 506L1024 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1014 506L1036 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1026 506L1048 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1038 506L1060 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1050 506L1072 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1062 506L1084 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1074 506L1096 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1086 506L1108 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1098 506L1120 456" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1110 506L1128 465.091" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1122 506L1128 492.364" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M940.5 453L940.5 512" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="378" y="546" font-size="22" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">0 h</text>
+<text x="940.5" y="546" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">36 h</text>
+<text x="1128" y="546" font-size="22" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">48 h</text>
+<text x="1034.25" y="582" font-size="21" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Late</text>
+<text x="659.25" y="582" font-size="21" font-weight="400" fill="#60625d" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">On time</text>
+<path d="M659.25 441v70" fill="none" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="659.25" cy="481" r="12" fill="#ec5b28" stroke="#242522" stroke-width="2.5"/>
+<text x="659.25" y="426" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">18 h</text>
+<text x="57" y="467" font-size="46" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">18 h</text>
+<circle cx="77" cy="516" r="17" fill="#ec5b28" stroke="#242522" stroke-width="2"/>
+<path d="M68.5 516l5.78 5.949999999999999l11.56 -12.58" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="108" y="523" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Within limit</text>
+<text x="57" y="573" font-size="21" font-weight="400" fill="#60625d" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Review after 36 hours.</text>
+<path d="M55 316H1145" fill="none" stroke="#b6b7af" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

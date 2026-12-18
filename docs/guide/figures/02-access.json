@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "id": "access",
+  "kind": "comparison",
+  "title": "Open Home while away",
+  "eyebrow": "Getting connected",
+  "topic": "Home from anywhere",
+  "provenance": "illustrative",
+  "summary": "Use the same private bookmark on a phone or laptop. Each person signs in with their own account.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Open Home",
+      "body": "On an approved device, connect Tailscale and open the Home bookmark. Choose a household app, then sign in there if asked."
+    },
+    {
+      "id": "second",
+      "title": "Check the boundary",
+      "body": "The owner should test a direct link to Pi-hole administration from the same resident account. Stop and review access if the admin page opens."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Open Home",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/access-1.svg",
+      "detail": [565, 270],
+      "caption": "The resident can reach Home. Each linked app still needs its own access check."
+    },
+    {
+      "id": "second",
+      "label": "Check the boundary",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/access-2.svg",
+      "detail": [565, 460],
+      "caption": "The example policy stops this resident at the network boundary, even with the exact address."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Tailscale Serve publishes Homer on HTTPS 443 to approved residents and owners. Reserve 8443 and 8444 for Pi-hole and Kuma administration. Keep optional grants and remote DNS separate.",
+      "Check allowed and denied identities, direct backends, TLS and application login. A live route missing required enrollment fails the household review. The audit makes no changes."
+    ],
+    "example": "./pi doctor --home-baseline --summary"
+  },
+  "source_links": [
+    {
+      "label": "Role tests",
+      "url": "../../config/tailscale-policy.example.json"
+    },
+    {
+      "label": "Route audit",
+      "url": "../../scripts/access.py"
+    },
+    {
+      "label": "Private access",
+      "url": "../access.md#who-can-open-what"
+    },
+    {
+      "label": "Homer links",
+      "url": "../household/homer.example.yml"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>Check the lamp and the manual switch</title>
+<desc>Illustrative Home Assistant bedroom tile. The light is dark. Off replaces the command, and the same physical switch is within reach.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<g id="lamp-2-nightstand">
+<path d="M48 504L92 414H511L555 504V527H48Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M48 504H555M66 527V624M538 527V624" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="80" y="541" width="444" height="83" rx="3" fill="#f4f3ef" stroke="#242522" stroke-width="2.5"/>
+<ellipse cx="302" cy="576" rx="18" ry="13" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<path d="M284 576V583C284 600 320 600 320 583V576" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M63 512H540M86 550H517" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M302 449C404 449 398 425 471 425S509 413 486 413L465 414" fill="none" stroke="#242522" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M302 449C404 449 398 425 471 425S509 413 486 413L465 414" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="lamp-2-lamp">
+<ellipse cx="299" cy="450" rx="126" ry="30" fill="#b6b7af" stroke="#242522" stroke-width="0"/>
+<path d="M176 432V445C176 488 426 488 426 445V432Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="301" cy="432" rx="125" ry="32" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<path d="M183 449C216 481 390 481 418 449" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M271 429V420H331V429C331 441 271 441 271 429Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="301" cy="420" rx="30" ry="8" fill="#ffffff" stroke="#242522" stroke-width="2"/>
+<path d="M291 262V420C291 425 311 425 311 420V262Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M298 275V416" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M276 231V280C276 291 326 291 326 280V231Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M279 265q22 7 44 0" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M279 271q22 7 44 0" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M279 277q22 7 44 0" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M353 437V429H391V437C391 447 353 447 353 437Z" fill="#e8e9e3" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="372" cy="429" rx="19" ry="6" fill="#ffffff" stroke="#242522" stroke-width="2"/>
+<path d="M358 429V418H386V429Q372 437 358 429Z" fill="#ffffff" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="372" cy="418" rx="14" ry="5" fill="#ec5b28" stroke="#242522" stroke-width="2"/>
+<path d="M129 247C129 130 195 59 301 59C407 59 473 130 473 247Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M137 242C137 160 178 97 234 81M417 120Q451 168 453 228M257 76Q266 72 278 72" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M129 247C129 266 198 279 301 279C404 279 473 266 473 247V239Q301 219 129 239Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="301" cy="239" rx="172" ry="26" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<ellipse cx="301" cy="240" rx="158" ry="18" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<path d="M273 242Q301 252 329 242C329 267 273 267 273 242Z" fill="#ffffff" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M287 252Q301 257 316 252" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="lamp-2-phone">
+<rect x="763" y="131" width="6" height="24" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<rect x="763" y="173" width="6" height="43" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<rect x="763" y="226" width="6" height="43" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<rect x="1118" y="180" width="8" height="62" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<rect x="767" y="45" width="355" height="583" rx="44" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<rect x="774" y="52" width="341" height="569" rx="38" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<rect x="905" y="65" width="80" height="14" rx="7" fill="#242522" stroke="#242522" stroke-width="0"/>
+<circle cx="974" cy="72" r="4" fill="#60625d" stroke="#242522" stroke-width="0"/>
+<path d="M833.2 82.2Q840 76.0 846.8 82.2" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M827.1 77.0Q840 65.4 852.9 77.0" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M821.0 71.8Q840 54.8 859.0 71.8" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="840" cy="88" r="2.8" fill="#242522" stroke="#242522" stroke-width="0"/>
+<rect x="1040" y="72" width="39" height="17" rx="4" fill="#ffffff" stroke="#242522" stroke-width="2"/>
+<rect x="1044" y="76" width="27" height="9" rx="1" fill="#242522" stroke="#242522" stroke-width="0"/>
+<path d="M1083 78V83" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M799 125H823M799 133H823M799 141H823" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="842" y="141" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="842 117 200 36.0">Home Assistant</text>
+<circle cx="1084" cy="126" r="2" fill="#242522" stroke="#242522" stroke-width="0"/>
+<circle cx="1084" cy="133" r="2" fill="#242522" stroke="#242522" stroke-width="0"/>
+<circle cx="1084" cy="140" r="2" fill="#242522" stroke="#242522" stroke-width="0"/>
+<path d="M775 161H1114" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="798" y="216" font-family="IBM Plex Sans, sans-serif" font-size="28" font-weight="600" fill="#242522" data-box="798 188 272 42.0">Bedroom</text>
+<rect x="793" y="242" width="304" height="129" rx="16" fill="#e8e9e3" stroke="#b6b7af" stroke-width="2.5"/>
+<circle cx="835" cy="294" r="28" fill="#ffffff" stroke="#242522" stroke-width="0"/>
+<path d="M819 294C819 272 851 272 851 294ZM835 294V309M824 309H846" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="888" y="280" font-family="IBM Plex Sans, sans-serif" font-size="23" font-weight="600" fill="#242522" data-box="888 257 199 34.5">Bedside lamp</text>
+<text x="894" y="348" font-family="IBM Plex Sans, sans-serif" font-size="23" font-weight="600" fill="#242522" data-box="894 325 144 34.5">Off</text>
+<path d="M892 603H997" fill="none" stroke="#242522" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="lamp-2-labels">
+<path d="M463 173H490L516 147H550" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="463" cy="173" r="4" fill="#242522" stroke="#242522" stroke-width="0"/>
+<text x="562" y="155" font-family="IBM Plex Sans, sans-serif" font-size="25" font-weight="600" fill="#242522" data-box="562 130 168 37.5">Lamp off</text>
+<path d="M797 298H561" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="797" cy="298" r="4" fill="#242522" stroke="#242522" stroke-width="0"/>
+<text x="562" y="281" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="562 257 186 36.0">Status only</text>
+<path d="M388 416L454 370H545" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="388" cy="416" r="4" fill="#242522" stroke="#242522" stroke-width="0"/>
+<text x="557" y="378" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="557 354 204 36.0">Physical switch</text>
+<text x="557" y="410" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="400" fill="#60625d" data-box="557 388 192 33.0">Works by hand</text>
+</g>
+</svg>

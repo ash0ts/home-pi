@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "files",
+  "kind": "sequence",
+  "title": "Find a manual offline",
+  "eyebrow": "Around the house",
+  "topic": "Household handbook",
+  "provenance": "illustrative",
+  "summary": "Keep a copy on the device you will use when the internet is down. Give every appliance its own folder.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "File a manual",
+      "body": "Save the dishwasher manual in Home, then Kitchen, then Dishwasher. Add its warranty and maintenance date. If sharing is set up, let the chosen folder finish syncing."
+    },
+    {
+      "id": "second",
+      "title": "Open offline",
+      "body": "On the laptop, turn off Wi-Fi briefly and open Manual.pdf from the local folder. Reconnect when done. Keep a printed help sheet for times when the device is unavailable."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "File a manual",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/files-1.svg",
+      "detail": [395, 370],
+      "caption": "The laptop keeps the original file. The paired Pi gets a copy of the selected folder."
+    },
+    {
+      "id": "second",
+      "label": "Open offline",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/files-2.svg",
+      "detail": [410, 260],
+      "caption": "The file opens without the Pi. Deletions can sync too, so keep an independent backup."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Start with a non-sensitive manual and one trusted computer. The Syncthing GUI is for the owner. Its HTTPS route does not provide a sync connection. Review pairing and transport separately.",
+      "Confirm both devices are current. Test deletion and recovery with a disposable copy from an independent backup before adding personal documents. Keep emergency instructions outside this dependency."
+    ],
+    "example": "Home/Kitchen/Dishwasher/Manual.pdf"
+  },
+  "source_links": [
+    {
+      "label": "Appliance record",
+      "url": "../household/handbook.md"
+    },
+    {
+      "label": "Pair a folder",
+      "url": "../../modules/files/README.md#pair-one-computer-and-folder"
+    },
+    {
+      "label": "Recovery",
+      "url": "../../modules/files/README.md#backup-restore-and-disable"
+    }
+  ]
+}

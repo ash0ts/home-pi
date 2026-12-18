@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "id": "check",
+  "kind": "comparison",
+  "title": "Read the maintenance checks",
+  "eyebrow": "Looking after the Pi",
+  "topic": "Space and backups",
+  "provenance": "illustrative",
+  "summary": "Check free space and the last complete backup separately. These example numbers describe two possible situations.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Within limits",
+      "body": "With 42% free, this disk has room. A complete backup made 18 hours ago meets the daily schedule’s age limit. The owner still needs to check what it covers."
+    },
+    {
+      "id": "second",
+      "title": "Needs attention",
+      "body": "With only 12% free and a 41-hour-old backup, review storage use and the backup schedule. Preserve existing copies while investigating."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Within limits",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/check-1.svg",
+      "detail": [197, 330],
+      "caption": "The dots fall in the acceptable ranges. A backup still needs a separate restore test."
+    },
+    {
+      "id": "second",
+      "label": "Needs attention",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/check-2.svg",
+      "detail": [197, 330],
+      "caption": "The striped areas show less than 20% free or a backup older than 36 hours."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "The disk check uses free bytes divided by total bytes on each state filesystem. A full backup must cover the current selection even for a scoped runtime check. Missing or unreliable evidence stays unverified.",
+      "Ordinary doctor exit status covers runtime checks. Use --operations for automatic checks including backup coverage and route ownership. Use --home-baseline for the full review, including recent manual evidence."
+    ],
+    "example": "./pi doctor --summary --home-baseline"
+  },
+  "source_links": [
+    {
+      "label": "All checks",
+      "url": "../diagnostics.md"
+    },
+    {
+      "label": "Disk thresholds",
+      "url": "../../scripts/doctor.py"
+    },
+    {
+      "label": "Backup age",
+      "url": "../../scripts/lib/recovery.py"
+    },
+    {
+      "label": "Maintenance",
+      "url": "../operations.md#a-maintenance-routine"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "leak",
+  "kind": "sequence",
+  "title": "Recognize a leak notice",
+  "eyebrow": "Around the house",
+  "topic": "Water sensor",
+  "provenance": "illustrative",
+  "summary": "A sensor can leave a notice inside Home Assistant. Keep independent alarms and the offline help sheet available.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Find the sensor",
+      "body": "Match the kitchen sensor in the app to the one under the sink. Check its location and latest reading. A silent or unavailable sensor cannot confirm that the area is dry."
+    },
+    {
+      "id": "second",
+      "title": "Read the notice",
+      "body": "If a wet reading appears, follow the household’s leak instructions and contact the person listed on the help sheet. Confirm conditions locally before dismissing the notice."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Find the sensor",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/leak-1.svg",
+      "detail": [310, 500],
+      "caption": "The sensor sits below the drain, where its contacts can detect moisture."
+    },
+    {
+      "id": "second",
+      "label": "Read the notice",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/leak-2.svg",
+      "detail": [963, 385],
+      "caption": "The wet signal creates an in-app notice. Phone alerts need separate setup and a delivery test."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Use a compatible local moisture sensor. Verify that on means wet. The example checks on a wet transition and at Home Assistant startup. A fixed notification ID avoids stacking duplicate notices.",
+      "Check the initial reading and test according to the device manual. Check low battery and loss of connection independently. This rule operates no valves or other equipment."
+    ],
+    "example": "binary_sensor.example_moisture  →  persistent_notification.create"
+  },
+  "source_links": [
+    {
+      "label": "Leak automation",
+      "url": "../household/leak.example.yaml"
+    },
+    {
+      "label": "Offline help",
+      "url": "../household/offline-help.md"
+    },
+    {
+      "label": "Device checks",
+      "url": "../../modules/home/README.md#live-acceptance"
+    }
+  ]
+}

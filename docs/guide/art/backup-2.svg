@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>Inspect a restored manual</title>
+<desc>Example. Restore the 02:00 snapshot into a separate location. Open the dishwasher manual and check the filter drawing before reusing the copy.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<g id="backup-2-records">
+<path d="M48 59 q0 -9 9 -9 h210 q6 0 10 5 l24 29 h132 q9 0 9 9 v303q0 9 -9 9 H57q-9 0 -9 -9Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M48 101h394" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="24" fill="#242522" x="67" y="84" text-anchor="start">Last full backup</text>
+<text font-family="IBM Plex Mono, monospace" font-weight="400" font-size="24" fill="#242522" x="74" y="144" text-anchor="start">02:00</text>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="416" y="144" text-anchor="end">5 of 5 services</text>
+<path d="M74 159H416" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M78 204h330" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="89" cy="182" r="10" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<path d="M84 182l4 4 6 -8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="114" y="189" text-anchor="start">Pi-hole</text>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="400" font-size="22" fill="#60625d" x="406" y="189" text-anchor="end">DNS</text>
+<path d="M78 250h330" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="89" cy="228" r="10" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<path d="M84 228l4 4 6 -8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="114" y="235" text-anchor="start">Tailscale</text>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="400" font-size="22" fill="#60625d" x="406" y="235" text-anchor="end">Access</text>
+<path d="M78 296h330" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="89" cy="274" r="10" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<path d="M84 274l4 4 6 -8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="114" y="281" text-anchor="start">Homer</text>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="400" font-size="22" fill="#60625d" x="406" y="281" text-anchor="end">Home page</text>
+<path d="M78 342h330" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="89" cy="320" r="10" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<path d="M84 320l4 4 6 -8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="114" y="327" text-anchor="start">Uptime Kuma</text>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="400" font-size="22" fill="#60625d" x="406" y="327" text-anchor="end">Monitoring</text>
+<rect x="70" y="344" width="348" height="44" rx="4" fill="#ffffff" stroke="#ec5b28" stroke-width="2.5"/>
+<circle cx="89" cy="366" r="10" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<path d="M84 366l4 4 6 -8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="114" y="373" text-anchor="start">Syncthing</text>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="400" font-size="22" fill="#60625d" x="406" y="373" text-anchor="end">Files</text>
+<path d="M48 444 q0 -9 9 -9 h210 q6 0 10 5 l24 29 h132 q9 0 9 9 v135q0 9 -9 9 H57q-9 0 -9 -9Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M48 486h394" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="24" fill="#242522" x="67" y="469" text-anchor="start">Latest backup</text>
+<text font-family="IBM Plex Mono, monospace" font-weight="400" font-size="24" fill="#242522" x="74" y="529" text-anchor="start">08:00</text>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="416" y="529" text-anchor="end">1 of 5 services</text>
+<path d="M74 543H416" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="89" cy="579" r="10" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<path d="M84 579l4 4 6 -8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="114" y="586" text-anchor="start">Uptime Kuma</text>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="400" font-size="22" fill="#60625d" x="406" y="586" text-anchor="end">Monitoring</text>
+</g>
+<g id="backup-2-selected-snapshot">
+<path d="M418 366H546" fill="none" stroke="#ec5b28" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M544 359l14 7 -14 7Z" fill="#ec5b28" stroke="#ec5b28" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="21" fill="#242522" x="499" y="326" text-anchor="middle">Restore</text>
+<text font-family="IBM Plex Mono, monospace" font-weight="400" font-size="18" fill="#242522" x="499" y="351" text-anchor="middle">02:00</text>
+</g>
+<g id="backup-2-quarantine">
+<path d="M564 59 q0 -9 9 -9 h322 q6 0 10 5 l24 29 h210 q9 0 9 9 v520q0 9 -9 9 H573q-9 0 -9 -9Z" fill="#ffffff" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M564 101h584" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="25" fill="#242522" x="585" y="84" text-anchor="start">Separate restore folder</text>
+<path d="M596 137h14l5 5h17v23h-36Z" fill="#e8e9e3" stroke="#242522" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M596 147h36" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="23" fill="#242522" x="650" y="159" text-anchor="start">Kitchen</text>
+<path d="M614 174v30h25M661 227v34h28" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M646 190h14l5 5h17v23h-36Z" fill="#e8e9e3" stroke="#242522" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M646 200h36" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="23" fill="#242522" x="700" y="212" text-anchor="start">Dishwasher</text>
+<path d="M696 243h18l10 10v26h-28Z" fill="#ffffff" stroke="#242522" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M714 243v10h10m-21 7h14m-14 6h14m-14 6h8" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Mono, monospace" font-weight="400" font-size="22" fill="#242522" x="738" y="269" text-anchor="start">Manual.pdf</text>
+</g>
+<g id="backup-2-document">
+<path d="M690 297H1089L1112 319V583H690Z" fill="#b6b7af" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M684 291H1083L1106 313V577H684Z" fill="#ffffff" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M678 285H1077L1100 307V571H678Z" fill="#ffffff" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1077 285V307H1100" fill="#e8e9e3" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="25" fill="#242522" x="701" y="322" text-anchor="start">Filter care</text>
+<text font-family="IBM Plex Mono, monospace" font-weight="400" font-size="18" fill="#60625d" x="1074" y="322" text-anchor="end">p. 12</text>
+<path d="M701 335H1076" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(214 174) scale(0.755)">
+<path d="M847 284V501" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 6"/>
+<path d="M933 284V501" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 6"/>
+<path d="M789 474l102 -31 119 35 -103 39 -118 -32Z" fill="#b6b7af" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M789 474l102 -31 119 35 -103 36Z" fill="#e8e9e3" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="890" cy="475" rx="57" ry="15" stroke="#242522" stroke-width="2" fill="#ffffff"/>
+<ellipse cx="890" cy="475" rx="42" ry="10" stroke="#242522" stroke-width="1.6" fill="#60625d"/>
+<path d="M882 466v7h13v-8" fill="#ffffff" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M799 474.0l24 8" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M805 472.3l24 8" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M811 470.6l24 8" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M817 468.9l24 8" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M823 467.2l24 8" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M847 365l7 59c7 14 68 14 72 0l7 -59Z" fill="#e8e9e3" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M855.6 372l5.6 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M864.2 372l4.2 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M872.8 372l2.8 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M881.4 372l1.4 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M890.0 372l0.0 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M898.6 372l-1.4 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M907.2 372l-2.8 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M915.8 372l-4.2 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M924.4 372l-5.6 54" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M849 380q41 16 82 0" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M850 389q40 16 80 0" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M851 398q39 16 78 0" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M852 407q38 16 76 0" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M853 416q37 16 74 0" fill="none" stroke="#60625d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M834 352v14c0 20 112 20 112 0v-14Z" fill="#ffffff" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="890" cy="352" rx="56" ry="15" stroke="#242522" stroke-width="2" fill="#e8e9e3"/>
+<ellipse cx="890" cy="352" rx="36" ry="9" stroke="#242522" stroke-width="1.6" fill="#242522"/>
+<path d="M852 300l11 24q26 11 54 0l11 -24Z" fill="#b6b7af" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M832 271v18c0 23 116 23 116 0v-18Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="890" cy="271" rx="58" ry="18" stroke="#242522" stroke-width="2" fill="#ffffff"/>
+<ellipse cx="890" cy="271" rx="48" ry="13" stroke="#242522" stroke-width="1.6" fill="#e8e9e3"/>
+<path d="M854 270v-12l61 -7 10 3v12l-60 8Z" fill="#ffffff" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M854 258l11 4 60 -8M865 262v12" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M819 269q0 -25 43 -33" fill="none" stroke="#ec5b28" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M851 232l16 3 -10 10Z" fill="#ec5b28" stroke="#ec5b28" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M956 303v29m-5 -7 5 7 5 -7M955 418v30m-5 -7 5 7 5 -7" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M918 402H990l25 -19h60" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="918" cy="402" r="4" fill="#242522" stroke="none" stroke-width="1.6"/>
+</g>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="1029" y="454" text-anchor="end">Filter</text>
+</g>
+<text font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="22" fill="#242522" x="850" y="612" text-anchor="middle">Check the diagram before using this copy</text>
+</svg>
