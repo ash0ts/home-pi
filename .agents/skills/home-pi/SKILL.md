@@ -81,11 +81,11 @@ using the guide's rebuild instructions.
 
 | Work | Read or use |
 | --- | --- |
-| Configure/start/migrate | [setup](../../../docs/setup.md), `./pi --help`, `scripts/setup.py` |
-| Diagnose | [diagnostics](../../../docs/diagnostics.md), `./pi doctor --summary` for runtime, `--operations` for scheduled checks, `--home-baseline` for owner review |
+| Configure/start/migrate | [setup](../../../docs/setup.md), `./pi --help`, `./pi configure`, `./pi recreate`, `scripts/setup.py` |
+| Diagnose | [diagnostics](../../../docs/diagnostics.md), `./pi doctor --summary` for runtime, `--operations` for scheduled checks, `--home-baseline` and `./pi review` for owner review |
 | Add/change an optional service | [module contract](../../../docs/adding-a-service.md), `modules/<id>/compose.yaml` and `module.json` |
-| Private routes or app enrollment | [access](../../../docs/access.md); route registration and application login are separate checks |
-| Data recovery or image change | [recovery](../../../docs/recovery.md), [updates](../../../docs/updates.md), `config/images.lock.json` |
+| Private routes or app enrollment | [access](../../../docs/access.md), `./pi access {plan,enroll,apply,remove,homer}`; route registration and application login are separate checks |
+| Data recovery or image change | [recovery](../../../docs/recovery.md), [updates](../../../docs/updates.md), `./pi backup {snapshots,forget}`, `python3 -B scripts/check_images.py --write` |
 | Actual host/client checks | [home security](../../../docs/home-security.md); keep observations in ignored private `local/` |
 | Device profiles, guest boundaries or remote DNS | [network setup](../../../docs/network.md); identify the actual Verizon model, keep DNS filtering distinct from traffic accounting and VPN egress |
 | Home automation | [home module](../../../modules/home/README.md); Container, manual IP integration, exact observed proxy trust; hardware access requires a selected device |

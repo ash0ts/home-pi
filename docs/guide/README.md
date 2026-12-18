@@ -7,7 +7,7 @@ The guide works offline, even when the Pi is down. All readings, names,
 screens and outcomes are examples. Nothing connects to your devices.
 
 Choose a topic, then switch between the two views to see what changes.
-Use **Enlarge** to open a drawing at the detail to inspect. Pan to see the
+Tap or click any drawing (or use **Enlarge**) to open it at the detail to inspect. Pan to see the
 rest. On a keyboard, **Skip to the current task** moves focus to the heading
 without changing the view. Use the left and right arrows to step through
 views. Inside the enlarged drawing, the arrow keys pan and Escape returns

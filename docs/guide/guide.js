@@ -99,18 +99,20 @@
   menu.onclick = () => topics(menu.getAttribute('aria-expanded') !== 'true')
   wide.addEventListener('change', () => topics(false))
 
-  all('.zoom').forEach(button => {
-    button.onclick = () => {
-      original = frames[current].querySelector('.art')
-      pane.append(original.firstElementChild)
-      dialog.showModal()
-      pane.focus()
-      const [x, y] = original.dataset.detail.split(' ').map(Number)
-      const drawing = pane.firstElementChild
-      pane.scrollTo(x * drawing.clientWidth / drawing.viewBox.baseVal.width - pane.clientWidth / 2,
-                    y * drawing.clientHeight / drawing.viewBox.baseVal.height - pane.clientHeight / 2)
-    }
-  })
+  function openZoom() {
+    original = frames[current].querySelector('.art')
+    if (!original || !original.firstElementChild || dialog.open) return
+    pane.append(original.firstElementChild)
+    dialog.showModal()
+    pane.focus()
+    const [x, y] = original.dataset.detail.split(' ').map(Number)
+    const drawing = pane.firstElementChild
+    pane.scrollTo(x * drawing.clientWidth / drawing.viewBox.baseVal.width - pane.clientWidth / 2,
+                  y * drawing.clientHeight / drawing.viewBox.baseVal.height - pane.clientHeight / 2)
+  }
+
+  all('.zoom').forEach(button => { button.onclick = openZoom })
+  all('.art').forEach(art => { art.onclick = openZoom })
   get('#close').onclick = () => dialog.close()
   dialog.onclose = () => {
     if (pane.firstElementChild) original.append(pane.firstElementChild)

@@ -20,14 +20,19 @@
   small { display: block; margin-top: 1rem; line-height: 1.35 }
   aside { display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed #788781;
     width: 2.2in; color: #40504f; font-size: .85rem; text-align: center }
-  img { width: 100%; height: 2.18in; object-fit: contain; image-rendering: pixelated }
+  aside.ready { border-style: solid; border-color: transparent }
+  img, #qr-svg { width: 2.18in; height: 2.18in; max-width: 100%; object-fit: contain; image-rendering: pixelated; display: block }
+  img[hidden], #qr-svg[hidden] { display: none }
   section { padding: 1rem .2rem }
   label { display: block; font-weight: 650; margin: 1rem 0 .35rem }
-  input, button { font: inherit; color: inherit }
-  input { width: 100% }
-  input[type=text] { border: 1px solid #788781; border-radius: .35rem; padding: .55rem }
+  input, select, button { font: inherit; color: inherit }
+  input, select { width: 100% }
+  input[type=text], input[type=password], select { border: 1px solid #788781; border-radius: .35rem; padding: .55rem; background: white }
+  .pass-row { display: flex; gap: .5rem }
+  .pass-row input { flex: 1 }
+  .pass-row button { margin: 0; white-space: nowrap; padding: .55rem .85rem }
   button { cursor: pointer; margin: .6rem .4rem 0 0; padding: .6rem 1rem;
-    border-radius: .45rem; border: 1px solid #18584f }
+    border-radius: .45rem; border: 1px solid #18584f; background: transparent }
   #print { background: #18584f; color: white }
   @media screen and (max-width: 620px) {
     article { grid-template-columns: minmax(0,1fr); justify-items: center; padding: 1.4rem }
@@ -53,54 +58,388 @@
       <p>Point your camera at the code. Check the network name and tap <b>Join</b>.</p>
       <small>Need a password instead?<br>Ask your host.</small>
     </div>
-    <aside><span>Attach the guest<br>Wi-Fi code here</span><img alt="Guest Wi-Fi QR code" hidden></aside>
+    <aside id="box">
+      <span id="placeholder">Attach the guest<br>Wi-Fi code here</span>
+      <svg id="qr-svg" role="img" aria-label="Generated Guest Wi-Fi QR code" hidden></svg>
+      <img alt="Guest Wi-Fi QR code" hidden>
+    </aside>
   </article>
   <section>
     <label for="ssid">Guest network name</label>
     <input id="ssid" type="text" autocomplete="off" spellcheck="false" maxlength="32" dir="auto">
-    <label for="file">Guest QR image from your device (PNG or JPEG)</label>
+    <label for="pass">Guest password (generates QR offline in this tab; leave blank to attach paper or upload)</label>
+    <div class="pass-row">
+      <input id="pass" type="password" autocomplete="off" spellcheck="false" maxlength="63">
+      <button id="toggle-pass" type="button" aria-pressed="false">Show</button>
+    </div>
+    <label for="auth">Guest network security</label>
+    <select id="auth">
+      <option value="WPA" selected>WPA2 / WPA3</option>
+      <option value="nopass">Open guest network (no password)</option>
+    </select>
+    <label for="file">Or choose an existing QR image (PNG or JPEG)</label>
     <input id="file" type="file" accept="image/png,image/jpeg">
-    <p id="notice" role="status">Use only a guest code. Leave the image blank to attach a paper copy. This page works offline and sends nothing.</p>
+    <p id="notice" role="status">Enter the guest name and password to draw a crisp QR code offline without saving screenshots to photo sync, or leave blank to attach a paper copy. Nothing leaves this page.</p>
     <button id="print" type="button">Print card</button>
     <button id="clear" type="button">Clear</button>
     <small>Use a trusted printer and turn off print headers and footers. Check the printed code on a guest device before sharing it.</small>
   </section>
 </main>
 <script>
+  // ISO/IEC 18004 Byte-mode QR encoder (Versions 1-10, ECC Level M), zero dependencies, 100% offline.
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256)
+  for (let i = 0, x = 1; i < 255; i++) {
+    EXP[i] = EXP[i + 255] = x
+    LOG[x] = i
+    x = (x << 1) ^ (x & 128 ? 0x11d : 0)
+  }
+  const LEVEL_M = [
+    null,
+    [10, [[1, 16]], []],
+    [16, [[1, 28]], [6, 18]],
+    [26, [[1, 44]], [6, 22]],
+    [18, [[2, 32]], [6, 26]],
+    [24, [[2, 43]], [6, 30]],
+    [16, [[4, 27]], [6, 34]],
+    [18, [[4, 31]], [6, 22, 38]],
+    [22, [[2, 38], [2, 39]], [6, 24, 42]],
+    [22, [[3, 36], [2, 37]], [6, 26, 46]],
+    [26, [[4, 43], [1, 44]], [6, 28, 50]],
+  ]
+  function rsRemainder(data, ecLen) {
+    let gen = [1]
+    for (let i = 0; i < ecLen; i++) {
+      const next = new Array(gen.length + 1).fill(0)
+      for (let j = 0; j < gen.length; j++) {
+        next[j] ^= gen[j]
+        next[j + 1] ^= gen[j] ? EXP[LOG[gen[j]] + i] : 0
+      }
+      gen = next
+    }
+    const rem = new Uint8Array(ecLen)
+    for (const byte of data) {
+      const factor = byte ^ rem[0]
+      rem.copyWithin(0, 1)
+      rem[ecLen - 1] = 0
+      if (factor) {
+        for (let j = 0; j < ecLen; j++) rem[j] ^= gen[j + 1] ? EXP[LOG[gen[j + 1]] + LOG[factor]] : 0
+      }
+    }
+    return rem
+  }
+  function bch(value, deg, poly) {
+    let rem = value << deg
+    const msb = 31 - Math.clz32(poly)
+    for (let bit = 31; bit >= deg; bit--) {
+      if ((rem >>> bit) & 1) rem ^= poly << (bit - msb)
+    }
+    return (value << deg) | rem
+  }
+  function encodeQr(text) {
+    const bytes = new TextEncoder().encode(text)
+    let ver = 1
+    while (ver < LEVEL_M.length) {
+      const [, groups] = LEVEL_M[ver]
+      const dataCap = groups.reduce((sum, [count, cw]) => sum + count * cw, 0)
+      const headerBits = 4 + (ver < 10 ? 8 : 16)
+      if (Math.ceil((headerBits + bytes.length * 8) / 8) <= dataCap) break
+      ver++
+    }
+    if (ver >= LEVEL_M.length) return null
+    const [ecLen, groups, align] = LEVEL_M[ver]
+    const dataCap = groups.reduce((sum, [count, cw]) => sum + count * cw, 0)
+    const bits = []
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1) }
+    pushBits(0b0100, 4)
+    pushBits(bytes.length, ver < 10 ? 8 : 16)
+    for (const b of bytes) pushBits(b, 8)
+    for (let i = 0; i < 4 && bits.length < dataCap * 8; i++) bits.push(0)
+    while (bits.length & 7) bits.push(0)
+    const codewords = new Uint8Array(dataCap)
+    for (let i = 0; i < bits.length >>> 3; i++) {
+      let b = 0
+      for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j]
+      codewords[i] = b
+    }
+    for (let i = bits.length >>> 3, pad = 0; i < dataCap; i++, pad ^= 1) codewords[i] = pad ? 0x11 : 0xec
+    const blocks = [], ecs = []
+    let offset = 0
+    for (const [count, cw] of groups) {
+      for (let i = 0; i < count; i++) {
+        const slice = codewords.subarray(offset, offset + cw)
+        offset += cw
+        blocks.push(slice)
+        ecs.push(rsRemainder(slice, ecLen))
+      }
+    }
+    const stream = []
+    const maxData = Math.max(...blocks.map(b => b.length))
+    for (let col = 0; col < maxData; col++) {
+      for (const b of blocks) if (col < b.length) stream.push(b[col])
+    }
+    for (let col = 0; col < ecLen; col++) {
+      for (const e of ecs) stream.push(e[col])
+    }
+    const size = 17 + ver * 4
+    const grid = Array.from({length: size}, () => new Uint8Array(size))
+    const used = Array.from({length: size}, () => new Uint8Array(size))
+    const setFn = (r, c, dark) => {
+      if (r >= 0 && r < size && c >= 0 && c < size) { grid[r][c] = dark ? 1 : 0; used[r][c] = 1 }
+    }
+    const finder = (r0, c0) => {
+      for (let dr = -1; dr <= 7; dr++) {
+        for (let dc = -1; dc <= 7; dc++) {
+          const dark = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 &&
+            (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4))
+          setFn(r0 + dr, c0 + dc, dark)
+        }
+      }
+    }
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0)
+    for (const r of align) {
+      for (const c of align) {
+        if ((r < 9 && c < 9) || (r < 9 && c > size - 10) || (r > size - 10 && c < 9)) continue
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            setFn(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1)
+          }
+        }
+      }
+    }
+    for (let i = 8; i < size - 8; i++) {
+      if (!used[6][i]) setFn(6, i, (i & 1) === 0)
+      if (!used[i][6]) setFn(i, 6, (i & 1) === 0)
+    }
+    for (let i = 0; i < 9; i++) {
+      if (i !== 6) { used[8][i] = 1; used[i][8] = 1 }
+    }
+    for (let i = 0; i < 8; i++) {
+      used[8][size - 1 - i] = 1
+      used[size - 1 - i][8] = 1
+    }
+    setFn(size - 8, 8, true)
+    if (ver >= 7) {
+      const vbits = bch(ver, 12, 0x1f25)
+      for (let i = 0; i < 18; i++) {
+        const dark = ((vbits >>> i) & 1) === 1
+        setFn(Math.floor(i / 3), size - 11 + (i % 3), dark)
+        setFn(size - 11 + (i % 3), Math.floor(i / 3), dark)
+      }
+    }
+    let bitIdx = 0, upward = true
+    for (let col = size - 1; col >= 1; col -= 2) {
+      if (col === 6) col--
+      for (let step = 0; step < size; step++) {
+        const row = upward ? size - 1 - step : step
+        for (const dc of [0, -1]) {
+          const c = col + dc
+          if (used[row][c]) continue
+          const byte = stream[bitIdx >>> 3] || 0
+          grid[row][c] = (byte >>> (7 - (bitIdx & 7))) & 1
+          bitIdx++
+        }
+      }
+      upward = !upward
+    }
+    const masks = [
+      (r, c) => ((r + c) & 1) === 0,
+      (r) => (r & 1) === 0,
+      (_, c) => c % 3 === 0,
+      (r, c) => (r + c) % 3 === 0,
+      (r, c) => (((r >>> 1) + Math.floor(c / 3)) & 1) === 0,
+      (r, c) => ((r * c) & 1) + ((r * c) % 3) === 0,
+      (r, c) => ((((r * c) & 1) + ((r * c) % 3)) & 1) === 0,
+      (r, c) => ((((r + c) & 1) + ((r * c) % 3)) & 1) === 0,
+    ]
+    const writeFormat = (target, maskId) => {
+      const fbits = bch(maskId, 10, 0x537) ^ 0x5412
+      const tl = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]]
+      for (let i = 0; i < 15; i++) target[tl[i][0]][tl[i][1]] = (fbits >>> (14 - i)) & 1
+      for (let i = 0; i < 7; i++) target[size - 1 - i][8] = (fbits >>> (14 - i)) & 1
+      for (let i = 0; i < 8; i++) target[8][size - 8 + i] = (fbits >>> (7 - i)) & 1
+    }
+    const penalty = (m) => {
+      let score = 0, darkCount = 0
+      const finderLine = (line) => {
+        for (let i = 0; i <= size - 11; i++) {
+          let a = true, b = true
+          for (let k = 0; k < 11; k++) {
+            if (line[i + k] !== [1,0,1,1,1,0,1,0,0,0,0][k]) a = false
+            if (line[i + k] !== [0,0,0,0,1,0,1,1,1,0,1][k]) b = false
+          }
+          if (a || b) score += 40
+        }
+      }
+      for (let r = 0; r < size; r++) {
+        let run = 1
+        finderLine(m[r])
+        for (let c = 0; c < size; c++) {
+          darkCount += m[r][c]
+          if (c > 0) {
+            if (m[r][c] === m[r][c - 1]) {
+              run++
+              if (run === 5) score += 3
+              else if (run > 5) score += 1
+            } else run = 1
+          }
+          if (r < size - 1 && c < size - 1) {
+            const v = m[r][c]
+            if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) score += 3
+          }
+        }
+      }
+      for (let c = 0; c < size; c++) {
+        const col = new Uint8Array(size)
+        let run = 1
+        for (let r = 0; r < size; r++) {
+          col[r] = m[r][c]
+          if (r > 0) {
+            if (col[r] === col[r - 1]) {
+              run++
+              if (run === 5) score += 3
+              else if (run > 5) score += 1
+            } else run = 1
+          }
+        }
+        finderLine(col)
+      }
+      score += Math.floor(Math.abs(darkCount * 20 - size * size * 10) / (size * size)) * 10
+      return score
+    }
+    let best = null, bestScore = Infinity
+    for (let maskId = 0; maskId < 8; maskId++) {
+      const candidate = grid.map((row, r) => row.map((v, c) => used[r][c] ? v : v ^ (masks[maskId](r, c) ? 1 : 0)))
+      writeFormat(candidate, maskId)
+      const p = penalty(candidate)
+      if (p < bestScore) { bestScore = p; best = candidate }
+    }
+    return best
+  }
+  function escapeWifiField(value) {
+    return value.replace(/([\\;,"':])/g, '\\$1')
+  }
+
   const ssid = document.querySelector('#ssid')
+  const pass = document.querySelector('#pass')
+  const togglePass = document.querySelector('#toggle-pass')
+  const auth = document.querySelector('#auth')
   const file = document.querySelector('#file')
-  const qr = document.querySelector('img')
+  const box = document.querySelector('#box')
+  const placeholder = document.querySelector('#placeholder')
+  const qrSvg = document.querySelector('#qr-svg')
+  const qrImg = document.querySelector('img')
   const notice = document.querySelector('#notice')
   const initial = notice.textContent
   const nameLabel = document.querySelector('#name')
-  ssid.oninput = () => { nameLabel.textContent = ssid.value }
-  function clearImage() {
-    if (qr.src) URL.revokeObjectURL(qr.src)
-    qr.removeAttribute('src')
-    qr.hidden = true
-    qr.previousElementSibling.hidden = false
+
+  function revokeUpload() {
+    if (qrImg.src) URL.revokeObjectURL(qrImg.src)
+    qrImg.removeAttribute('src')
+    qrImg.hidden = true
+  }
+  function resetPreview() {
+    revokeUpload()
+    qrSvg.replaceChildren()
+    qrSvg.setAttribute('hidden', '')
+    placeholder.hidden = false
+    box.classList.remove('ready')
     notice.textContent = initial
   }
-  file.onchange = () => {
-    clearImage()
-    const image = file.files[0]
-    if (!image) return
-    if (['image/png', 'image/jpeg'].includes(image.type)) qr.src = URL.createObjectURL(image)
-    else qr.onerror()
+  function renderGenerated() {
+    nameLabel.textContent = ssid.value
+    pass.disabled = auth.value === 'nopass'
+    if (auth.value === 'nopass') pass.value = ''
+    if (file.files && file.files.length > 0) return
+    const network = ssid.value.trim()
+    const secret = pass.value
+    if (!network || (auth.value === 'WPA' && !secret)) {
+      resetPreview()
+      return
+    }
+    if (auth.value === 'WPA' && secret.length < 8) {
+      resetPreview()
+      notice.textContent = 'WPA2 / WPA3 passwords are at least 8 characters.'
+      return
+    }
+    const payload = auth.value === 'nopass'
+      ? `WIFI:T:nopass;S:${escapeWifiField(network)};;`
+      : `WIFI:T:WPA;S:${escapeWifiField(network)};P:${escapeWifiField(secret)};;`
+    const matrix = encodeQr(payload)
+    if (!matrix) {
+      resetPreview()
+      notice.textContent = 'Network name and password are too long for a compact guest QR code.'
+      return
+    }
+    revokeUpload()
+    const quiet = 4, span = matrix.length + quiet * 2
+    qrSvg.setAttribute('viewBox', `0 0 ${span} ${span}`)
+    qrSvg.setAttribute('shape-rendering', 'crispEdges')
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    bg.setAttribute('width', String(span))
+    bg.setAttribute('height', String(span))
+    bg.setAttribute('fill', '#ffffff')
+    const fg = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    let d = ''
+    for (let r = 0; r < matrix.length; r++) {
+      for (let c = 0; c < matrix.length; c++) {
+        if (matrix[r][c]) d += `M${c + quiet},${r + quiet}h1v1h-1z`
+      }
+    }
+    fg.setAttribute('d', d)
+    fg.setAttribute('fill', '#000000')
+    qrSvg.replaceChildren(bg, fg)
+    qrSvg.removeAttribute('hidden')
+    placeholder.hidden = true
+    box.classList.add('ready')
+    notice.textContent = 'Generated offline in this browser tab. Test the printed code on a guest device before sharing.'
   }
-  qr.onload = () => {
-    qr.hidden = false
-    qr.previousElementSibling.hidden = true
+
+  ssid.oninput = renderGenerated
+  pass.oninput = () => {
+    if (file.value) file.value = ''
+    renderGenerated()
+  }
+  auth.onchange = () => {
+    if (file.value) file.value = ''
+    renderGenerated()
+  }
+  togglePass.onclick = () => {
+    const show = pass.type === 'password'
+    pass.type = show ? 'text' : 'password'
+    togglePass.textContent = show ? 'Hide' : 'Show'
+    togglePass.setAttribute('aria-pressed', String(show))
+  }
+  file.onchange = () => {
+    resetPreview()
+    const image = file.files[0]
+    if (!image) {
+      renderGenerated()
+      return
+    }
+    pass.value = ''
+    if (['image/png', 'image/jpeg'].includes(image.type)) qrImg.src = URL.createObjectURL(image)
+    else qrImg.onerror()
+  }
+  qrImg.onload = () => {
+    qrSvg.setAttribute('hidden', '')
+    qrImg.hidden = false
+    placeholder.hidden = true
+    box.classList.add('ready')
     notice.textContent = 'Check that the image contains just the guest code with a clear white margin. The page does not decode it.'
   }
-  qr.onerror = () => {
-    clearImage()
+  qrImg.onerror = () => {
+    resetPreview()
     file.value = ''
     notice.textContent = 'Choose a valid PNG or JPEG image.'
   }
   function clearCard() {
-    file.value = ssid.value = nameLabel.textContent = ''
-    clearImage()
+    file.value = ssid.value = pass.value = nameLabel.textContent = ''
+    pass.type = 'password'
+    pass.disabled = false
+    auth.value = 'WPA'
+    togglePass.textContent = 'Show'
+    togglePass.setAttribute('aria-pressed', 'false')
+    resetPreview()
   }
   document.querySelector('#print').onclick = () => window.print()
   document.querySelector('#clear').onclick = clearCard

@@ -23,14 +23,28 @@ unverified.
   check confirmed Linux ARM64 manifests for all 13 pinned images.
 - Runtime commands now pin a local Docker socket. Import compares the
   installed and saved selections. Returning apps require verified retained
-  containers, storage and pins when prior state exists. The [recovery
-  procedure](recovery.md) records writer identity and distinguishes installed
-  revisions from the checkout used to take the backup.
-- [Scheduled checks](monitoring.md) run independently of dated owner evidence.
-  Unit files were checked as examples only. The [backup timer](operations.md#schedule-only-after-a-recovery-drill)
+  containers, storage and pins when prior state exists. Initial clean startup
+  and module enablement record deployment commits in `local/current-deployment.json`,
+  `./pi recreate` reloads `.env` edits without changing pins, and `./pi update --reconcile`
+  completes post-recreate readiness once transient probe issues are fixed.
+  The [recovery procedure](recovery.md) records writer identity, backs up
+  `local/home-evidence.json`, and distinguishes installed revisions from the
+  checkout used to take the backup.
+- Unified `./pi` owner workflows (`access`, `review`, `recreate`, `inventory`,
+  `backup snapshots/forget`) and `scripts/check_images.py --write` eliminate
+  manual mode-0600 JSON editing and Renovate lockfile drift. Host-networked
+  Pi-hole disables built-in NTP listeners, Homer supports non-1000 `PUID:PGID`
+  and seeds offline help assets on first start, Webtop caps `/dev/shm` at `1g`
+  by default, and Speedtest/Home Assistant reverse-proxy configs match upstream.
+- [Scheduled checks](monitoring.md) run independently of dated owner evidence
+  and log redacted pre-check summaries to the systemd journal while keeping
+  `curl` silent. Unit files were checked as examples only. The [backup timer](operations.md#schedule-only-after-a-recovery-drill)
   remains off and omits permission to interrupt DNS. A successful restart
   check cannot establish that DNS, remote login or a restored application works.
-- The [guide](guide/README.md) retains 24 views and 12 printable tasks.
+- The [guide](guide/README.md) retains 24 views and 12 printable tasks, with
+  direct click-to-enlarge on illustrations and an offline client-side Wi-Fi QR
+  generator in `docs/household/guest-card.html` verified with Chromium and
+  Apple Vision barcode decoding.
   Offline Chromium and WebKit checks covered keyboard navigation, narrow
   screens, enlargement and operation without JavaScript. The [Homer card](household.md#put-everyday-actions-first)
   points to page 7 of a locally saved generic PDF. Installation and real

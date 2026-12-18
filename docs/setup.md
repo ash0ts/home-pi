@@ -2,6 +2,26 @@
 
 Use this guide for configuration and first startup. If the Pi already runs these services, begin with [existing installations](#existing-installations). If you cannot yet connect to it, the [remaining-work checklist](TODO.md) explains where to start.
 
+## Day-1 bring-up in one sequence
+
+Once 64-bit Raspberry Pi OS Lite, SSH, and Docker Engine 28+ with Compose 2.24+ are installed on the Pi:
+
+```sh
+git clone https://github.com/ash0ts/home-pi.git
+cd home-pi
+./pi install-deps
+./pi configure --project-name home-pi
+./pi pull
+./pi start
+```
+
+Then finish private sign-in without touching household router DNS:
+
+1. Enroll Tailscale (`docker exec -it tailscale tailscale up --accept-dns=false`) and set `TAILNET_HOSTNAME` in `.env`.
+2. Over a temporary SSH tunnel (`ssh -N -L 127.0.0.1:13001:127.0.0.1:3001 USER@PI`), create your Uptime Kuma admin account, then record it with `./pi access enroll uptime-kuma`.
+3. Preview and publish private HTTPS routes with `./pi access plan` and `./pi access apply`.
+4. Check status with `./pi doctor --summary`. When you edit `.env` later (for example `DNS_PROBE_SERVER` or `TZ`), apply it with `./pi recreate <service>`.
+
 ## If your Pi is not set up yet
 
 For a new Pi with blank boot media, use [Raspberry Pi's first-boot guide](https://www.raspberrypi.com/documentation/computers/getting-started.html)
@@ -32,7 +52,7 @@ both versions. Read-only checks and route removal remain available. For an older
 installation, inventory and back up the existing deployment before planning an
 Engine upgrade. No command here upgrades Docker automatically.
 
-`./setup.sh install-deps` installs base tools including `bind9-dnsutils` on Debian-family ARM64 systems as a separate, explicit step. Install Docker Engine and its Compose plugin using [Docker's Debian instructions](https://docs.docker.com/engine/install/debian/). Dependency installation does not enroll Tailscale or install a host VPN.
+`./pi install-deps` (or `./setup.sh install-deps`) installs base tools including `bind9-dnsutils`, `restic`, and `shellcheck` on Debian-family ARM64 systems as a separate, explicit step. Install Docker Engine and its Compose plugin using [Docker's Debian instructions](https://docs.docker.com/engine/install/debian/). Dependency installation does not enroll Tailscale or install a host VPN.
 
 Docker-group membership grants extensive host privileges; reconnect after deliberately changing membership. Alternatively, configure noninteractive sudo for Docker and set `PI_DOCKER_SUDO=1`. Do not change Docker socket permissions to bypass an access problem.
 
@@ -51,15 +71,15 @@ Clone the repository, preview configuration, then create it:
 ```sh
 git clone https://github.com/ash0ts/home-pi.git
 cd home-pi
-./setup.sh configure --project-name home-pi --dry-run
-./setup.sh configure --project-name home-pi
+./pi configure --project-name home-pi --dry-run
+./pi configure --project-name home-pi
 ./tests/run.sh
-./setup.sh validate
+./pi validate
 ```
 
 New configuration selects Pi-hole, Tailscale, Homer and the `health` module (Uptime Kuma). To start with only the first three, run `./pi init --preset core` **before** the configure step. Initializing a preset does not replace an existing selection.
 
-Configuration writes private `.env` credentials atomically with mode 0600, including a valid initial Speedtest encryption key. Repeating it preserves existing valid settings and secrets. Edit the file privately; do not paste its contents into terminals, issues or chats. Single-quote values containing a literal `$`. The empty credentials in `.env.example` are documentation, not replacements for generated or existing credentials.
+Configuration detects the host timezone when available and writes private `.env` credentials atomically with mode 0600, including a valid initial Speedtest encryption key. Repeating it preserves existing valid settings and secrets. Edit the file privately; do not paste its contents into terminals, issues or chats. Single-quote values containing a literal `$`. The empty credentials in `.env.example` are documentation, not replacements for generated or existing credentials.
 
 Before starting on the Pi, complete the [home-network inventory and recovery preparation](home-security.md) and review [private access](access.md). Fetch the reviewed images, then start the selected services:
 
@@ -68,7 +88,7 @@ Before starting on the Pi, complete the [home-network inventory and recovery pre
 ./pi start
 ```
 
-Startup checks the platform, dependencies, Docker, free space, TUN device and listeners, then uses local images and waits for readiness. It refuses to recreate any existing project container, including a stopped one. Every setup stage supports `--dry-run`, which invokes no external commands and writes nothing.
+Startup checks the platform, dependencies, Docker, free space, TUN device and listeners, seeds an empty `homer/assets` directory with the offline household home page and troubleshooting guide, starts local images, records the initial clean deployment commit for future updates, and waits for readiness. It refuses to recreate any existing project container, including a stopped one. Every setup stage supports `--dry-run`, which invokes no external commands and writes nothing. To reload `.env` edits on an already running service without changing image pins, run `./pi recreate <service>` (`--allow-dns-interruption` for `pihole`).
 
 ### If services start but the checks are incomplete
 
@@ -95,7 +115,7 @@ fresh initialization even when a disk is absent. Verify the correct mounts
 before retrying. If Speedtest has been installed, recover its exact original
 key before proceeding. Keep existing secrets and data in place.
 
-1. **Inventory before changing configuration.** Find the installed project name in a container's `com.docker.compose.project` label, then run `./scripts/inventory.sh --project INSTALLED_NAME`. Keep the report private. Verify enabled services, bind paths, named volumes, ownership and actual image IDs/digests. A new project name can select empty replacement volumes.
+1. **Inventory before changing configuration.** Find the installed project name in a container's `com.docker.compose.project` label, then run `./pi inventory --project INSTALLED_NAME`. Keep the report private. Verify enabled services, bind paths, named volumes, ownership and actual image IDs/digests. A new project name can select empty replacement volumes.
 2. **Retain a recoverable copy.** Preserve `.env`, all service data and configuration, previous images and the source revision. Follow [recovery](recovery.md) before any migration, including arranging DNS continuity when Pi-hole must pause. Keep independent management access and preserve the Tailscale state directory.
 3. **Configure in the original checkout location.** Run `./setup.sh configure --project-name INSTALLED_NAME`. Existing valid bytes are retained and missing settings appended; changing the recorded project name is refused. If an existing Speedtest key is invalid, stop that service deliberately, retain its database/configuration and follow [Speedtest's encryption migration guidance](https://docs.speedtest-tracker.dev/security/encryption). Never generate a replacement key over encrypted data.
 4. **Import the installed selection.** Run `./pi init --existing` after inventory and private configuration. It requires all three core containers, rejects duplicates and unknown or partial groups, and compares any saved selection against the inventory. This includes stopped containers. A mismatch preserves the saved selection. Check deliberately disabled modules and the last known configuration before reconciling. An existing Webtop installation without Gluetun needs the explicit [browser migration](browser-vpn.md#maintenance).

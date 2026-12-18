@@ -77,7 +77,7 @@ HTTP client tools exist inside the image.
 - Tailscale `BackendState` distinguishes pending enrollment from failure without
   dumping peer data. Identity persistence and denied-client tests remain live
   acceptance checks.
-- Speedtest/Webtop config-directory ownership matches declared PUID/PGID.
+- Speedtest, Webtop and Syncthing mount-directory ownership matches declared PUID/PGID.
 - Writable state filesystems meet the proposed 20% free threshold. Unreadable
   named volumes require a separate capacity check. Check `storage.mounts` for
   expected mount points and any configured device identities in `local/storage.json`.
@@ -86,9 +86,7 @@ HTTP client tools exist inside the image.
 Home Assistant and Syncthing use the same container/listener/HTTP checks. Their
 device automations, proxy login and file synchronization require the separate
 live acceptance in the [home](../modules/home/README.md#live-acceptance) and
-[files](../modules/files/README.md#live-acceptance) runbooks. Syncthing ownership
-is checked before managed startup/enable/update; doctor does not repeat that
-service-specific ownership check.
+[files](../modules/files/README.md#live-acceptance) runbooks.
 
 Use [Pi-hole's configuration documentation](https://docs.pi-hole.net/ftldns/configfile/)
 when interpreting environment-controlled values. Settings supplied through the
@@ -122,7 +120,18 @@ the specified clients, with both address families and direct/proxy endpoints.
 
 ## Private manual observations
 
-Store observations in ignored `local/home-evidence.json`, mode 0600. This file
+Use `./pi review` to inspect the 10 baseline checks, `./pi review --record ID ...`
+after completing a check, and `./pi review --renew` during the four-week review
+to refresh timestamps on re-verified `PASS` entries:
+
+```sh
+./pi review
+./pi review --record router_support router_access accounts endpoints
+./pi review --renew
+```
+
+Observations live in ignored `local/home-evidence.json`, mode 0600, and are
+included in encrypted backups. This file
 contains conclusions only; put detailed redacted notes in `local/home-network.md`.
 No credentials, account recovery codes, or browsing history belong in either.
 Create an entry only after the named test/settings review is actually performed:

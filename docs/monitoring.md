@@ -29,9 +29,13 @@ independent of home. Without one, leave full outage detection unverified.
   [curl config](https://curl.se/docs/manpage.html#-K), in the form
   `url = "REPLACE_WITH_PRIVATE_HTTPS_PUSH_URL"`. Use atomic writes to regular
   root-owned mode 0600 files in a private directory, `/etc/home-pi/heartbeat.curl`
-  and `/etc/home-pi/checks.curl`. The units use [systemd credentials](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#Credentials)
-  and discard command output. Keep URLs out of shell arguments, logs, Git,
+  and `/etc/home-pi/checks.curl`. The units use [systemd credentials](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#Credentials);
+  `heartbeat.service` discards all output, while `checks.service` logs only the
+  redacted `./pi doctor --operations --summary` pre-check to `journalctl -u home-pi-checks.service`
+  with `curl` kept completely silent. Keep URLs out of shell arguments, logs, Git,
   unit files and notification text. Keep TLS verification enabled.
+- Leave extra disk headroom above 20% so temporary `local/backup-stage` archives
+  do not trip `disk.0` during long off-device uploads.
 - For checks, replace `CHECKOUT_OWNER` and the absolute checkout path in a
   private unit copy. Use the normal non-root owner and their existing Docker
   access. If already configured for noninteractive Docker sudo, set

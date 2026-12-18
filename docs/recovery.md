@@ -84,16 +84,18 @@ The maintenance scripts deliberately never initialize a repository automatically
 ## Run and schedule backups
 
 ```bash
-./scripts/backup.sh --services uptime-kuma --json
-./scripts/backup.sh --allow-dns-interruption --json
+./pi backup health --json
+./pi backup --allow-dns-interruption --json
+./pi backup snapshots
 ```
 
 Use the second command for a complete capture after confirming the maintenance
-window. Allow enough free space for all selected archives on the staging disk.
+window, and `snapshots` to list available snapshots without sourcing
+`local/backup.env` into your shell. Allow enough free space for all selected archives on the staging disk.
 The private directory `local/backup-stage` (0700) holds mode 0600 files until
 upload or handled failure. A fresh job refuses leftover staging.
 
-The encrypted snapshot contains `manifest.json`, per-mount tar files, `.env`, and present regular private configuration files declared by `PRIVATE_CONFIG` in `scripts/backup.py`, including selection, route ownership, enrollment, storage and backup settings. External credential files are intentionally not the sole contents of this backup; keep their independent recovery copies. Manifest source paths, private configuration, and archives are encrypted together. The redacted completion marker is `local/last-backup.json`.
+The encrypted snapshot contains `manifest.json`, per-mount tar files, `.env`, and present regular private configuration files declared by `PRIVATE_CONFIG` in `scripts/backup.py`, including selection, route ownership, enrollment, storage, manual baseline evidence, deployment/update markers, and backup settings. External credential files are intentionally not the sole contents of this backup; keep their independent recovery copies. Manifest source paths, private configuration, and archives are encrypted together. The redacted completion marker is `local/last-backup.json`.
 
 The manifest and restore report distinguish the checkout's `source_commit`
 from each service's `installed_source_commits`. A pre-update snapshot includes
@@ -150,16 +152,13 @@ Full snapshots carry `home-pi-full`. Partial snapshots carry `home-pi-scoped`
 and a tag identifying the service set. Pre-update snapshots also carry
 `home-pi-rollback` and are retained until reviewed separately.
 
-Preview only the two classified sets with the intended project's actual
-Compose name and the same private repository credentials.
+Preview only the two classified sets with `./pi backup forget` (which reads
+`local/backup.env` in memory and defaults to `--dry-run`; add `--apply` only
+after reviewing the preview and refusing removal of the current full backup):
 
 ```bash
-restic --repo sftp:backup-user@backup-host:/srv/backups/home-pi \
-  --password-file /absolute/private/location/restic-password \
-  forget --host PROJECT_NAME \
-  --tag home-pi,home-pi-full --tag home-pi,home-pi-scoped \
-  --group-by host,paths,tags --keep-tag home-pi-rollback \
-  --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --dry-run
+./pi backup forget
+./pi backup forget --apply
 ```
 
 Retire any older policy that filters by `home-pi` alone. The preview excludes
@@ -179,7 +178,7 @@ test. See [restic backup](https://restic.readthedocs.io/en/stable/040_backup.htm
 Select an exact 64-character snapshot ID from a verified backup marker or `restic snapshots --json`. The restore script refuses `latest`, shortened IDs, existing destinations, symlink ancestors, and production paths within the checkout.
 
 ```bash
-./scripts/restore.sh EXACT_64_CHARACTER_SNAPSHOT_ID \
+./pi restore EXACT_64_CHARACTER_SNAPSHOT_ID \
   /absolute/new/recovery-directory --json
 ```
 
@@ -190,7 +189,7 @@ Extracted data appears under `state/<service>/<mount-index>`. Ordinary file mode
 ## Prove application recovery and prepare cutover
 
 1. Compare the manifest to the preserved deployment inventory: exact Compose project name, image ID/digests, each original bind path or named-volume identity, and configuration commit. Use the recorded image with its matching data. Reverting only the image can corrupt or fail against a migrated database.
-2. Create an isolated test container or test Compose project with unique names, fresh storage, bridge networking, no host Docker socket, no host network, and no production port mappings. Initialize empty test state from the matching archive while preserving numeric ownership, then run application-level checks. The archived metadata remains the source of ownership truth; do not recursively chown all services to one UID.
+2. Create an isolated test container with a unique name, fresh storage, bridge networking, no host Docker socket, no host network, and no production port mappings. Initialize empty test state from `archives/<service>-<index>.tar` via `docker cp` so numeric UID/GID ownership inside the tar is preserved (for example: `docker create --name restore-drill-freshrss --network none PINNED_IMAGE` followed by `docker cp /absolute/new/recovery-directory/archives/freshrss-0.tar - | docker cp - restore-drill-freshrss:/var/www/FreshRSS/data` or extracting with `tar --numeric-owner -xf archives/freshrss-0.tar -C FRESH_MOUNT`); do not recursively chown all services to one UID.
 3. Pi-hole: verify configuration/database integrity in isolation, then permitted and fixture-blocked DNS answers over UDP and TCP from an intended test client. Keep production DNS working through the continuity plan. Local native health alone is insufficient.
 4. Tailscale: inspect the preserved state and ensure recovery access exists. Keep restored identity quarantined; do not start a duplicate enrolled device alongside the original. Perform an explicit identity cutover only on the chosen replacement host and verify allowed/denied tailnet paths.
 5. Uptime Kuma: verify monitors and notification settings against the matching version. Speedtest: preserve its APP_KEY and confirm history is readable. Portainer: confirm its `/data` state without granting an isolated test access to the production Docker socket. Homer: confirm user links/config. Netdata: confirm configuration/library recovery; cache history was deliberately excluded. Webtop: check the desktop profile with private access and the separately validated VPN namespace.

@@ -40,9 +40,9 @@ the confirmed connection, then browse to `http://127.0.0.1:8384`. Choose a uniqu
 GUI username/password in Settings > GUI before publishing a private route.
 Keep the backend on HTTP8384; Tailscale supplies the browser-facing HTTPS.
 
-Follow [access enrollment](../../docs/access.md#https-registration), preserving
-existing entries and adding `syncthing` only after login works. Grant only the
-chosen administrators TCP8452, apply its owned HTTPS route and test allowed and
+Follow [access enrollment](../../docs/access.md#https-registration), running
+`./pi access enroll syncthing` only after GUI login works. Grant only the
+chosen administrators TCP8452, run `./pi access apply`, and test allowed and
 denied clients. Save **Sync settings** in the owner's private bookmarks. Open
 the actual documents on a paired computer. GUI access and sync transport are
 different permissions. The HTTPS route does not carry file synchronization.
@@ -68,9 +68,10 @@ provide LAN multicast discovery. Pick one tested path:
   do not treat a healthy GUI as proof.
 
 Do not open router forwards or disable guest isolation to fix connectivity.
-If neither path works, stop and record NEEDS_CONFIGURATION; incoming Pi sync
-listeners require a separate reviewed network design. Do not expose data ports
-by relaxing the shared admin-bind policy.
+If you want a waking laptop to dial into the Pi immediately without public
+relays, review a separate private TCP22000 Tailscale grant and tested loopback/TCP
+forward rather than opening wildcard LAN ports or relaxing `ADMIN_BIND_IP`.
+If neither path works, stop and record NEEDS_CONFIGURATION.
 
 ## Pair one computer and folder
 

@@ -17,9 +17,14 @@ during enablement when private HTTPS is configured.
 
 Use a [private tunnel](../../docs/access.md#https-registration) to Speedtest's
 loopback port 8765. Replace default credentials and test login before
-recording enrollment. Keep Netdata's backend on loopback port 19999. Prove
-allowed and denied access to each route and backend. Check DNS latency during
-a planned speed test before relying on the schedule.
+running `./pi access enroll speedtest-tracker`. Before publishing its Tailscale
+HTTPS route on port 8445, set `SPEEDTEST_APP_URL=https://ACTUAL_NODE.ts.net:8445`
+and `SPEEDTEST_TRUSTED_PROXIES` (to the observed `PROJECT_diagnostics` bridge
+gateway IP) in private `.env` and apply with `./pi recreate speedtest-tracker` so
+Laravel/Livewire generates valid HTTPS asset and form URLs. Keep Netdata's
+backend on loopback port 19999. Prove allowed and denied access to each route
+and backend. Check DNS latency during a planned speed test before relying on
+the schedule.
 
 Run `./pi backup diagnostics` and check restored Speedtest history and Netdata
 configuration in quarantine. Netdata's regenerable metrics cache is excluded.

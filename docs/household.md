@@ -21,11 +21,12 @@ from the saved file with Wi-Fi and mobile data off. Try it on a second device.
 If a site stops loading, compare the two devices. Keep the printed
 [help sheet](household/offline-help.md) nearby for private contacts.
 
-Once Homer is running, the standard installation can offer this same guide
-without any optional apps. Back up the existing Homer assets and configuration.
-Copy only the generic [household PDF](guide/household.pdf) to
-`homer/assets/home-help.pdf` on the Pi. If that name is taken, choose another
-and adjust the card link. Never put a filled help sheet or guest code there.
+Once Homer is running, first startup seeds an empty `homer/assets` directory with
+`config.yml`, `home-help.pdf`, and `guide.html` so the standard installation
+offers offline help immediately without optional apps. For an existing Homer
+directory, back up `homer/assets` and copy only the generic
+[household PDF](guide/household.pdf) to `homer/assets/home-help.pdf` on the Pi.
+Never put a filled help sheet or guest code there.
 
 1. **On the phone**, save the verified private Homer address as **Home**.
    **On the laptop**, bookmark the same page. Aim for one tap to open Home and
@@ -61,15 +62,14 @@ and adjust the card link. Never put a filled help sheet or guest code there.
 First verify [guest isolation](network.md#guests-and-smart-devices) on the
 actual router. Keep guests off the primary network and the private dashboard.
 
-1. On your own device, confirm the **guest** network name. Use its built-in
-   Wi-Fi sharing feature, such as [Show Network QR Code on iPhone](https://support.apple.com/guide/iphone/iph96e6aa9bb/ios)
-   or [Share on Android](https://support.google.com/android/answer/9075847?hl=en).
-   If unavailable, share the guest password privately in person.
-2. Open the [guest card](household/guest-card.html) locally. Fill in the network
-   name and select the guest QR image offline, or print the card blank and attach
-   a paper copy of the code. Clear the preview when done. Treat the QR image as a
-   password. Keep it out of online generators, photo sync, Git, Homer and the
-   handbook. Keep the card indoors and replace old copies after password changes.
+1. Open the [guest card](household/guest-card.html) locally in a browser.
+   Enter the **guest** network name and guest password to generate a crisp vector
+   QR code directly in browser memory—100% offline, with no screenshots saved to
+   phone storage or photo sync. (You can also leave the password blank to attach
+   a paper code or choose an existing PNG/JPEG image.)
+2. Print the card on a trusted printer, then click **Clear** (closing the tab
+   also wipes the inputs). Treat the printed card as a password: keep it indoors,
+   out of Git, Homer and the handbook, and replace old copies after password changes.
 3. Test the printed code on a personal device without private VPN access or
    a mobile data connection. Check the joined network, internet access and denial of
    primary devices and Pi administration. If isolation fails, withdraw the card.

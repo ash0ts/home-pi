@@ -60,7 +60,7 @@ article h2 { line-height: 1.09; font-size: clamp(32px, 3.2vw, 46px); font-weight
 .zoom { font-size: 14px; padding-inline: 9px }
 .art { background: var(--paper); border-radius: 0 0 8px 8px }
 .art > svg, .pan > svg { display: block; width: 100%; height: auto; margin: auto }
-.enhanced .art > svg { max-width: clamp(700px, 96vh, 960px) }
+.enhanced .art > svg { max-width: clamp(700px, 96vh, 960px); cursor: zoom-in }
 figcaption { padding-block: 20px; font-size: 19px; line-height: 1.4; max-width: 79ch }
 .observation { margin-top: 9px; color: var(--muted); font-size: 16px }
 details { border-block: 1px solid var(--line) }

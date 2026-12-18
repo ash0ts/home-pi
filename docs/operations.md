@@ -26,11 +26,13 @@ require earlier checks. Manual evidence expires after 30 days.
 
 ## Keep Homer useful
 
-Back up and edit the existing `homer/assets/config.yml`; preserve personal links
-and styling. Use the real private HTTPS URLs listed by
-`python3 -B scripts/access.py plan`, then verify the routes were applied and open
+First startup seeds an empty `homer/assets` directory with `config.yml`,
+`home-help.pdf`, and `guide.html`. Back up and edit `homer/assets/config.yml`;
+preserve personal links and styling. Run `./pi access homer --yaml` (or
+`./pi access plan`) to generate the real private HTTPS cards for enabled
+household apps, then verify the routes were applied and open
 them from an allowed client. Add only enabled services and remove links when a
-module is disabled. A planned URL is not proof of a working route. Use short names
+module is disabled. Use short names
 such as Room controls or Reading. Never put tokens, passwords,
 private document titles, or token-bearing query strings in dashboard links.
 For a shared page, follow the [household layout](household.md#put-everyday-actions-first)
@@ -44,9 +46,9 @@ In its UI, add the following monitors using actual reachable addresses:
 
 | Monitor | Configuration and limitation |
 | --- | --- |
-| DNS | DNS type, actual Pi resolver, port 53, permitted test domain, A record; verify the answer matches the intended result. |
+| DNS | DNS type, Pi LAN or `health` bridge gateway address, port 53, permitted test domain, A record; verify host firewall allows the `health` bridge if UFW/nftables is strict. |
 | DNS TCP reachability | TCP Port type, same resolver, port 53; a connected socket alone does not prove a valid DNS answer. |
-| Private HTTPS | HTTP(s) type, applied service URL, valid TLS, intended success/authentication status; retain a separate authenticated-use check. |
+| External or off-Pi HTTPS | HTTP(s) type from Kuma to a chosen internet target, or from an **off-Pi tailnet observer** to `https://ACTUAL_NODE.ts.net:PORT`. Kuma's isolated Docker bridge is not a tailnet peer and cannot reach Tailscale Serve listeners directly. |
 
 Use `./pi doctor --json` for functional UDP/TCP and blocking-fixture checks after
 configuration. A loopback address inside Kuma refers to that container, not the

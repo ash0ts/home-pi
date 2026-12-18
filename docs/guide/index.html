@@ -260,7 +260,7 @@ article h2 { line-height: 1.09; font-size: clamp(32px, 3.2vw, 46px); font-weight
 .zoom { font-size: 14px; padding-inline: 9px }
 .art { background: var(--paper); border-radius: 0 0 8px 8px }
 .art > svg, .pan > svg { display: block; width: 100%; height: auto; margin: auto }
-.enhanced .art > svg { max-width: clamp(700px, 96vh, 960px) }
+.enhanced .art > svg { max-width: clamp(700px, 96vh, 960px); cursor: zoom-in }
 figcaption { padding-block: 20px; font-size: 19px; line-height: 1.4; max-width: 79ch }
 .observation { margin-top: 9px; color: var(--muted); font-size: 16px }
 details { border-block: 1px solid var(--line) }
@@ -4431,18 +4431,20 @@ dialog::backdrop { background: rgba(36,37,34,.72) }
   menu.onclick = () => topics(menu.getAttribute('aria-expanded') !== 'true')
   wide.addEventListener('change', () => topics(false))
 
-  all('.zoom').forEach(button => {
-    button.onclick = () => {
-      original = frames[current].querySelector('.art')
-      pane.append(original.firstElementChild)
-      dialog.showModal()
-      pane.focus()
-      const [x, y] = original.dataset.detail.split(' ').map(Number)
-      const drawing = pane.firstElementChild
-      pane.scrollTo(x * drawing.clientWidth / drawing.viewBox.baseVal.width - pane.clientWidth / 2,
-                    y * drawing.clientHeight / drawing.viewBox.baseVal.height - pane.clientHeight / 2)
-    }
-  })
+  function openZoom() {
+    original = frames[current].querySelector('.art')
+    if (!original || !original.firstElementChild || dialog.open) return
+    pane.append(original.firstElementChild)
+    dialog.showModal()
+    pane.focus()
+    const [x, y] = original.dataset.detail.split(' ').map(Number)
+    const drawing = pane.firstElementChild
+    pane.scrollTo(x * drawing.clientWidth / drawing.viewBox.baseVal.width - pane.clientWidth / 2,
+                  y * drawing.clientHeight / drawing.viewBox.baseVal.height - pane.clientHeight / 2)
+  }
+
+  all('.zoom').forEach(button => { button.onclick = openZoom })
+  all('.art').forEach(art => { art.onclick = openZoom })
   get('#close').onclick = () => dialog.close()
   dialog.onclose = () => {
     if (pane.firstElementChild) original.append(pane.firstElementChild)

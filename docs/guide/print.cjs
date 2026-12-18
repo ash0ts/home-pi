@@ -44,6 +44,10 @@ async function exportManual() {
       }
     }
     await page.locator('a[href="#dns"]').click()
+    await page.locator('figure:visible .art > svg').click()
+    assert(await page.locator('dialog[open]').isVisible())
+    await page.keyboard.press('Escape')
+    await page.locator('figure:visible .art > svg').waitFor()
     await page.keyboard.press('ArrowRight')
     assert.equal(new URL(page.url()).hash, '#dns-2')
     await page.locator('.skip').press('Enter')

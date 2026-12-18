@@ -135,12 +135,14 @@ image pin and writable mounts before creating directories or starting services.
    when finished. Omit the first forwarding option for a core-only install.
    For another app use its documented backend port in a separate tunnel.
    Log in, replace any upstream default account credentials, and retain auth.
-   Record completed services in a private, atomically saved mode-0600
-   `local/access-enrollment.json`. A fresh standard setup with Kuma enrolled
-   starts with `{"services":["uptime-kuma"]}`. Preserve existing entries.
-   This is owner confirmation, not an automated login test.
-4. Run `python3 -B scripts/access.py plan`; review URLs and ports, then
-   `python3 -B scripts/access.py apply`. Pending enrollment prevents a route
+   Record completed services with `./pi access enroll SERVICE` (for example,
+   `./pi access enroll uptime-kuma`), which updates mode-0600
+   `local/access-enrollment.json` atomically while preserving existing entries.
+   Use `./pi access unenroll SERVICE` after removing a route if an account is
+   reset. This is owner confirmation, not an automated login test.
+4. Run `./pi access plan`; review URLs and ports, then `./pi access apply`.
+   Use `./pi access homer --yaml` to print ready-to-paste Homer cards for
+   enabled household apps. Pending enrollment prevents a route
    from being published. The owner records each applied route in
    `local/routes-owned.json`, checks actual Serve state, and refuses collisions,
    unrelated subpaths, and public routes. It never calls `serve reset`.
@@ -165,7 +167,7 @@ Netdata retains its existing collector privileges pending collector-specific
 host validation. Browser seccomp and VPN cutover are handled in its separate
 layer; this access policy makes no browser egress guarantee.
 
-Removing a route uses `python3 -B scripts/access.py remove --services NAME` and
+Removing a route uses `./pi access remove --services NAME` and
 only removes unchanged recorded ownership. If an operation reports partial
 application, inspect private Serve and ownership state before retrying. Keep
 old private configuration and the prior access path until acceptance passes.
