@@ -176,6 +176,45 @@ class UpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, 'regular files'):
             update.configuration_fingerprint(model)
 
+    def test_record_clean_deployment_populates_marker_for_fresh_services(self):
+        model = {'services': {'reader': {'image': IMAGE}}}
+        with patch.object(update, 'clean_commit', return_value=None):
+            update.record_clean_deployment(model, ['reader'], 'owned-pi')
+        self.assertFalse((self.root / 'local/current-deployment.json').exists())
+        with patch.object(update, 'clean_commit', return_value=CANDIDATE), \
+                patch.object(update, 'inventory', return_value=[row(candidate=True)]):
+            update.record_clean_deployment(model, ['reader'], 'owned-pi')
+        marker = self.root / 'local/current-deployment.json'
+        self.assertEqual(marker.stat().st_mode & 0o777, 0o600)
+        data = json.loads(marker.read_text())
+        self.assertEqual(data['services']['reader']['source_commit'], CANDIDATE)
+
+    def test_post_recreate_readiness_failure_reconciles_or_retries_cleanly(self):
+        deployment = {'schema_version': 1, 'services': {'reader': {'source_commit': PREVIOUS, 'image_id': row()['image_id'], 'repo_digests': []}}}
+        marker = self.root / 'local/current-deployment.json'
+        marker.write_text(json.dumps(deployment))
+        marker.chmod(0o600)
+        with patch.object(update, 'doctor', side_effect=ConfigError('transient probe failure')), self.assertRaises(ConfigError):
+            update.apply_update(CANDIDATE, services=['reader'])
+        self.assertEqual(json.loads((self.root / 'local/last-update.json').read_text())['phase'], 'readiness')
+        with patch.object(update, 'inventory', return_value=[row(candidate=True)]):
+            _, recovered = update.prior_revisions([row(candidate=True)], project='owned-pi',
+                                                  model={'services': {'reader': {'image': IMAGE}}})
+            self.assertEqual(recovered, {'reader': PREVIOUS})
+            reconciled = update.reconcile_update()
+        self.assertEqual(reconciled['status'], 'PASS')
+        self.assertEqual(json.loads(marker.read_text())['services']['reader']['source_commit'], CANDIDATE)
+
+    def test_recreate_reloads_config_only_when_image_pin_matches(self):
+        with patch.object(update, 'inventory', return_value=[row(candidate=False)]):
+            with self.assertRaisesRegex(ConfigError, 'use ./pi update'):
+                update.recreate_services(services=['reader'])
+        with patch.object(update, 'inventory', return_value=[row(candidate=True)]):
+            result = update.recreate_services(services=['reader'])
+        self.assertEqual(result['status'], 'PASS')
+        self.assertEqual(self.events[0][0], 'up')
+        self.assertEqual(self.events[-1], 'doctor')
+
 
 class RevisionTests(unittest.TestCase):
     def test_dirty_or_mismatched_checkout_is_refused(self):

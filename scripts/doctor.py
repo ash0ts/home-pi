@@ -18,7 +18,7 @@ import time
 import access
 import modules
 from service_config import check_engine_version
-from lib.config import ConfigError, ROOT, docker, load_env, run_compose
+from lib.config import ConfigError, ROOT, atomic_write, command_lock, docker, load_env, reject_root, run_compose
 from lib.recovery import WRITER_MARKER, full_backup_status
 
 STATUSES = {"PASS", "FAIL", "SKIP", "NEEDS_CONFIGURATION"}
@@ -305,11 +305,19 @@ def disk_observations(mounts):
     return result
 
 
+OWNERSHIP_TARGETS = {"webtop": "/config", "speedtest-tracker": "/config", "syncthing": "/var/syncthing"}
+
+
 def ownership_observation(service, spec, mounts):
     environment = spec.get("environment", {})
+    target = OWNERSHIP_TARGETS.get(service, "/config")
     try:
-        owner = int(environment["PUID"]), int(environment["PGID"])
-        mount = next(item for item in mounts if item.get("Destination") == "/config")
+        if "PUID" in environment and "PGID" in environment:
+            owner = int(environment["PUID"]), int(environment["PGID"])
+        else:
+            uid_str, gid_str = str(spec["user"]).split(":", 1)
+            owner = int(uid_str), int(gid_str)
+        mount = next(item for item in mounts if item.get("Destination") == target)
         metadata = Path(mount["Source"]).stat()
         okay = (metadata.st_uid, metadata.st_gid) == owner
         return check("ownership." + service, "PASS" if okay else "FAIL",
@@ -317,7 +325,7 @@ def ownership_observation(service, spec, mounts):
                      "" if okay else "Inspect current data ownership before changing it; preserve existing state and use this service's supported migration.", module=service)
     except (KeyError, ValueError, OSError, StopIteration, TypeError):
         return check("ownership." + service, "NEEDS_CONFIGURATION", "Config mount ownership could not be verified on this host.",
-                     "Run doctor on the Docker host and verify /config ownership against declared PUID/PGID.", module=service)
+                     "Run doctor on the Docker host and verify mount ownership against declared PUID/PGID.", module=service)
 
 
 def firewall_observation():
@@ -433,7 +441,7 @@ def collect(env, model, services):
                 results.extend(dns_observations(env))
             if service == "tailscale":
                 results.append(tailscale_observation(container_id))
-            if service in {"webtop", "speedtest-tracker"}:
+            if service in OWNERSHIP_TARGETS:
                 results.append(ownership_observation(service, model["services"][service], service_mounts))
         except (ConfigError, OSError, ValueError, TypeError):
             results.append(check("probe." + service, "FAIL", "A runtime probe could not complete safely.",
@@ -550,6 +558,99 @@ def main(argv=None):
               "Runtime readiness and the dated owner/network baseline are separate results.")
     passed = operations_ready if args.operations else successful(checks, args.home_baseline)
     return 0 if passed else 1
+
+
+def _load_existing_evidence(path):
+    path = Path(path)
+    if not path.exists() and not path.is_symlink():
+        return {}
+    if path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o077 or path.stat().st_size > 65536:
+        raise ConfigError("Evidence file must be a regular private mode-0600 file.")
+    try:
+        payload = json.loads(path.read_text())
+        if payload.get("schema_version") != 1 or not isinstance(payload.get("checks"), list):
+            raise ValueError()
+        rows = {}
+        for item in payload["checks"]:
+            identifier = item.get("id")
+            if identifier not in HOME or identifier in rows:
+                raise ValueError()
+            rows[identifier] = dict(item)
+        return rows
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        raise ConfigError("Existing home-evidence.json is unreadable or invalid; inspect it privately before editing.") from exc
+
+
+def review_main(argv=None):
+    parser = argparse.ArgumentParser(prog="pi review", description="Inspect, record, or renew dated manual baseline observations.")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--record", nargs="+", metavar="ID", help="Record completed manual checks (e.g. router_support accounts).")
+    action.add_argument("--renew", action="store_true", help="Renew timestamps on existing PASS checks after re-verifying them.")
+    parser.add_argument("--status", choices=("PASS", "FAIL", "NEEDS_CONFIGURATION"), default="PASS")
+    parser.add_argument("--evidence", type=Path, default=ROOT / "local/home-evidence.json")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        now = utcnow()
+        if not args.record and not args.renew:
+            rows = home_checks(args.evidence, now)
+            if args.json:
+                print(json.dumps({"schema_version": 1, "observed_at": stamp(now), "checks": rows}, indent=2))
+                return 0
+            for item in rows:
+                short = item["id"].removeprefix("home.")
+                age_note = "unverified"
+                if item["status"] == "PASS" and item.get("observed_at"):
+                    when = datetime.fromisoformat(item["observed_at"].replace("Z", "+00:00"))
+                    remaining = max(0, 30 - (now - when).days)
+                    age_note = f"{remaining}d remaining"
+                elif item["status"] == "FAIL":
+                    age_note = "failed"
+                print(f'{item["status"]:19} {item["scope"]:8} {short:18} ({age_note})')
+                if item["next_action"]:
+                    print("  Next: " + item["next_action"])
+            return 0
+        if args.record and (set(args.record) - set(HOME)):
+            unknown = ", ".join(sorted(set(args.record) - set(HOME)))
+            raise ConfigError(f"Unknown baseline check ID: {unknown}. Valid IDs: {', '.join(HOME)}.")
+        reject_root()
+        if args.dry_run:
+            print(json.dumps({"schema_version": 1, "dry_run": True,
+                              "action": "renew" if args.renew else "record",
+                              "ids": sorted(set(args.record)) if args.record else None,
+                              "status": args.status}))
+            return 0
+        with command_lock():
+            existing = _load_existing_evidence(args.evidence)
+            moment = stamp(now)
+            if args.renew:
+                passing = [key for key, row in existing.items()
+                           if row.get("status") == "PASS" and row.get("method") == "manual"
+                           and row.get("scope") == HOME[key][0] and row.get("evidence_supplied") is True]
+                if not passing:
+                    raise ConfigError("No existing PASS observations to renew; record each completed check explicitly with --record.")
+                for key in passing:
+                    existing[key]["observed_at"] = moment
+                updated_ids = sorted(passing)
+            else:
+                for key in dict.fromkeys(args.record):
+                    existing[key] = {
+                        "id": key, "scope": HOME[key][0], "status": args.status,
+                        "method": "manual", "observed_at": moment, "evidence_supplied": True,
+                    }
+                updated_ids = sorted(set(args.record))
+            ordered = [existing[key] for key in HOME if key in existing]
+            atomic_write(args.evidence, json.dumps({"schema_version": 1, "checks": ordered}, indent=2) + "\n")
+        payload = {"schema_version": 1, "updated": updated_ids, "status": "PASS" if args.renew else args.status, "observed_at": moment}
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(f"Recorded {len(updated_ids)} manual baseline observation(s) in mode-0600 evidence file.")
+        return 0
+    except (ConfigError, OSError) as exc:
+        print(str(exc) if isinstance(exc, ConfigError) else "Review evidence update failed; check local permissions.", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

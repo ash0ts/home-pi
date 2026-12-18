@@ -367,8 +367,8 @@ def _write_selection(values):
 
 
 def _readiness(services):
-    result = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "doctor.py"), "--json", "--wait", "90", "--services", *services],
-                            cwd=ROOT, capture_output=True, text=True, timeout=180)
+    result = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "doctor.py"), "--json", "--wait", "180", "--services", *services],
+                            cwd=ROOT, capture_output=True, text=True, timeout=270)
     if result.returncode:
         raise ConfigError("New module services did not pass bounded doctor checks. Their output is private; run ./pi doctor after resolving the service issue.")
 
@@ -436,6 +436,7 @@ def _check_reenable(model, files, added, metadata, env):
                     mount["type"] == "bind" and not any(Path(mount["source"]).iterdir()) for mount in essential):
                 raise ConfigError("An enrolled app has empty state. Recover its data or review replacement enrollment in docs/access.md.")
     check_unpublished(model, env, added)
+    return retained
 
 
 def change(enable=None, disable=None, dry_run=False):
@@ -467,11 +468,12 @@ def change(enable=None, disable=None, dry_run=False):
         running_before = set(run_compose("ps", "--status", "running", "--services", files=old_files).stdout.split())
         if set(added) & running_before:
             raise ConfigError("An unselected service is already running. Reconcile inventory and selection before enablement.")
+        retained = []
         if added:
             from service_config import validate_services, prepare_bind_directories
             env = load_env()
             validate_services(env, added)
-            _check_reenable(candidate_model, new_files, added, after_metadata, env)
+            retained = _check_reenable(candidate_model, new_files, added, after_metadata, env) or []
             prepare_bind_directories({"services": {name: candidate_model["services"][name] for name in added}}, env)
         core_before = run_compose("ps", "--all", "--quiet", *CORE, files=old_files).stdout.split()
         path = ROOT / "local" / "selection.json"
@@ -485,6 +487,10 @@ def change(enable=None, disable=None, dry_run=False):
                 _write_selection(candidate)
                 _readiness(added)
                 route_status = _routes("enable", changed_modules, route_changes)
+                fresh = sorted(set(added) - set(retained))
+                if fresh and env.get("COMPOSE_PROJECT_NAME"):
+                    from update import record_clean_deployment
+                    record_clean_deployment(candidate_model, fresh, env["COMPOSE_PROJECT_NAME"])
             else:
                 # Stop with the previous model so removed service definitions still
                 # exist. Keep containers and volumes for nondestructive re-enable.

@@ -6,10 +6,34 @@ import base64
 import binascii
 import json
 import os
+from pathlib import Path
+import re
 import secrets
 import sys
 
 from lib.config import ConfigError, PROJECT_RE, ROOT, atomic_write, command_lock, load_env, reject_root
+
+TZ_RE = re.compile(r"^(?:UTC|Etc/[A-Za-z0-9_+-]+|[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)+)$")
+
+
+def detect_timezone():
+    for candidate in (Path("/etc/timezone"),):
+        try:
+            if candidate.is_file() and not candidate.is_symlink():
+                zone = candidate.read_text(encoding="utf-8").strip()
+                if TZ_RE.fullmatch(zone) and ".." not in Path(zone).parts:
+                    return zone
+        except OSError:
+            pass
+    try:
+        target = os.readlink("/etc/localtime")
+        if "zoneinfo/" in target:
+            zone = target.split("zoneinfo/", 1)[1].strip("/")
+            if TZ_RE.fullmatch(zone) and ".." not in Path(zone).parts:
+                return zone
+    except OSError:
+        pass
+    return "America/New_York"
 
 
 def valid_app_key(value):
@@ -83,7 +107,7 @@ def _configure(project_name=None, dry_run=False):
         raise ConfigError("Found existing deployment data without .env. Recover the original private configuration and follow docs/setup.md for existing installations.")
     defaults = {
         "COMPOSE_PROJECT_NAME": project_name,
-        "TZ": "America/New_York", "PUID": str(os.getuid()), "PGID": str(os.getgid()),
+        "TZ": detect_timezone(), "PUID": str(os.getuid()), "PGID": str(os.getgid()),
         "PIHOLE_PASSWORD": secrets.token_hex(24), "PIHOLE_HOSTNAME": "pi-hole",
         "PIHOLE_DOMAIN": "home.arpa", "PIHOLE_DNS": "1.1.1.1;1.0.0.1", "TS_AUTHKEY": "",
         "PIHOLE_LISTENING_MODE": "local", "ACK_REMOTE_DNS": "no",

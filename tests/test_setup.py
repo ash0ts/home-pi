@@ -159,13 +159,22 @@ class SetupTests(unittest.TestCase):
             runner.assert_called_once_with("ps", "--all", "--quiet", "--filter", "label=com.docker.compose.project=retained-project")
 
     def test_all_dry_runs_create_no_files_and_make_no_calls(self):
+        shutil.copy2(REPO / "pi", self.root / "pi")
         for command in ("configure", "validate", "start", "install-deps"):
             args = [command, "--dry-run"]
             if command == "configure":
                 args += ["--project-name", "new-pi"]
             result = self.run_setup(*args)
             self.assertEqual(result.returncode, 0, result.stderr)
+        for pi_args in (["access", "enroll", "uptime-kuma", "--dry-run"],
+                        ["access", "apply", "--dry-run"],
+                        ["review", "--record", "accounts", "--dry-run"],
+                        ["recreate", "reading", "--dry-run"]):
+            result = subprocess.run([str(self.root / "pi"), *pi_args], cwd=self.temporary.name,
+                                    capture_output=True, text=True, env=self.env)
+            self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.root / ".env").exists())
+        self.assertFalse((self.root / "local").exists())
         self.assertFalse((self.root / ".context").exists())
         self.assertFalse(list(self.root.rglob("__pycache__")))
         self.assertFalse(self.calls.exists())
@@ -195,6 +204,7 @@ class SetupTests(unittest.TestCase):
             run.assert_not_called()
             setup_module.install_deps()
             self.assertIn("bind9-dnsutils", run.call_args.args[0])
+            self.assertIn("restic", run.call_args.args[0])
 
     def test_first_start_reports_incomplete_enrollment_without_recreating(self):
         with patch.object(setup_module, "reject_root"), patch.object(setup_module, "command_lock"), \
@@ -368,6 +378,29 @@ class SetupTests(unittest.TestCase):
             with self.assertRaisesRegex(config.ConfigError, "Missing dependency"):
                 setup_module.preflight()
         runner.assert_not_called()
+
+    def test_non_1000_uid_homer_prepare_and_seed_assets(self):
+        import service_config
+        (self.root / "docs/household").mkdir(parents=True)
+        (self.root / "docs/guide").mkdir(parents=True)
+        (self.root / "docs/household/homer.example.yml").write_text("title: Seeded Home\n")
+        (self.root / "docs/guide/household.pdf").write_bytes(b"%PDF-1.4\n")
+        model = {"services": {"homer": {"volumes": [{"type": "bind", "source": str(self.root / "homer/assets"), "target": "/www/assets"}]}}}
+        env = {"PUID": str(os.getuid()), "PGID": str(os.getgid())}
+        with patch.object(service_config, "ROOT", self.root):
+            service_config.prepare_bind_directories(model, env)
+            self.assertEqual((self.root / "homer/assets/config.yml").read_text(), "title: Seeded Home\n")
+            self.assertTrue((self.root / "homer/assets/home-help.pdf").is_file())
+            (self.root / "homer/assets/config.yml").write_text("title: Custom Home\n")
+            service_config.prepare_bind_directories(model, env)
+            self.assertEqual((self.root / "homer/assets/config.yml").read_text(), "title: Custom Home\n")
+            with self.assertRaisesRegex(config.ConfigError, "homer config owner"):
+                service_config.check_ownership({"PUID": str(os.getuid() + 1), "PGID": str(os.getgid())}, ["homer"])
+
+    def test_escaped_trailing_backslash_in_dotenv_parses_cleanly(self):
+        env_path = self.root / ".env"
+        env_path.write_text('EXAMPLE="trailing\\\\"\n')
+        self.assertEqual(config.load_env(env_path)["EXAMPLE"], "trailing\\")
 
 
 if __name__ == "__main__":

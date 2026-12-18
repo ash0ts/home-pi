@@ -97,6 +97,10 @@ class StaticModelTests(unittest.TestCase):
                 self.write()
                 with self.assertRaisesRegex(config.ConfigError, 'loopback'):
                     static_validation.validate_models()
+        with patch.dict(self.core['services']['pihole']['environment'], {'FTLCONF_ntp_ipv4_active': 'true'}):
+            self.write()
+            with self.assertRaisesRegex(config.ConfigError, 'NTP'):
+                static_validation.validate_models()
 
     def test_compose_valid_hidden_service_is_rejected(self):
         self.model['services']['undeclared-service'] = {'image': 'alpine:3.23'}

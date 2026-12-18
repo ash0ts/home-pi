@@ -47,6 +47,49 @@ def verify_revision(revision, previous=None):
         raise ConfigError('The previous deployment revision must be an existing full commit.')
 
 
+def clean_commit():
+    """Return the exact 40-character HEAD commit only when the checkout tree is clean."""
+    try:
+        head = git('rev-parse', '--verify', 'HEAD^{commit}')
+        if not REVISION.fullmatch(head):
+            return None
+        if subprocess.run(['git', 'status', '--porcelain', '--untracked-files=all'],
+                          cwd=ROOT, capture_output=True, text=True, timeout=30).stdout.strip():
+            return None
+        return head
+    except (ConfigError, OSError, subprocess.SubprocessError):
+        return None
+
+
+def record_clean_deployment(model, services, project):
+    """Record initial deployment provenance when started from a clean reviewed commit."""
+    services = sorted(set(services or ()))
+    if not services or not isinstance(model, dict) or not model.get('services'):
+        return
+    if any(not IMAGE.fullmatch(str(model['services'].get(name, {}).get('image', ''))) for name in services):
+        return
+    commit = clean_commit()
+    if not commit:
+        return
+    try:
+        deployment = deployment_state()
+        records = inventory(model, services, project, state_policy())
+    except (ConfigError, OSError, ValueError, KeyError, TypeError):
+        return
+    changed = False
+    for row in records:
+        name = row['service']
+        if not row['was_running'] or row['image_reference'] != model['services'][name]['image']:
+            continue
+        if name not in deployment['services']:
+            deployment['services'][name] = {
+                'source_commit': commit, 'image_id': row['image_id'], 'repo_digests': row['repo_digests']
+            }
+            changed = True
+    if changed:
+        atomic_write(ROOT / 'local/current-deployment.json', json.dumps(deployment, indent=2) + '\n')
+
+
 def static_validation():
     result = subprocess.run([str(ROOT / 'scripts/validate.sh')], cwd=ROOT, capture_output=True, text=True, timeout=180)
     if result.returncode:
@@ -193,19 +236,54 @@ def deployment_state():
         raise ConfigError('Invalid private deployment marker; verify inventory before updating.') from None
 
 
-def prior_revisions(records, previous_revision=None):
+def pending_readiness_record(project):
+    path = ROOT / 'local/last-update.json'
+    if not path.exists() or path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o077:
+        return None
+    try:
+        data = json.loads(path.read_text())
+        if (not isinstance(data, dict) or data.get('schema_version') != 1
+                or data.get('operation') != 'update' or data.get('status') != 'FAIL'
+                or data.get('phase') != 'readiness' or data.get('project') != project
+                or not REVISION.fullmatch(data.get('source_commit', ''))
+                or not re.fullmatch(r'[0-9a-f]{64}', data.get('snapshot_id') or '')
+                or not isinstance(data.get('previous_source_commits'), dict)
+                or not isinstance(data.get('services'), list)):
+            return None
+        return data
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def prior_revisions(records, previous_revision=None, *, project=None, model=None):
     state = deployment_state()
+    pending = pending_readiness_record(project) if project else None
     previous = {}
     for record in records:
-        old = state['services'].get(record['service'])
+        service = record['service']
+        old = state['services'].get(service)
+        recovered = None
+        if (pending and service in pending['services']
+                and REVISION.fullmatch(str(pending['previous_source_commits'].get(service, '')))
+                and model and record.get('image_reference') == model['services'].get(service, {}).get('image')):
+            recovered = pending['previous_source_commits'][service]
         if old:
             if old['image_id'] != record['image_id']:
-                raise ConfigError('Installed image differs from its deployment marker; reconcile unreviewed changes before updating.')
+                if not recovered:
+                    raise ConfigError('Installed image differs from its deployment marker; reconcile unreviewed changes before updating.')
+                if previous_revision and previous_revision != recovered:
+                    raise ConfigError('Explicit previous revision disagrees with recorded installed state.')
+                previous[service] = recovered
+                continue
             if previous_revision and previous_revision != old['source_commit']:
                 raise ConfigError('Explicit previous revision disagrees with recorded installed state.')
-            previous[record['service']] = old['source_commit']
+            previous[service] = old['source_commit']
+        elif recovered:
+            if previous_revision and previous_revision != recovered:
+                raise ConfigError('Explicit previous revision disagrees with recorded installed state.')
+            previous[service] = recovered
         elif previous_revision:
-            previous[record['service']] = previous_revision
+            previous[service] = previous_revision
         else:
             raise ConfigError('Initial migration needs --previous-revision FULL40 from the retained installed-code inventory. Do not infer it from candidate HEAD.')
     return state, previous
@@ -239,7 +317,7 @@ def apply_update(revision, services=None, module=None, previous_revision=None, a
     records = inventory(model, services, project, state_policy())
     if any(not record['was_running'] for record in records):
         raise ConfigError('Update scope contains stopped services. They were preserved; deliberately start/re-enable them before an update, or choose only running services.')
-    deployment, previous = prior_revisions(records, previous_revision)
+    deployment, previous = prior_revisions(records, previous_revision, project=project, model=model)
     if 'pihole' in services and not allow_dns_interruption:
         raise ConfigError('Arrange household DNS continuity before using --allow-dns-interruption for a Pi-hole update.')
     identifier = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S') + '-' + uuid.uuid4().hex[:8]
@@ -297,6 +375,61 @@ def apply_update(revision, services=None, module=None, previous_revision=None, a
         raise ConfigError('Update failed; private local/last-update.json records the phase, prior images, and matching snapshot. Candidate state was retained for deliberate service-specific recovery.') from None
 
 
+def reconcile_update(wait_seconds=300):
+    """Complete a post-recreate update once transient readiness issues are resolved."""
+    env = load_env()
+    project = env['COMPOSE_PROJECT_NAME']
+    pending = pending_readiness_record(project)
+    if pending is None:
+        raise ConfigError('No interrupted post-recreate update is awaiting readiness reconciliation.')
+    revision = pending['source_commit']
+    verify_revision(revision)
+    model = selected_model()
+    services = pending['services']
+    if not services or set(services) - set(model['services']):
+        raise ConfigError('Pending update services differ from the selected model; inspect private state.')
+    after = inventory(model, services, project, state_policy())
+    for row in after:
+        if not row['was_running'] or row['image_reference'] != model['services'][row['service']]['image']:
+            raise ConfigError('Running container does not match the candidate image; inspect state before reconciling.')
+    doctor(services, wait_seconds)
+    deployment = deployment_state()
+    for row in after:
+        deployment['services'][row['service']] = {
+            'source_commit': revision, 'image_id': row['image_id'], 'repo_digests': row['repo_digests']
+        }
+    atomic_write(ROOT / 'local/current-deployment.json', json.dumps(deployment, indent=2) + '\n')
+    identifier = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S') + '-' + uuid.uuid4().hex[:8]
+    history = ROOT / 'local/update-history' / (identifier + '.json')
+    record = {**pending, 'status': 'PASS', 'phase': 'complete', 'completed_at': now(),
+              'next_action': 'Reconciled readiness for the recreated candidate; retain the matching snapshot for recovery.'}
+    record.pop('failed_at', None)
+    record_update(record, history)
+    return record
+
+
+def recreate_services(services=None, module=None, allow_dns_interruption=False, wait_seconds=300):
+    """Apply private configuration changes when pinned images are unchanged."""
+    model = selected_model()
+    services = update_scope(model, services, module)
+    env = load_env()
+    project = env['COMPOSE_PROJECT_NAME']
+    records = inventory(model, services, project, state_policy())
+    if any(not row['was_running'] for row in records):
+        raise ConfigError('Recreate scope contains stopped services. Start or enable them explicitly first.')
+    for row in records:
+        if row['image_reference'] != model['services'][row['service']]['image']:
+            raise ConfigError('Running image differs from the Compose pin; use ./pi update for backed-up image changes.')
+    if 'pihole' in services and not allow_dns_interruption:
+        raise ConfigError('Arrange household DNS continuity before using --allow-dns-interruption to recreate Pi-hole.')
+    run_compose('up', '-d', '--no-deps', '--no-build', '--force-recreate', '--pull', 'never',
+                '--wait', '--wait-timeout', str(wait_seconds), *services, timeout=wait_seconds + 120)
+    doctor(services, wait_seconds)
+    return {'schema_version': 1, 'operation': 'recreate', 'status': 'PASS', 'observed_at': now(),
+            'project': project, 'services': services,
+            'next_action': 'Configuration applied without changing image pins; verify live client behavior.'}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', '--candidate', dest='revision')
@@ -305,6 +438,8 @@ def main(argv=None):
     scope.add_argument('--services', nargs='+')
     scope.add_argument('--module')
     parser.add_argument('--retire-watchtower', action='store_true')
+    parser.add_argument('--reconcile', action='store_true', help='Verify readiness and record a completed post-recreate update.')
+    parser.add_argument('--recreate-only', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--allow-dns-interruption', action='store_true')
     parser.add_argument('--wait-seconds', type=int, default=300)
     parser.add_argument('--dry-run', action='store_true')
@@ -314,10 +449,18 @@ def main(argv=None):
         reject_root()
         if not 1 <= args.wait_seconds <= 21600:
             raise ConfigError('--wait-seconds must be between 1 and 21600; choose a documented migration window.')
-        standalone_retire = args.retire_watchtower and not args.revision and not args.services and not args.module
-        if not standalone_retire and (not args.revision or not (args.services or args.module)):
-            raise ConfigError('Use --revision FULL40 with --services or --module, or standalone --retire-watchtower.')
+        standalone_retire = args.retire_watchtower and not args.revision and not args.services and not args.module and not args.reconcile and not args.recreate_only
+        standalone_reconcile = args.reconcile and not args.revision and not args.services and not args.module and not args.retire_watchtower and not args.recreate_only
+        recreate_mode = args.recreate_only and not args.revision and not args.previous_revision and not args.retire_watchtower and not args.reconcile and bool(args.services or args.module)
+        if not (standalone_retire or standalone_reconcile or recreate_mode) and (
+                args.reconcile or args.recreate_only or not args.revision or not (args.services or args.module)):
+            raise ConfigError('Use --revision FULL40 with --services or --module, standalone --reconcile, or standalone --retire-watchtower.')
         if args.dry_run:
+            if recreate_mode:
+                print(json.dumps({'status': 'NEEDS_CONFIGURATION', 'dry_run': True, 'operation': 'recreate',
+                                  'requested_services': args.services, 'requested_module': args.module,
+                                  'next_action': 'Dry run invoked no external commands or writes.'}))
+                return 0
             print(json.dumps({'status': 'NEEDS_CONFIGURATION', 'dry_run': True, 'requested_services': args.services, 'requested_module': args.module,
                               'steps': ['verify reviewed checkout and scoped running inventory', 'retire exact project updater only if requested', 'verify off-device backup', 'pull pinned selected images', 'recreate namespace-related selected services only', 'run scoped doctor and retain recovery record'],
                               'next_action': 'Dry run invoked no external commands or writes; use the actual review/migration procedure before applying.'}))
@@ -325,6 +468,10 @@ def main(argv=None):
         with command_lock():
             if standalone_retire:
                 result = retire_watchtower(load_env()['COMPOSE_PROJECT_NAME'])
+            elif standalone_reconcile:
+                result = reconcile_update(args.wait_seconds)
+            elif recreate_mode:
+                result = recreate_services(args.services, args.module, args.allow_dns_interruption, args.wait_seconds)
             else:
                 result = apply_update(args.revision, args.services, args.module, args.previous_revision, args.allow_dns_interruption, args.wait_seconds, args.retire_watchtower)
         if args.json:

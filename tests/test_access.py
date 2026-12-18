@@ -544,6 +544,45 @@ class RouteMutationTests(unittest.TestCase):
                     access.module_routes(action, values)
         self.assertEqual(self.calls, [])
 
+    def test_cli_prints_redacted_config_error_and_enroll_unenroll_homer_workflows(self):
+        import contextlib
+        import io
+        stderr = io.StringIO()
+        with patch.object(access, 'reject_root'), patch.object(access, 'load_env', return_value={}), \
+                patch.object(access, 'run_compose', return_value=SimpleNamespace(stdout='{"services":{"homer":{}}}')), \
+                contextlib.redirect_stderr(stderr):
+            self.assertEqual(access.main(['plan']), 1)
+        self.assertIn('Set TAILNET_HOSTNAME', stderr.getvalue())
+        with patch.object(access, 'reject_root'):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(access.main(['enroll', 'uptime-kuma', '--dry-run']), 0)
+            self.assertFalse((self.root / 'local/access-enrollment.json').exists())
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(access.main(['enroll', 'uptime-kuma']), 0)
+            enrollment_file = self.root / 'local/access-enrollment.json'
+            self.assertEqual(enrollment_file.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(json.loads(enrollment_file.read_text()), {'services': ['uptime-kuma']})
+            self.write_owned([self.route('uptime-kuma', 8444, 3001)])
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(access.main(['unenroll', 'uptime-kuma']), 1)
+            self.assertIn('remove --services', err.getvalue())
+            (self.root / 'local/routes-owned.json').unlink()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(access.main(['unenroll', 'uptime-kuma']), 0)
+            self.assertEqual(json.loads(enrollment_file.read_text()), {'services': []})
+        model = {'services': {'homer': {'ports': [{'host_ip': '127.0.0.1', 'published': '8080'}]},
+                              'freshrss': {'ports': [{'host_ip': '127.0.0.1', 'published': '8082'}]}}}
+        out = io.StringIO()
+        with patch.object(access, 'load_env', return_value={'TAILNET_HOSTNAME': 'pi.fixture.ts.net'}), \
+                patch.object(access, 'run_compose', return_value=SimpleNamespace(stdout=json.dumps(model))), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(access.main(['homer', '--yaml']), 0)
+        self.assertIn('https://pi.fixture.ts.net:8450/', out.getvalue())
+        self.assertIn('/assets/home-help.pdf#page=7', out.getvalue())
+
 
 if __name__ == '__main__':
     unittest.main()

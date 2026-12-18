@@ -490,22 +490,113 @@ def module_routes(action, module_ids, *, changes=None):
     return apply_routes([r for r in desired_routes(model, env) if r['service'] in services], created=changes)
 
 
-def main():
+def enrollable_services(entries=None):
+    from modules import catalog
+    entries = catalog() if entries is None else entries
+    return {item['service'] for meta in entries.values() for item in meta['access'] if item['auth'] != 'tailnet'}
+
+
+def enroll_services(services, dry_run=False):
+    if not isinstance(services, list) or not services or any(not isinstance(s, str) or not s for s in services):
+        raise ConfigError('Supply one or more service names to enroll.')
+    eligible = enrollable_services()
+    if set(services) - eligible:
+        raise ConfigError('Only optional services with application authentication use enrollment records.')
+    if dry_run:
+        return {'schema_version': 1, 'dry_run': True, 'requested': sorted(set(services)),
+                'next_action': 'Dry run only; no enrollment state was read or written.'}
+    updated = sorted(enrolled_services() | set(services))
+    atomic_write(ROOT / 'local/access-enrollment.json', json.dumps({'services': updated}, indent=2) + '\n')
+    return {'schema_version': 1, 'enrolled': updated, 'dry_run': False,
+            'next_action': 'Run ./pi access apply to publish routes for selected enrolled services.'}
+
+
+def unenroll_services(services, dry_run=False):
+    if not isinstance(services, list) or not services or any(not isinstance(s, str) or not s for s in services):
+        raise ConfigError('Supply one or more service names to unenroll.')
+    if dry_run:
+        return {'schema_version': 1, 'dry_run': True, 'requested': sorted(set(services)),
+                'next_action': 'Dry run only; no enrollment state was read or written.'}
+    owned = owned_routes(ROOT / 'local/routes-owned.json')
+    if any(row['service'] in services for row in owned):
+        raise ConfigError('Remove the active private route with ./pi access remove --services NAME before unenrolling.')
+    updated = sorted(enrolled_services() - set(services))
+    atomic_write(ROOT / 'local/access-enrollment.json', json.dumps({'services': updated}, indent=2) + '\n')
+    return {'schema_version': 1, 'enrolled': updated, 'dry_run': False}
+
+
+def homer_cards(model, env):
+    from modules import catalog
+    entries = catalog()
+    titles = {'homer': 'Home', 'pihole': 'Pi-hole admin'}
+    icons = {'home-assistant': 'fas fa-house', 'freshrss': 'fas fa-book', 'webtop': 'fas fa-globe',
+             'pihole': 'fas fa-shield-halved', 'uptime-kuma': 'fas fa-heart-pulse',
+             'speedtest-tracker': 'fas fa-gauge-high', 'netdata': 'fas fa-chart-line',
+             'portainer': 'fas fa-cubes', 'dozzle': 'fas fa-file-lines', 'syncthing': 'fas fa-folder-tree'}
+    subtitles = {'home-assistant': 'Open Home Assistant', 'freshrss': 'Pick up a saved story',
+                 'webtop': 'Open isolated browser'}
+    for meta in entries.values():
+        for item in meta['access']:
+            titles[item['service']] = item['title']
+    household_services = {'home-assistant', 'freshrss', 'webtop'}
+    household, owner_only = [], []
+    for route in desired_routes(model, env):
+        service = route['service']
+        if service == 'homer':
+            continue
+        card = {'service': service, 'name': titles.get(service, service),
+                'subtitle': subtitles.get(service, 'Owner bookmark'),
+                'icon': icons.get(service, 'fas fa-link'), 'url': route['url']}
+        (household if service in household_services else owner_only).append(card)
+    lines = ['      - name: Sites won’t open',
+             '        subtitle: Save the guide offline · see page 7',
+             '        icon: fas fa-book-open',
+             '        url: "/assets/home-help.pdf#page=7"']
+    for card in household:
+        lines.extend([f"      - name: {card['name']}",
+                      f"        subtitle: {card['subtitle']}",
+                      f"        icon: {card['icon']}",
+                      f"        url: {card['url']}"])
+    return {'schema_version': 1, 'household_items_yaml': '\n'.join(lines),
+            'household': household, 'owner_bookmarks': owner_only}
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['plan', 'apply', 'remove'])
+    parser.add_argument('command', choices=['plan', 'apply', 'remove', 'enroll', 'unenroll', 'homer'])
+    parser.add_argument('positional_services', nargs='*', help=argparse.SUPPRESS)
     parser.add_argument('--services', nargs='+')
-    args = parser.parse_args()
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--yaml', action='store_true', help='Print ready-to-paste Homer items YAML for the homer command.')
+    args = parser.parse_args(argv)
+    requested = list(dict.fromkeys([*(args.positional_services or []), *(args.services or [])]))
     try:
-        if args.command == 'remove':
-            if not args.services:
+        if args.command in ('enroll', 'unenroll'):
+            if not requested:
+                parser.error(f'{args.command} requires one or more service names')
+            reject_root()
+            if args.dry_run:
+                result = (enroll_services if args.command == 'enroll' else unenroll_services)(requested, dry_run=True)
+            else:
+                with command_lock():
+                    result = (enroll_services if args.command == 'enroll' else unenroll_services)(requested)
+        elif args.command == 'remove':
+            if not requested:
                 parser.error('remove requires explicit --services')
             reject_root()
-            with command_lock():
-                result = remove_routes(args.services)
+            if args.dry_run:
+                result = {'schema_version': 1, 'dry_run': True, 'services': requested}
+            else:
+                with command_lock():
+                    result = remove_routes(requested)
         else:
             if args.command == 'apply':
-                from service_config import check_docker_versions
                 reject_root()
+                if args.dry_run:
+                    print(json.dumps({'schema_version': 1, 'dry_run': True, 'services': requested or None,
+                                      'next_action': 'Dry run invoked no Docker or Tailscale commands.'}, indent=2))
+                    return 0
+                from service_config import check_docker_versions
                 try:
                     check_docker_versions()
                 except ConfigError:
@@ -516,19 +607,27 @@ def main():
             with command_lock() if args.command == 'apply' else nullcontext():
                 env = load_env()
                 model = json.loads(run_compose('config', '--format', 'json').stdout)
-                routes = desired_routes(model, env)
-                if args.services:
-                    if set(args.services) - {r['service'] for r in routes}:
-                        raise ConfigError('Requested route belongs to a disabled or unknown service.')
-                    routes = [r for r in routes if r['service'] in args.services]
-                if args.command == 'plan':
-                    result = {'schema_version': 1, 'routes': routes, 'changes_applied': False}
+                if args.command == 'homer':
+                    result = homer_cards(model, env)
+                    if args.yaml:
+                        print(result['household_items_yaml'])
+                        return 0
                 else:
-                    result = apply_routes(routes)
+                    routes = desired_routes(model, env)
+                    if requested:
+                        if set(requested) - {r['service'] for r in routes}:
+                            raise ConfigError('Requested route belongs to a disabled or unknown service.')
+                        routes = [r for r in routes if r['service'] in requested]
+                    if args.command == 'plan':
+                        result = {'schema_version': 1, 'routes': routes, 'changes_applied': False}
+                    else:
+                        result = apply_routes(routes)
         print(json.dumps(result, indent=2))
         return 0
-    except (ConfigError, OSError, ValueError, KeyError, TypeError):
-        print('Access operation failed. Check private node name, enrollment, selection and route ownership; unrelated routes were preserved. Inspect private state for partial changes.', file=sys.stderr)
+    except (ConfigError, OSError, ValueError, KeyError, TypeError) as exc:
+        print(str(exc) if isinstance(exc, ConfigError) else
+              'Access operation failed. Check private node name, enrollment, selection and route ownership; unrelated routes were preserved. Inspect private state for partial changes.',
+              file=sys.stderr)
         return 1
 
 

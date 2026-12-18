@@ -6,7 +6,7 @@ import os
 import re
 from pathlib import Path
 from configure import valid_app_key
-from lib.config import ROOT, ConfigError, docker
+from lib.config import ROOT, ConfigError, atomic_write, docker
 from lib.recovery import private_file
 
 
@@ -86,23 +86,44 @@ def validate_services(env, services):
         for key in ('PUID', 'PGID'):
             if not env.get(key, '').isdigit() or int(env[key]) == 0:
                 raise ConfigError(f'{key} must identify the non-root application owner.')
+    if 'homer' in selected:
+        for key in ('PUID', 'PGID'):
+            if key in env and (not env[key].isdigit() or int(env[key]) == 0):
+                raise ConfigError(f'{key} must identify the non-root application owner.')
     if 'webtop' in selected and not env.get('WEBTOP_PASSWORD'):
         raise ConfigError('Selected Webtop requires a private WEBTOP_PASSWORD.')
 
 
 def check_ownership(env, services):
-    for service, path in [('speedtest-tracker', 'speedtest-tracker/config'), ('webtop', 'webtop/config'), ('syncthing', 'syncthing')]:
+    uid, gid = int(env.get('PUID', 1000)), int(env.get('PGID', 1000))
+    for service, path in [('homer', 'homer/assets'), ('speedtest-tracker', 'speedtest-tracker/config'),
+                          ('webtop', 'webtop/config'), ('syncthing', 'syncthing')]:
         if service not in services:
             continue
         target = ROOT / path
         if target.exists():
             stat = target.stat()
-            if (stat.st_uid, stat.st_gid) != (int(env['PUID']), int(env['PGID'])):
+            if (stat.st_uid, stat.st_gid) != (uid, gid):
                 raise ConfigError(f'{service} config owner differs from PUID/PGID. Back up, inspect and deliberately repair ownership before recreation.')
+
+
+def seed_homer_assets():
+    """Seed an empty Homer assets directory with offline household defaults; never overwrite."""
+    assets = ROOT / 'homer/assets'
+    if not assets.is_dir() or assets.is_symlink() or (assets / 'config.yml').exists():
+        return
+    for source_rel, target_name in (('docs/household/homer.example.yml', 'config.yml'),
+                                    ('docs/guide/household.pdf', 'home-help.pdf'),
+                                    ('docs/guide/index.html', 'guide.html')):
+        source = ROOT / source_rel
+        target = assets / target_name
+        if source.is_file() and not source.is_symlink() and not target.exists():
+            atomic_write(target, source.read_bytes(), 0o644)
 
 
 def prepare_bind_directories(model, env):
     """New bind paths only; never recursively chmod/chown an existing database."""
+    check_ownership(env, model['services'])
     for service in model['services'].values():
         for mount in service.get('volumes', []):
             if mount['type'] != 'bind' or mount.get('read_only'):
@@ -111,6 +132,5 @@ def prepare_bind_directories(model, env):
             if target.is_relative_to(ROOT) and not target.exists():
                 target.mkdir(parents=True, mode=0o755)
     check_ownership(env, model['services'])
-    assets = ROOT / 'homer/assets'
-    if 'homer' in model['services'] and assets.exists() and assets.stat().st_uid != 1000:
-        raise ConfigError('Homer initializes assets as UID 1000. Set the assets directory owner deliberately before starting; existing contents were not changed.')
+    if 'homer' in model['services']:
+        seed_homer_assets()

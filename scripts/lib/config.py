@@ -50,9 +50,11 @@ def load_env(path=None, required=True):
         if value.startswith(("'", '"')):
             quote = value[0]
             close = 1
+            escaped = False
             while close < len(value):
-                if value[close] == quote and (quote == "'" or value[close - 1] != "\\"):
+                if value[close] == quote and not escaped:
                     break
+                escaped = quote == '"' and value[close] == "\\" and not escaped
                 close += 1
             if close == len(value) or (value[close + 1:].strip() and not value[close + 1:].lstrip().startswith("#")):
                 raise ConfigError(f"Unsupported quoted .env value at line {number}; use a single line.")

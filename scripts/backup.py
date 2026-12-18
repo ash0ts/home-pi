@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from lib.config import (ROOT, ConfigError, atomic_write, command_lock, docker,
+from lib.config import (ROOT, PROJECT_RE, ConfigError, atomic_write, command_lock, docker,
                         docker_stream, load_env, reject_root, run_compose)
 from lib.recovery import (FULL_BACKUP_MARKER, SERVICE_RE, SNAPSHOT_RE, WRITER_MARKER,
                           archive_members, digest, now, repository_environment, restic,
@@ -24,7 +24,8 @@ from service_config import active_file_secrets
 PRIVATE_CONFIG = ('.env', 'local/selection.json', 'local/routes-owned.json',
                   'local/backup.env', 'local/notify.env', 'local/home-network.md',
                   'local/access-enrollment.json', 'local/storage.json',
-                  'local/current-deployment.json')
+                  'local/current-deployment.json', 'local/home-evidence.json',
+                  'local/last-update.json', 'local/watchtower-retirement.json')
 INSPECT = ('{"id":{{json .Id}},"running":{{json .State.Running}},'
            '"image_id":{{json .Image}},"image_reference":{{json .Config.Image}},'
            '"project":{{json (index .Config.Labels "com.docker.compose.project")}},'
@@ -344,14 +345,90 @@ def create_backup(services=None, allow_dns_interruption=False, allow_local_repos
     return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--services', nargs='+')
-    parser.add_argument('--allow-dns-interruption', action='store_true')
-    parser.add_argument('--allow-local-repository', action='store_true')
-    parser.add_argument('--json', action='store_true')
-    args = parser.parse_args()
+def list_snapshots(allow_local_repository=False):
+    env, remote = repository_environment(ROOT, allow_local_repository)
+    rows = json.loads(restic(['snapshots', '--json'], env).stdout or '[]')
+    snapshots = [{'id': row.get('id', ''), 'time': row.get('time', ''),
+                  'hostname': row.get('hostname', ''), 'tags': row.get('tags') or []}
+                 for row in rows if isinstance(row, dict)]
+    return {'schema_version': 1, 'local_test_only': not remote, 'snapshots': snapshots}
+
+
+def forget_snapshots(apply=False, allow_local_repository=False, keep_daily=7, keep_weekly=4, keep_monthly=6):
+    if any(value < 1 for value in (keep_daily, keep_weekly, keep_monthly)):
+        raise ConfigError('Retention counts must be positive integers.')
+    project = load_env().get('COMPOSE_PROJECT_NAME', '')
+    if not PROJECT_RE.fullmatch(project):
+        raise ConfigError('COMPOSE_PROJECT_NAME is missing or invalid.')
+    env, remote = repository_environment(ROOT, allow_local_repository)
+    args = ['forget', '--host', project,
+            '--tag', 'home-pi,home-pi-full', '--tag', 'home-pi,home-pi-scoped',
+            '--group-by', 'host,paths,tags', '--keep-tag', 'home-pi-rollback',
+            '--keep-daily', str(keep_daily), '--keep-weekly', str(keep_weekly),
+            '--keep-monthly', str(keep_monthly), '--json']
+    groups = json.loads(restic([*args, '--dry-run'], env).stdout or '[]')
+    keep_ids = [item.get('id', '') for group in groups if isinstance(group, dict) for item in (group.get('keep') or [])]
+    remove_ids = [item.get('id', '') for group in groups if isinstance(group, dict) for item in (group.get('remove') or [])]
+    if apply:
+        marker = ROOT / FULL_BACKUP_MARKER
+        if marker.is_file() and not marker.is_symlink():
+            try:
+                protected = json.loads(marker.read_text()).get('snapshot_id')
+            except (OSError, ValueError, AttributeError):
+                protected = None
+            if protected and protected in remove_ids:
+                raise ConfigError('Refusing to forget the current recorded full backup snapshot.')
+        if remove_ids:
+            restic(args, env)
+    return {'schema_version': 1, 'dry_run': not apply, 'project': project,
+            'keep_count': len(keep_ids), 'remove_count': len(remove_ids),
+            'remove_ids': remove_ids, 'local_test_only': not remote}
+
+
+def main(argv=None):
+    raw_args = list(sys.argv[1:] if argv is None else argv)
     try:
+        if raw_args and raw_args[0] == 'snapshots':
+            sub = argparse.ArgumentParser(prog='pi backup snapshots', description='List snapshots using local/backup.env.')
+            sub.add_argument('--allow-local-repository', action='store_true')
+            sub.add_argument('--json', action='store_true')
+            opts = sub.parse_args(raw_args[1:])
+            result = list_snapshots(opts.allow_local_repository)
+            if opts.json:
+                print(json.dumps(result, indent=2))
+            elif not result['snapshots']:
+                print('No snapshots recorded in this repository.')
+            else:
+                for item in result['snapshots']:
+                    tags = ','.join(item['tags'])
+                    print(f"{item['id']}  {item['time']}  {item['hostname']}  [{tags}]")
+            return 0
+        if raw_args and raw_args[0] == 'forget':
+            sub = argparse.ArgumentParser(prog='pi backup forget', description='Preview or apply tag-grouped snapshot retention.')
+            sub.add_argument('--apply', action='store_true', help='Remove snapshots selected by the policy (defaults to dry-run preview).')
+            sub.add_argument('--allow-local-repository', action='store_true')
+            sub.add_argument('--keep-daily', type=int, default=7)
+            sub.add_argument('--keep-weekly', type=int, default=4)
+            sub.add_argument('--keep-monthly', type=int, default=6)
+            sub.add_argument('--json', action='store_true')
+            opts = sub.parse_args(raw_args[1:])
+            if opts.apply:
+                reject_root()
+            with command_lock() if opts.apply else nullcontext():
+                result = forget_snapshots(opts.apply, opts.allow_local_repository,
+                                          opts.keep_daily, opts.keep_weekly, opts.keep_monthly)
+            if opts.json:
+                print(json.dumps(result, indent=2))
+            else:
+                mode = 'Applied retention' if opts.apply else 'Retention preview (dry run)'
+                print(f"{mode}: keep {result['keep_count']}, remove {result['remove_count']}.")
+            return 0
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument('--services', nargs='+')
+        parser.add_argument('--allow-dns-interruption', action='store_true')
+        parser.add_argument('--allow-local-repository', action='store_true')
+        parser.add_argument('--json', action='store_true')
+        args = parser.parse_args(raw_args)
         reject_root()
         with command_lock():
             result = create_backup(args.services, args.allow_dns_interruption, args.allow_local_repository)

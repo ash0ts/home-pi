@@ -76,7 +76,7 @@ def install_deps():
     # Use configured OS repositories. Docker's repository must already be set up
     # by the owner if docker-ce-cli/docker-compose-plugin are not available.
     commands = [["sudo", "apt-get", "update"],
-                ["sudo", "apt-get", "install", "-y", "curl", "openssl", "python3", "iproute2", "bind9-dnsutils", "shellcheck"]]
+                ["sudo", "apt-get", "install", "-y", "curl", "openssl", "python3", "iproute2", "bind9-dnsutils", "restic", "shellcheck"]]
     for command in commands:
         subprocess.run(command, check=True)
     if not shutil.which("docker"):
@@ -111,6 +111,9 @@ def main(argv=None):
                 model, env = preflight()
                 prepare_bind_directories(model, env)
                 run_compose("up", "-d", "--pull", "never", "--wait", "--wait-timeout", "120", timeout=150)
+                if model.get("services") and env.get("COMPOSE_PROJECT_NAME"):
+                    from update import record_clean_deployment
+                    record_clean_deployment(model, sorted(model["services"]), env["COMPOSE_PROJECT_NAME"])
                 result = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/doctor.py"), "--summary", "--wait", "120"], check=False)
                 if result.returncode:
                     print("Services started. Readiness checks still need attention. Leave the services running.\n"

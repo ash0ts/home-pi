@@ -361,6 +361,36 @@ class DoctorTests(unittest.TestCase):
             self.assertEqual(row["status"], "SKIP")
             self.assertFalse(row["required"])
 
+    def test_syncthing_ownership_observation_reads_user_spec(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uid, gid = os.getuid(), os.getgid()
+            spec = {"user": f"{uid}:{gid}"}
+            mounts = [{"Destination": "/var/syncthing", "Source": tmp}]
+            self.assertEqual(doctor.ownership_observation("syncthing", spec, mounts)["status"], "PASS")
+            mismatch = {"user": f"{uid + 1}:{gid}"}
+            self.assertEqual(doctor.ownership_observation("syncthing", mismatch, mounts)["status"], "FAIL")
+
+    def test_review_cli_records_and_renews_mode0600_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(doctor, "ROOT", Path(tmp)), patch.object(doctor, "reject_root"):
+            evidence = Path(tmp) / "local/home-evidence.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(doctor.review_main(["--evidence", str(evidence), "--record", "accounts", "--dry-run"]), 0)
+            self.assertFalse(evidence.exists())
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(doctor.review_main(["--evidence", str(evidence), "--renew"]), 1)
+            self.assertIn("No existing PASS", err.getvalue())
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(doctor.review_main(["--evidence", str(evidence), "--record", "router_support", "dns_coverage"]), 0)
+            self.assertEqual(evidence.stat().st_mode & 0o777, 0o600)
+            rows = {item["id"]: item for item in json.loads(evidence.read_text())["checks"]}
+            self.assertEqual(rows["router_support"]["scope"], "owner")
+            self.assertEqual(rows["dns_coverage"]["scope"], "network")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(doctor.review_main(["--evidence", str(evidence), "--renew", "--json"]), 0)
+            self.assertEqual(json.loads(out.getvalue())["updated"], ["dns_coverage", "router_support"])
+
 
 if __name__ == "__main__":
     unittest.main()

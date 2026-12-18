@@ -42,8 +42,11 @@ class MonitoringExamples(unittest.TestCase):
                 self.assertNotIn("://", service["ExecStart"])
                 self.assertNotIn("--insecure", argv)
                 self.assertNotIn("-k", argv)
-                self.assertEqual(service["StandardOutput"], "null")
-                self.assertEqual(service["StandardError"], "null")
+                for flag in ("-S", "--show-error", "-v", "--verbose"):
+                    self.assertNotIn(flag, argv)
+                expected_stream = "null" if name == "heartbeat" else "journal"
+                self.assertEqual(service["StandardOutput"], expected_stream)
+                self.assertEqual(service["StandardError"], expected_stream)
 
     def test_backup_grants_no_pause_or_scope_override_and_never_catches_up(self):
         service = unit("backup")

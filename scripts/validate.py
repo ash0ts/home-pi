@@ -40,6 +40,10 @@ def validate_core(model, metadata, env):
     ts_env = services["tailscale"].get("environment", {})
     if ts_env.get("TS_ENABLE_HEALTH_CHECK") != "true" or ts_env.get("TS_LOCAL_ADDR_PORT") != "127.0.0.1:9002":
         raise ConfigError("Tailscale health must use the reviewed loopback listener.")
+    pihole_env = services["pihole"].get("environment", {})
+    if any(str(pihole_env.get(key, "")).lower() == "true" for key in (
+            "FTLCONF_ntp_ipv4_active", "FTLCONF_ntp_ipv6_active", "FTLCONF_ntp_sync_active")):
+        raise ConfigError("Host-networked Pi-hole must keep built-in NTP listeners disabled.")
     validate_access(model, env)
 
 

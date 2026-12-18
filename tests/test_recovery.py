@@ -499,6 +499,25 @@ class RecoveryTests(unittest.TestCase):
             restore.validate_restore(target)
         self.assertFalse((target / 'state').exists())
 
+    def test_home_evidence_included_in_private_config_and_forget_protects_full_backup(self):
+        evidence = self.root / 'local/home-evidence.json'
+        evidence.write_text('{"schema_version":1,"checks":[]}\n')
+        evidence.chmod(0o600)
+        stage = self.base / 'stage'
+        stage.mkdir()
+        copied = backup.copy_private_config(stage, self.model, ['app'])
+        self.assertIn('config/local/home-evidence.json', {row['path'] for row in copied})
+        full = self.root / recovery.FULL_BACKUP_MARKER
+        full.write_text(json.dumps({'snapshot_id': SNAPSHOT}))
+        full.chmod(0o600)
+        groups = [{'keep': [], 'remove': [{'id': SNAPSHOT}]}]
+        with mock.patch.object(backup, 'restic', return_value=completed(json.dumps(groups))):
+            preview = backup.forget_snapshots(apply=False, allow_local_repository=True)
+            self.assertTrue(preview['dry_run'])
+            self.assertEqual(preview['remove_ids'], [SNAPSHOT])
+            with self.assertRaisesRegex(ConfigError, 'Refusing to forget'):
+                backup.forget_snapshots(apply=True, allow_local_repository=True)
+
     def test_real_restic_encrypted_backup_restore(self):
         binary = shutil.which('restic')
         if binary is None:
