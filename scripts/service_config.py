@@ -6,7 +6,7 @@ import os
 import re
 from pathlib import Path
 from configure import valid_app_key
-from lib.config import ROOT, ConfigError
+from lib.config import ROOT, ConfigError, docker
 from lib.recovery import private_file
 
 
@@ -47,6 +47,19 @@ def check_compose_version(value):
     match = re.search(r'(\d+)\.(\d+)\.(\d+)', value)
     if not match or tuple(map(int, match.groups())) < (2, 24, 0):
         raise ConfigError('Compose 2.24.0 or newer is required for supported model and bounded readiness commands.')
+
+
+def check_engine_version(value):
+    # Earlier engines can expose ports published to localhost to peers on the same LAN.
+    match = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)(?:[-+~][\w.+~-]+)?', value.strip())
+    if (not match or int(match[1]) < 28
+            or re.search(r'[-~.](?:alpha|beta|rc|dev|pre)', value, re.I)):
+        raise ConfigError('Docker Engine 28.0.0 or newer is required for loopback publishing. Check the server version before starting services.')
+
+
+def check_docker_versions():
+    check_engine_version(docker('version', '--format', '{{.Server.Version}}').stdout)
+    check_compose_version(docker('compose', 'version', '--short').stdout)
 
 
 def validate_dns_mode(env):

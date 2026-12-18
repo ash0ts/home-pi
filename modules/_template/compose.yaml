@@ -12,7 +12,7 @@ services:
     networks: [example]
     restart: unless-stopped
     logging:
-      driver: json-file
+      driver: local
       options:
         max-size: 10m
         max-file: "3"

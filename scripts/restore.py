@@ -9,7 +9,8 @@ import sys
 
 from lib.config import ROOT, ConfigError, command_lock, reject_root
 from lib.recovery import (SERVICE_RE, SNAPSHOT_RE, archive_members, checked_relative,
-                          digest, extract_archive, now, repository_environment, restic)
+                          digest, extract_archive, now, repository_environment, restic,
+                          validate_revisions)
 
 
 def validate_restore(target):
@@ -57,6 +58,7 @@ def validate_restore(target):
                 raise ConfigError('Restore extraction target already exists.')
             destinations.add(destination)
             validated.append((archive, destination, archive_members(archive)))
+    validate_revisions(manifest.get('installed_source_commits', {}), names)
     for item in manifest.get('configuration', []):
         relative = str(checked_relative(item.get('path', '')))
         if not relative.startswith('config/'):
@@ -93,7 +95,9 @@ def restore_snapshot(snapshot_id, target, allow_local_repository=False):
         os.umask(previous_umask)
     return {'schema_version': 1, 'observed_at': now(), 'snapshot_id': snapshot_id,
             'services': [item['service'] for item in manifest['services']],
-            'source_commit': manifest.get('source_commit'), 'local_test_only': not remote,
+            'source_commit': manifest.get('source_commit'),
+            'installed_source_commits': manifest.get('installed_source_commits', {}),
+            'local_test_only': not remote,
             'status': 'RESTORED_QUARANTINED', 'production_started': False,
             'next_action': 'Verify application state using docs/recovery.md; numeric owners remain in the preserved tar archives.'}
 

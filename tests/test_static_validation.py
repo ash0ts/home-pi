@@ -29,7 +29,15 @@ class StaticModelTests(unittest.TestCase):
         (self.root / 'local/selection.json').write_text('INVALID_PRIVATE_SELECTION\n')
         (self.root / 'local/storage.json').write_text('INVALID_PRIVATE_STORAGE\n')
         (self.root / '.env.example').write_text('COMPOSE_PROJECT_NAME=example\nREADER_PASSWORD=\n')
-        (self.root / 'docker-compose.yaml').write_text(json.dumps({'services': {'homer': {'image': 'alpine:3.23'}}}))
+        (self.root / 'config').mkdir()
+        self.core = {'services': {
+            'homer': {'image': 'alpine:3.23', 'volumes': ['./assets:/www/assets']},
+            'pihole': {'image': 'alpine:3.23', 'network_mode': 'host',
+                       'environment': {'FTLCONF_webserver_port': '127.0.0.1:8081', 'FTLCONF_dns_listeningMode': 'local'}},
+            'tailscale': {'image': 'alpine:3.23', 'network_mode': 'host',
+                          'environment': {'TS_ENABLE_HEALTH_CHECK': 'true', 'TS_LOCAL_ADDR_PORT': '127.0.0.1:9002'}}}}
+        self.policy = {'schema_version': 1, 'services': {'pihole': [], 'tailscale': [],
+            'homer': [{'target': '/www/assets', 'kind': 'essential', 'consistency': 'stop'}]}}
         self.metadata = {'schema_version': 1, 'id': 'reader', 'description': 'Reading fixture',
                          'services': ['reader'], 'requires': [], 'secrets': ['READER_PASSWORD'],
                          'access': [{'service': 'reader', 'title': 'Reader', 'https_port': 8450, 'scheme': 'http', 'path': '/', 'auth': 'application'}],
@@ -44,6 +52,8 @@ class StaticModelTests(unittest.TestCase):
         self.private_selection = patch.object(modules, 'selected', side_effect=AssertionError('Static validation read private selection')).start()
 
     def write(self):
+        (self.root / 'docker-compose.yaml').write_text(json.dumps(self.core))
+        (self.root / 'config/state-policy.json').write_text(json.dumps(self.policy))
         (self.root / 'modules/reader/module.json').write_text(json.dumps(self.metadata))
         (self.root / 'modules/reader/compose.yaml').write_text(json.dumps(self.model))
 
@@ -68,6 +78,25 @@ class StaticModelTests(unittest.TestCase):
         self.write()
         with self.assertRaisesRegex(config.ConfigError, 'classify every writable'):
             static_validation.validate_models()
+
+    def test_core_unclassified_and_duplicate_state_rejected_with_dummy_inputs(self):
+        self.core['services']['homer']['volumes'].append('./example:/unclassified')
+        self.write()
+        with self.assertRaisesRegex(config.ConfigError, 'classify every writable'):
+            static_validation.validate_models()
+        self.core['services']['homer']['volumes'].pop()
+        self.policy['services']['homer'] *= 2
+        self.write()
+        with self.assertRaisesRegex(config.ConfigError, 'unique'):
+            static_validation.validate_models()
+
+    def test_host_mode_listener_drift_rejected(self):
+        for service, key in [('pihole', 'FTLCONF_webserver_port'), ('tailscale', 'TS_LOCAL_ADDR_PORT')]:
+            values = self.core['services'][service]['environment']
+            with self.subTest(service=service), patch.dict(values, {key: '127.0.0.1:8120'}):
+                self.write()
+                with self.assertRaisesRegex(config.ConfigError, 'loopback'):
+                    static_validation.validate_models()
 
     def test_compose_valid_hidden_service_is_rejected(self):
         self.model['services']['undeclared-service'] = {'image': 'alpine:3.23'}

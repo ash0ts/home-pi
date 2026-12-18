@@ -55,9 +55,9 @@ def static_validation():
 
 def selected_model():
     from modules import selected, validate
-    from service_config import check_compose_version, validate_services, check_ownership
+    from service_config import check_docker_versions, validate_services, check_ownership
     from access import validate_access
-    check_compose_version(docker('compose', 'version', '--short').stdout)
+    check_docker_versions()
     model = validate(selected())
     env = load_env()
     validate_services(env, model['services'])
@@ -257,7 +257,8 @@ def apply_update(revision, services=None, module=None, previous_revision=None, a
             raise ConfigError('Private configuration changed before backup; retry after reviewing the intended configuration.')
         record['phase'] = 'backup'
         record_update(record, history)
-        backup = create_backup(services=services, allow_dns_interruption=allow_dns_interruption, allow_local_repository=False)
+        backup = create_backup(services=services, allow_dns_interruption=allow_dns_interruption,
+                               allow_local_repository=False, previous_source_commits=previous)
         snapshot = backup.get('snapshot_id', '')
         if not re.fullmatch(r'[0-9a-f]{64}', snapshot) or backup.get('local_test_only') or not backup.get('off_device_required') or sorted(backup.get('services', [])) != services:
             raise ConfigError('An exact verified off-device backup of the update scope is required before pulling images.')

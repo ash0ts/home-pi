@@ -49,6 +49,7 @@ class UpdateTests(unittest.TestCase):
     def backup(self, **kwargs):
         self.events.append('backup')
         self.assertFalse(kwargs['allow_local_repository'])
+        self.assertEqual(kwargs['previous_source_commits'], {'reader': PREVIOUS})
         return {'snapshot_id': SNAPSHOT, 'services': ['reader'], 'off_device_required': True, 'local_test_only': False}
 
     def compose(self, *args, **kwargs):

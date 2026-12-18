@@ -2,7 +2,7 @@
 """Thin user command dispatcher; service definitions stay in Compose fragments."""
 import argparse
 import json
-import subprocess
+import os
 import sys
 
 sys.dont_write_bytecode = True
@@ -12,7 +12,8 @@ from lib.config import ConfigError, ROOT, reject_root, command_lock
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h", "--help", "help"):
-        print("Usage: ./pi {init,modules,plan,enable,disable,status,doctor,configure,validate,pull,start,backup,restore,update} [options]")
+        print("Usage: ./pi {init,modules,plan,enable,disable,status,doctor,configure,install-deps,validate,pull,start,backup,restore,update} [options]")
+        print("Browse before setup with ./pi modules --catalog. Check a configured Pi with ./pi doctor --summary.")
         return 0
     command, rest = args[0], args[1:]
     try:
@@ -77,7 +78,10 @@ def main(argv=None):
         path = ROOT / "scripts" / target
         if not path.is_file():
             raise ConfigError("This maintenance command is not available in this checkout yet.")
-        return subprocess.run([str(path), *rest], cwd=ROOT, check=False).returncode
+        # Keep the caller's PID so cancellation reaches the backup writer's
+        # recovery handler, including when a scheduler stops an update.
+        os.chdir(ROOT)
+        os.execv(path, [str(path), *rest])
     except (ConfigError, OSError) as exc:
         print(str(exc) if isinstance(exc, ConfigError) else "Command could not run; check local dependencies.", file=sys.stderr)
         return 1

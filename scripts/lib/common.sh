@@ -9,11 +9,3 @@ require_command() {
     return 1
   }
 }
-
-run_docker() {
-  if [[ "${PI_DOCKER_SUDO:-0}" == 1 ]]; then
-    sudo -n docker "$@"
-  else
-    docker "$@"
-  fi
-}

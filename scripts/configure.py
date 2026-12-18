@@ -4,6 +4,7 @@
 import argparse
 import base64
 import binascii
+import json
 import os
 import secrets
 import sys
@@ -16,6 +17,40 @@ def valid_app_key(value):
         return value.startswith("base64:") and len(base64.b64decode(value[7:], validate=True)) == 32
     except (ValueError, binascii.Error):
         return False
+
+
+def retained_state(relative):
+    """Treat an ambiguous path like existing data. Never create or repair it here."""
+    path = ROOT / relative
+    try:
+        if path.is_symlink() or path.parent.is_symlink():
+            return True
+        return next(path.iterdir(), None) is not None
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
+def known_speedtest():
+    """A missing disk must not turn a previous install into a fresh key."""
+    if retained_state("speedtest-tracker/config"):
+        return True
+    for name, field, identity in (("selection.json", "modules", "diagnostics"),
+                                  ("current-deployment.json", "services", "speedtest-tracker"),
+                                  ("last-full-backup.json", "services", "speedtest-tracker")):
+        path = ROOT / "local" / name
+        try:
+            if path.is_symlink() or path.parent.is_symlink():
+                return True
+            values = json.loads(path.read_bytes())[field]
+            if not isinstance(values, (list, dict)) or identity in values:
+                return True
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            return True
+    return False
 
 
 def _configure(project_name=None, dry_run=False):
@@ -32,11 +67,20 @@ def _configure(project_name=None, dry_run=False):
     if not project_name or not PROJECT_RE.fullmatch(project_name):
         raise ConfigError("Supply --project-name NAME. For an existing installation, inspect its Compose project label first; do not infer it from this checkout.")
     app_key = existing.get("SPEEDTEST_APP_KEY")
+    if app_key is None and known_speedtest():
+        raise ConfigError("Found Speedtest state without SPEEDTEST_APP_KEY. Recover the original key or follow the documented encryption-key migration before configuring.")
     if app_key is not None and not valid_app_key(app_key):
         raise ConfigError("Existing SPEEDTEST_APP_KEY is invalid; it was preserved. Stop Speedtest, back up its config/database, and follow its documented encryption-key migration before retrying.")
-    for key in ("PIHOLE_PASSWORD", "WEBTOP_PASSWORD"):
+    for key, directory in (("PIHOLE_PASSWORD", "pihole/etc-pihole"), ("WEBTOP_PASSWORD", "webtop/config")):
+        if key not in existing and retained_state(directory):
+            raise ConfigError(f"Found application state without {key}. Recover the existing private configuration before retrying.")
         if key in existing and not existing[key]:
             raise ConfigError(f"Existing {key} is empty; set it privately before retrying. No values were changed.")
+    if is_new and (any(retained_state(p) for p in ("tailscale/var-lib", "homer/assets", "uptime-kuma/data",
+                                                  "home-assistant/config", "syncthing", "freshrss", "pihole/etc-dnsmasq.d"))
+                   or any((ROOT / "local" / p).exists() for p in ("current-deployment.json", "routes-owned.json",
+                                                                 "access-enrollment.json", "last-full-backup.json"))):
+        raise ConfigError("Found existing deployment data without .env. Recover the original private configuration and follow docs/setup.md for existing installations.")
     defaults = {
         "COMPOSE_PROJECT_NAME": project_name,
         "TZ": "America/New_York", "PUID": str(os.getuid()), "PGID": str(os.getgid()),

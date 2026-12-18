@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
-from lib.config import ConfigError, ROOT, atomic_write, command_lock, compose_args, load_env, reject_root, run_compose
+from lib.config import ConfigError, ROOT, atomic_write, command_lock, compose_args, docker, load_env, reject_root, run_compose
 
 CORE = ["pihole", "tailscale", "homer"]
 ID = re.compile(r"^[a-z][a-z0-9-]{0,47}$")
@@ -172,7 +172,8 @@ def _listener_host(host, env):
             and env.get("ADMIN_BIND_IP") == host and env.get("ACK_LAN_ADMIN") == "yes")
 
 
-def _ports_for_service(service, services):
+def network_owner(service, services):
+    """Follow a shared network namespace to the service that publishes its ports."""
     visited = set()
     while services[service].get("network_mode", "").startswith("service:"):
         if service in visited:
@@ -181,7 +182,7 @@ def _ports_for_service(service, services):
         service = services[service]["network_mode"].split(":", 1)[1]
         if service not in services:
             raise ConfigError("Service network namespace refers to a missing service.")
-    return services[service].get("ports", [])
+    return service
 
 
 def validate_storage(model):
@@ -304,7 +305,7 @@ def validate(selection, probe_services=(), *, env_override=None, model_loader=No
             if access["https_port"] in routes:
                 raise ConfigError("Conflicting HTTPS routes across enabled modules.")
             routes[access["https_port"]] = service
-            ports = _ports_for_service(service, services)
+            ports = services[network_owner(service, services)].get("ports", [])
             if len([port for port in ports if port.get("protocol", "tcp") == "tcp"]) != 1:
                 raise ConfigError(f"Service {service} access must resolve to exactly one TCP backend in Compose.")
     if runtime_checks:
@@ -372,21 +373,69 @@ def _readiness(services):
         raise ConfigError("New module services did not pass bounded doctor checks. Their output is private; run ./pi doctor after resolving the service issue.")
 
 
-def _routes(action, module_ids):
-    """Hook supplied by the access layer; it must mutate only owned routes.
-
-    No hook means a visible pending setup step, not a claim of secure access.
-    Hooks must raise before success on mutation failure and support rollback.
-    """
-    try:
-        from access import module_routes
-    except ImportError:
-        return "NEEDS_CONFIGURATION"
-    result = module_routes(action, module_ids)
+def _routes(action, module_ids, changes):
+    from access import module_routes
+    result = module_routes(action, module_ids, changes=changes)
     status = result.get("status") if isinstance(result, dict) else result
     if status not in ("PASS", "NEEDS_CONFIGURATION"):
         raise ConfigError("Private route registration failed; verify owned route state.")
     return status
+
+
+def _has_essential_data(model, service, metadata, project):
+    targets = {row["target"] for row in metadata["state"] if row["kind"] == "essential"}
+    for mount in model["services"][service].get("volumes", []):
+        if mount["target"] not in targets:
+            continue
+        if mount["type"] == "bind":
+            source = Path(mount["source"])
+            try:
+                if any(source.iterdir()):
+                    return True
+            except FileNotFoundError:
+                continue
+            except NotADirectoryError:
+                return True
+        elif mount["type"] == "volume":
+            key = mount.get("source")
+            name = model.get("volumes", {}).get(key, {}).get("name") or f"{project}_{key}"
+            # A volume can outlive its container. Never mount it to check contents.
+            matches = docker("volume", "ls", "--filter", f"name={name}", "--format", "{{.Name}}").stdout.split()
+            if name in matches:
+                return True
+    return False
+
+
+def _check_reenable(model, files, added, metadata, env):
+    """An old app must return on its own image and storage before a scoped update."""
+    from access import check_unpublished, enrolled_services
+    installed = set(run_compose("ps", "--all", "--services", *added, files=files).stdout.split())
+    retained = sorted(installed.intersection(added))
+    enrolled = enrolled_services().intersection(added)
+    if enrolled - installed:
+        raise ConfigError("An enrolled app has no retained container. Verify its state and review enrollment in docs/access.md before enabling it.")
+    for service in set(added) - installed:
+        if _has_essential_data(model, service, metadata[service], env["COMPOSE_PROJECT_NAME"]):
+            raise ConfigError("Essential state exists without a retained container. Preserve the data and verify the original image and storage using docs/access.md.")
+    if retained:
+        from backup import inventory
+        policies = {name: metadata[name]["state"] for name in retained}
+        try:
+            records = inventory(model, retained, env["COMPOSE_PROJECT_NAME"], policies)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise ConfigError("Could not verify the retained container inventory. Inspect it privately before re-enabling.") from None
+        for record in records:
+            service = record["service"]
+            if record["was_running"]:
+                raise ConfigError("A retained service is already running. Verify inventory and selection before enabling it.")
+            image = model["services"][service].get("image")
+            if not isinstance(image, str) or not re.search(r"@sha256:[a-f0-9]{64}$", image) or image != record["image_reference"]:
+                raise ConfigError("The retained image differs from the reviewed pin. Re-enable at the prior revision before a backed-up update. See docs/access.md.")
+            essential = [mount for mount in record["mounts"] if mount["kind"] == "essential"]
+            if service in enrolled and any(
+                    mount["type"] == "bind" and not any(Path(mount["source"]).iterdir()) for mount in essential):
+                raise ConfigError("An enrolled app has empty state. Recover its data or review replacement enrollment in docs/access.md.")
+    check_unpublished(model, env, added)
 
 
 def change(enable=None, disable=None, dry_run=False):
@@ -397,6 +446,7 @@ def change(enable=None, disable=None, dry_run=False):
         # Strict dry-run contract: read metadata only, no Docker or lock/file writes.
         return {"modules": candidate, "status": "NEEDS_CONFIGURATION", "next_action": "Dry run only. Run ./pi plan to validate the rendered model before applying."}
     with command_lock():
+        from access import PartialRouteError, undo_module_routes
         current = selected()
         candidate = _candidate(current, enable, disable)
         if candidate == current:
@@ -405,53 +455,73 @@ def change(enable=None, disable=None, dry_run=False):
         after_metadata = metadata_for_services(candidate)
         added = sorted(set(after_metadata) - set(before_metadata))
         removed = sorted(set(before_metadata) - set(after_metadata))
+        if added:
+            from access import owned_routes
+            from service_config import check_docker_versions
+            # Enable rollback must never remove a listener that predated this change.
+            if any(row["service"] in added for row in owned_routes(ROOT / "local/routes-owned.json")):
+                raise ConfigError("A disabled service still owns a private route. Reconcile it using docs/access.md before enabling it.")
+            check_docker_versions()
         candidate_model = validate(candidate, probe_services=added)
         old_files, new_files = compose_files(current), compose_files(candidate)
         running_before = set(run_compose("ps", "--status", "running", "--services", files=old_files).stdout.split())
         if set(added) & running_before:
             raise ConfigError("An unselected service is already running. Reconcile inventory and selection before enablement.")
+        if added:
+            from service_config import validate_services, prepare_bind_directories
+            env = load_env()
+            validate_services(env, added)
+            _check_reenable(candidate_model, new_files, added, after_metadata, env)
+            prepare_bind_directories({"services": {name: candidate_model["services"][name] for name in added}}, env)
         core_before = run_compose("ps", "--all", "--quiet", *CORE, files=old_files).stdout.split()
         path = ROOT / "local" / "selection.json"
         original = path.read_bytes()
         changed_modules = sorted(set(candidate) - set(current) if enable else set(current) - set(candidate))
-        attempted_routes = False
+        route_changes = []
+        attempted_stop = False
         try:
             if added:
-                from service_config import validate_services, prepare_bind_directories
-                env = load_env()
-                validate_services(env, added)
-                prepare_bind_directories({"services": {name: candidate_model["services"][name] for name in added}}, env)
                 run_compose("up", "-d", "--no-deps", "--pull", "never", *added, files=new_files, timeout=180)
                 _write_selection(candidate)
                 _readiness(added)
-                attempted_routes = True
-                route_status = _routes("enable", changed_modules)
+                route_status = _routes("enable", changed_modules, route_changes)
             else:
                 # Stop with the previous model so removed service definitions still
                 # exist. Keep containers and volumes for nondestructive re-enable.
-                attempted_routes = True
-                route_status = _routes("disable", changed_modules)
+                route_status = _routes("disable", changed_modules, route_changes)
+                attempted_stop = True
                 run_compose("stop", *removed, files=old_files, timeout=180)
                 _write_selection(candidate)
             core_after = run_compose("ps", "--all", "--quiet", *CORE, files=new_files).stdout.split()
             if core_after != core_before:
                 raise ConfigError("Core container identity changed during the module operation; review concurrent operations.")
-        except (ConfigError, OSError, subprocess.SubprocessError):
-            atomic_write(path, original)
-            rollback_ok = True
+        except (ConfigError, OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as exc:
+            rollback_ok = not isinstance(exc, PartialRouteError)
+            try:
+                if path.read_bytes() != original:
+                    atomic_write(path, original)
+                selection_restored = True
+            except OSError:
+                selection_restored = rollback_ok = False
+            try:
+                if added and route_changes:
+                    undo_module_routes("enable", route_changes)
+            except (ConfigError, OSError, ValueError):
+                rollback_ok = False
             try:
                 if added:
                     run_compose("stop", *added, files=new_files, timeout=180)
                 previously_running = sorted(set(removed) & running_before)
-                if previously_running:
+                if attempted_stop and previously_running:
                     run_compose("start", *previously_running, files=old_files, timeout=180)
-                if attempted_routes:
-                    _routes("disable" if enable else "enable", changed_modules)
-            except (ConfigError, OSError, subprocess.SubprocessError):
+                if removed and route_changes and selection_restored:
+                    undo_module_routes("disable", route_changes)
+            except (ConfigError, OSError, subprocess.SubprocessError, ValueError):
                 rollback_ok = False
-            message = "Module change failed; previous selection restored and data retained."
+            message = ("Module change failed; previous selection restored and data retained." if selection_restored
+                       else "Module change failed. Verify and recover the previous selection before retrying.")
             if not rollback_ok:
-                message += " Service/route rollback needs manual verification before retrying."
+                message += " Changes may be partial. Verify service state, Serve listeners and private route ownership using docs/access.md before retrying."
             raise ConfigError(message) from None
         return {"modules": candidate, "services_changed": added or removed, "status": route_status,
                 "next_action": "Verify allowed and denied clients, HTTPS access, and application authentication; no live access guarantee is implied."}
@@ -460,7 +530,8 @@ def change(enable=None, disable=None, dry_run=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("modules")
+    listing = commands.add_parser("modules")
+    listing.add_argument("--catalog", action="store_true", help="Browse available modules without local configuration or Docker.")
     planner = commands.add_parser("plan")
     group = planner.add_mutually_exclusive_group()
     group.add_argument("--enable")
@@ -472,8 +543,15 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "modules":
-            enabled = set(selected())
-            result = [{"id": name, "description": data["description"], "enabled": name in enabled, "requires": data["requires"]} for name, data in catalog().items()]
+            enabled = None if args.catalog else set(selected())
+            result = []
+            for name, data in catalog().items():
+                row = {"id": name, "description": data["description"], "requires": data["requires"]}
+                if args.catalog:
+                    row["guide"] = f"modules/{name}/README.md"
+                else:
+                    row["enabled"] = name in enabled
+                result.append(row)
         elif args.command == "plan":
             result = plan(args.enable, args.disable)
         else:
