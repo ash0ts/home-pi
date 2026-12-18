@@ -1,9 +1,26 @@
 # Health
 
-Opt in with `./pi plan --enable health` and `./pi enable health` after inventory, backup and access review.
+The standard preset already includes Uptime Kuma. On a running standard
+installation, start with the last command below. If you chose core only,
+review the plan, [backup](../../docs/recovery.md) and [access policy](../../docs/access.md)
+before fetching the pinned image and enabling monitoring.
 
-Existing mount paths and volume names are retained. Use the private HTTPS route described in [access](../../docs/access.md); complete first-run authentication through a loopback SSH tunnel before publishing its route.
+```sh
+./pi plan --enable health
+./pi pull health
+./pi enable health
+./pi doctor --services uptime-kuma --summary
+```
 
-`./pi disable health` stops only owned services and preserves data. Re-enable the same pinned images; review image/data migrations separately. `./pi backup health` captures classified state with the stop adapter; use a fresh quarantined restore target and verify actual app settings/history before cutover.
+Create the owner account through the [private tunnel](../../docs/access.md#https-registration)
+to loopback port 3001. Confirm login before recording enrollment and publishing
+the route. Test an allowed and a denied client. Add one useful [monitor](../../docs/operations.md#register-native-monitors-and-notifications)
+and verify both failure and recovery on the chosen phone with permission.
+Kuma shares power and connectivity with the Pi. [Whole-host detection](../../docs/monitoring.md)
+needs an independent receiver.
 
-Monitor registration and allowed/denied client tests remain pending until performed. See [recovery](../../docs/recovery.md) and [diagnostics](../../docs/diagnostics.md).
+After setup, run `./pi backup health` and verify a monitor and its history in
+an isolated restore. Keep notifications disconnected in the restored copy.
+`./pi disable health` stops monitoring and retains data. Account for missed
+alerts and [verify the original image and storage](../../docs/access.md#return-a-disabled-app-to-service)
+before re-enabling it.

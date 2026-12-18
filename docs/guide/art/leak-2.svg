@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>The moisture sensor reports water</title>
+<desc>A local sensor sits on the cabinet floor below the drain. A wet signal causes a notice inside Home Assistant. The notice alone does not reach a phone outside the app.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<rect x="80" y="246" width="500" height="312" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<rect x="99" y="264" width="462" height="270" rx="0" fill="#ffffff" stroke="#242522" stroke-width="1.7"/>
+<path d="M99 534L137 500H523L561 534M137 500V265M523 500V265" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="96" y="558" width="468" height="15" rx="0" fill="#b6b7af" stroke="#242522" stroke-width="2.5"/>
+<path d="M235 205v-74q0 -66 62 -66t62 66v21h-20v-21q0 -47 -42 -47t-42 47v74Z" fill="#ffffff" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="334" y="146" width="30" height="13" rx="1" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<rect x="226" y="187" width="39" height="19" rx="3" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<rect x="262" y="181" width="14" height="25" rx="3" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<path d="M269 181v-29h9v29" fill="#ffffff" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="60" y="205" width="540" height="25" rx="3" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<rect x="69" y="230" width="522" height="16" rx="1" fill="#b6b7af" stroke="#242522" stroke-width="2.5"/>
+<path d="M205 246l10 50q4 23 34 23h162q30 0 34 -23l10 -50Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M277 246v13l10 36" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M299 246v13l10 36" fill="none" stroke="#b6b7af" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M330 319V406a35 35 0 0 0 70 0v-20q0 -18 18 -18h55" fill="none" stroke="#242522" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M330 319V406a35 35 0 0 0 70 0v-20q0 -18 18 -18h55" fill="none" stroke="#ffffff" stroke-width="25" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="310" y="332" width="40" height="14" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<rect x="310" y="381" width="40" height="14" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<rect x="380" y="390" width="40" height="14" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<rect x="468" y="341" width="10" height="54" rx="2" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<path d="M368 462Q360 478 360 484a8 8 0 0 0 16 0Q376 478 368 462Z" fill="#ec5b28" stroke="#242522" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M263 513Q219 503 295 501Q385 485 433 502Q515 520 390 521Q255 535 263 513Z" fill="#e8e9e3" stroke="#ec5b28" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="277" y="486" width="73" height="29" rx="9" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<rect x="277" y="479" width="73" height="25" rx="9" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<circle cx="315" cy="490" r="4" fill="#ec5b28" stroke="#242522" stroke-width="1"/>
+<rect x="290" y="509" width="7" height="8" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="336" y="509" width="7" height="8" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<text x="58" y="625" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Water touches the sensor</text>
+<path d="M387 616L405 616L405 553L339 513" fill="none" stroke="#ec5b28" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="339" cy="513" r="7" fill="#ec5b28" stroke="#ffffff" stroke-width="1.7"/>
+<text x="435" y="115" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Drain joint</text>
+<path d="M457 133L500 133L500 287L416 388" fill="none" stroke="#242522" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="416" cy="388" r="5" fill="#242522" stroke="#ffffff" stroke-width="1.7"/>
+<rect x="817" y="82" width="300" height="505" rx="38" fill="#242522" stroke="#242522" stroke-width="2.5"/>
+<rect x="825" y="90" width="284" height="489" rx="32" fill="#ffffff" stroke="#ffffff" stroke-width="2.5"/>
+<rect x="936.0" y="99" width="62" height="12" rx="7" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="923.0" y="561" width="88" height="4" rx="2" fill="#242522" stroke="#242522" stroke-width="1"/>
+<path d="M815 172v29m0 12v43M1119 185v54" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1073 119) scale(0.36)">
+<path d="M-12.8 -9.6A16 16 0 0 1 12.8 -9.6" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-23.200000000000003 -17.4A29 29 0 0 1 23.200000000000003 -17.4" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-33.6 -25.2A42 42 0 0 1 33.6 -25.2" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="0" cy="0" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+</g>
+<path d="M851 118v-4" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M857 118v-7" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M863 118v-10" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M869 118v-13" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="844" y="174" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Home Assistant</text>
+<path d="M843 195H1090" fill="none" stroke="#b6b7af" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="844" y="244" font-size="23" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Kitchen sensor</text>
+<text x="844" y="289" font-size="30" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Wet</text>
+<circle cx="1060" cy="279" r="12" fill="#ec5b28" stroke="#242522" stroke-width="2"/>
+<rect x="841" y="331" width="252" height="161" rx="9" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<rect x="841" y="331" width="8" height="161" rx="3" fill="#ec5b28" stroke="#ec5b28" stroke-width="1"/>
+<text x="863" y="366" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Possible water leak</text>
+<text x="863" y="399" font-size="21" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Check the area.</text>
+<text x="863" y="432" font-size="21" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Follow the home</text>
+<text x="863" y="465" font-size="21" font-weight="400" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">handbook.</text>
+<path d="M350 489H690Q710 489 710 469V300Q710 280 730 280H794" fill="none" stroke="#ec5b28" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path transform="translate(800 280) rotate(0)" fill="#ec5b28" d="M0 0L-18 -9V9Z"/>
+<text x="705" y="245" font-size="22" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Wet signal</text>
+<text x="967" y="625" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Notice inside the app</text>
+</svg>

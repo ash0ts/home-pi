@@ -1,0 +1,10 @@
+[Unit]
+Description=Check services, storage, backup freshness and private routes every half hour
+
+[Timer]
+OnActiveSec=4min
+OnUnitActiveSec=30min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

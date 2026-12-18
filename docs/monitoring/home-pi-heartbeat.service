@@ -1,0 +1,13 @@
+[Unit]
+Description=Send a heartbeat to an independent observer
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+LoadCredential=push:/etc/home-pi/heartbeat.curl
+ExecStart=/usr/bin/curl --disable --silent --fail --output /dev/null --globoff --proto =https --noproxy "*" --connect-timeout 5 --max-time 15 --config ${CREDENTIALS_DIRECTORY}/push
+TimeoutStartSec=30s
+StandardOutput=null
+StandardError=null
+LimitCORE=0

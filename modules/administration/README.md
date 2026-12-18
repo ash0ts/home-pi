@@ -1,9 +1,28 @@
 # Administration
 
-Opt in with `./pi plan --enable administration` and `./pi enable administration` after inventory, backup and access review.
+Leave this module off unless you need a private Docker console or log viewer.
+Portainer and Dozzle both receive the Docker socket. Treat both as privileged.
+Restrict them to the owner and keep them off the household dashboard. Review
+[access](../../docs/access.md) and [recovery](../../docs/recovery.md) first.
+With private HTTPS configured, Dozzle can be published during enablement and
+relies on tailnet policy. Verify the grants before proceeding.
 
-Existing mount paths and volume names are retained. Use the private HTTPS route described in [access](../../docs/access.md); complete first-run authentication through a loopback SSH tunnel before publishing its route.
+```sh
+./pi plan --enable administration
+./pi pull administration
+./pi enable administration
+./pi doctor --services portainer dozzle --summary
+```
 
-`./pi disable administration` stops only owned services and preserves data. Re-enable the same pinned images; review image/data migrations separately. `./pi backup administration` captures classified state with the stop adapter; use a fresh quarantined restore target and verify actual app settings/history before cutover.
+Use the [private tunnel](../../docs/access.md#https-registration) to Portainer's
+HTTPS backend on loopback port 9443 to create the owner account. Check the
+backend certificate privately. Confirm login before recording enrollment.
+Keep Dozzle's HTTP backend on loopback port 8888. Check each HTTPS route as
+the owner, then verify denied clients cannot reach either route or backend.
+Keep service changes in the reviewed Compose workflow and treat logs as private.
 
-Monitor registration and allowed/denied client tests remain pending until performed. See [recovery](../../docs/recovery.md) and [diagnostics](../../docs/diagnostics.md).
+Run `./pi backup administration`. Verify Portainer settings in quarantine
+without attaching a production socket. Dozzle has no declared persistent
+state. `./pi disable administration` preserves Portainer data. Verify the
+[retained deployment](../../docs/access.md#return-a-disabled-app-to-service)
+before returning it to service.

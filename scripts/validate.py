@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from lib.config import ConfigError, ROOT, compose_args, load_env
+from lib.recovery import core_state_policy, policies_by_target
 
 
 DUMMY = {
@@ -20,6 +21,30 @@ DUMMY = {
     "SPEEDTEST_APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "SPEEDTEST_APP_URL": "http://localhost:8765", "TS_AUTHKEY": "",
 }
+
+
+def validate_core(model, metadata, env):
+    from access import validate_access
+    from modules import CORE, SYSTEM_BINDS
+    policies = core_state_policy(ROOT)
+    services = model["services"]
+    if set(policies) != set(CORE) or set(services) - set(metadata) != set(CORE):
+        raise ConfigError("Core service identities must match Compose and the recovery policy.")
+    for name in CORE:
+        mounts = {item["target"] for item in services[name].get("volumes", [])
+                  if not item.get("read_only") and (item.get("source"), item["target"]) not in SYSTEM_BINDS}
+        if mounts != set(policies_by_target(policies[name])):
+            raise ConfigError(f"Core service {name} must classify every writable state mount exactly once.")
+    if any(services[name].get("network_mode") != "host" for name in ("pihole", "tailscale")):
+        raise ConfigError("Core DNS and Tailscale require the reviewed host network configuration.")
+    ts_env = services["tailscale"].get("environment", {})
+    if ts_env.get("TS_ENABLE_HEALTH_CHECK") != "true" or ts_env.get("TS_LOCAL_ADDR_PORT") != "127.0.0.1:9002":
+        raise ConfigError("Tailscale health must use the reviewed loopback listener.")
+    pihole_env = services["pihole"].get("environment", {})
+    if any(str(pihole_env.get(key, "")).lower() == "true" for key in (
+            "FTLCONF_ntp_ipv4_active", "FTLCONF_ntp_ipv6_active", "FTLCONF_ntp_sync_active")):
+        raise ConfigError("Host-networked Pi-hole must keep built-in NTP listeners disabled.")
+    validate_access(model, env)
 
 
 def validate_models():
@@ -65,7 +90,9 @@ def validate_models():
             if not isinstance(model, dict) or not isinstance(model.get("services"), dict):
                 raise ConfigError("Compose returned an invalid dummy model shape.")
             return model
-        return validate_modules(list(entries), env_override=values, model_loader=render, runtime_checks=False)
+        model = validate_modules(list(entries), env_override=values, model_loader=render, runtime_checks=False)
+        validate_core(model, {name for entry in entries.values() for name in entry["services"]}, values)
+        return model
 
 
 def validate():

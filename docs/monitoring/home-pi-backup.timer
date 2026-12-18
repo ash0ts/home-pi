@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the reviewed Home Pi backup in its daily maintenance window
+
+[Timer]
+# Example local time. Replace with the agreed window before scheduling.
+OnCalendar=*-*-* 03:15:00
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

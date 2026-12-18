@@ -50,7 +50,7 @@ services:
     volumes:
       - ./webtop/config:/config
       - ./modules/browser/resolv.conf:/etc/resolv.conf:ro
-    shm_size: 4g
+    shm_size: ${WEBTOP_SHM_SIZE:-1g}
     restart: unless-stopped
     logging:
       driver: local

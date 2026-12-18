@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>A lookup fails on one phone</title>
+<desc>Wi-Fi still connects. The phone using Pi-hole gets no answer. With the saved original DNS setting, a permitted website opens again in this example. Other devices stay as they were.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<rect x="58" y="99" width="310" height="479" rx="38" fill="#242522" stroke="#242522" stroke-width="2.5"/>
+<rect x="66" y="107" width="294" height="463" rx="32" fill="#ffffff" stroke="#ffffff" stroke-width="2.5"/>
+<rect x="182.0" y="116" width="62" height="12" rx="7" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="169.0" y="552" width="88" height="4" rx="2" fill="#242522" stroke="#242522" stroke-width="1"/>
+<path d="M56 189v29m0 12v43M370 202v54" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(324 136) scale(0.36)">
+<path d="M-12.8 -9.6A16 16 0 0 1 12.8 -9.6" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-23.200000000000003 -17.4A29 29 0 0 1 23.200000000000003 -17.4" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-33.6 -25.2A42 42 0 0 1 33.6 -25.2" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="0" cy="0" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+</g>
+<path d="M92 135v-4" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M98 135v-7" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M104 135v-10" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M110 135v-13" fill="none" stroke="#242522" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="85" y="198" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Wi-Fi connected</text>
+<g transform="translate(313 192) scale(0.65)">
+<path d="M-12.8 -9.6A16 16 0 0 1 12.8 -9.6" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-23.200000000000003 -17.4A29 29 0 0 1 23.200000000000003 -17.4" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-33.6 -25.2A42 42 0 0 1 33.6 -25.2" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="0" cy="0" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+</g>
+<path d="M82 221H342" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="85" y="267" font-size="21" font-weight="400" fill="#60625d" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Look up names with</text>
+<rect x="82" y="285" width="260" height="65" rx="5" fill="#e8e9e3" stroke="#ec5b28" stroke-width="3"/>
+<text x="105" y="326" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Home Pi</text>
+<path d="M303 313l8 8 8 -8" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="85" y="406" font-size="22" font-weight="400" fill="#242522" font-family="IBM Plex Mono, monospace" text-anchor="start">example.com</text>
+<circle cx="104" cy="460" r="16" fill="#ffffff" stroke="#242522" stroke-width="2.6"/>
+<path d="M97.28 453.28l13.44 13.44m0 -13.44l-13.44 13.44" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="137" y="468" font-size="23" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">No answer</text>
+<text x="58" y="65" font-size="25" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">One affected phone</text>
+<path d="M400 336H530" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(461 310) scale(0.75)">
+<path d="M-12.8 -9.6A16 16 0 0 1 12.8 -9.6" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-23.200000000000003 -17.4A29 29 0 0 1 23.200000000000003 -17.4" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-33.6 -25.2A42 42 0 0 1 33.6 -25.2" fill="none" stroke="#242522" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="0" cy="0" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+</g>
+<text x="461" y="374" font-size="21" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Wi-Fi</text>
+<rect x="561" y="214" width="8" height="100" rx="4" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<rect x="722" y="214" width="8" height="100" rx="4" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<path d="M535 307L558 281H728L753 307Z" fill="#ffffff" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="535" y="307" width="218" height="59" rx="5" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<circle cx="563" cy="336" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+<circle cx="581" cy="336" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+<circle cx="599" cy="336" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+<circle cx="617" cy="336" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+<circle cx="635" cy="336" r="4" fill="#242522" stroke="#242522" stroke-width="1"/>
+<path d="M683 327v18" fill="none" stroke="#60625d" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M692 327v18" fill="none" stroke="#60625d" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M701 327v18" fill="none" stroke="#60625d" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M710 327v18" fill="none" stroke="#60625d" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M719 327v18" fill="none" stroke="#60625d" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M728 327v18" fill="none" stroke="#60625d" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="644" y="407" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Home router</text>
+<g transform="translate(928 159)">
+<path d="M0 0L27 -32H195L168 0Z" fill="#ffffff" stroke="#242522" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M168 0L195 -32V29L168 61Z" fill="#b6b7af" stroke="#242522" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="0" y="0" width="168" height="61" rx="3" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<path d="M49 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M59 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M69 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M79 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M89 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M99 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M109 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M119 -9l11 -13" fill="none" stroke="#60625d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="11" y="9" width="36" height="18" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="16" y="14" width="26" height="6" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="11" y="33" width="36" height="18" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="16" y="38" width="26" height="6" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="55" y="9" width="36" height="18" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="60" y="14" width="26" height="6" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<rect x="55" y="33" width="36" height="18" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="60" y="38" width="26" height="6" rx="0" fill="#242522" stroke="#242522" stroke-width="1"/>
+<path d="M107 9H156V51H107Z" fill="#ffffff" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M113 16H150V39H142V45H121V39H113Z" fill="#242522" stroke="#242522" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M118 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M122 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M126 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M130 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M134 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M138 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M142 18v7" fill="none" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="1022" y="84" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Pi unavailable</text>
+<path d="M753 334H804Q819 334 819 319V205Q819 188 836 188H893" fill="none" stroke="#ec5b28" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="891" cy="188" r="20" fill="#ffffff" stroke="#242522" stroke-width="2.6"/>
+<path d="M882.6 179.6l16.8 16.8m0 -16.8l-16.8 16.8" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M965 527C914 524 922 463 962 465C979 407 1058 408 1075 461C1139 452 1159 527 1095 527Z" fill="#ffffff" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1031" y="577" font-size="24" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Original service</text>
+<text x="1031" y="609" font-size="22" font-weight="400" fill="#60625d" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">for name lookups</text>
+<text x="57" y="630" font-size="23" font-weight="600" fill="#242522" font-family="IBM Plex Sans, sans-serif" text-anchor="start">Save the old setting before a trial.</text>
+</svg>

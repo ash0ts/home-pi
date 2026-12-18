@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "id": "extend",
+  "kind": "sequence",
+  "title": "Try an app without disrupting the house",
+  "eyebrow": "Looking after the Pi",
+  "topic": "Optional apps",
+  "provenance": "illustrative",
+  "summary": "Use Reading as a small example. Give it a private login, a backup plan and a clear way to remove it.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Add Reading",
+      "body": "After the owner has tested sign-in, add a Reading link to Home. Open it, save a story and check that the usual home services still work."
+    },
+    {
+      "id": "second",
+      "title": "Retire it",
+      "body": "Before retiring the reader, save and verify a backup. Remove the bookmark and monitor, then disable Reading. Check the old address, normal browsing and private access."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Add Reading",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/extend-1.svg",
+      "detail": [635, 311],
+      "caption": "The reader stores its own files. The bookmark only points to the app."
+    },
+    {
+      "id": "second",
+      "label": "Retire it",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/extend-2.svg",
+      "detail": [635, 311],
+      "caption": "The app is stopped. Saved stories stay on disk. Verify the three core services separately."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Preview the selection before enabling. Compose owns images, mounts and backends. Module metadata owns dependencies, route intent and recovery classification. Preserve the paths and Docker project name.",
+      "Review the pinned image, scoped readiness, capacity and rollback. Verify route removal and clean up grants on retirement. Keep privileged or resource-heavy experiments on separate hardware."
+    ],
+    "example": "./pi enable reading --dry-run"
+  },
+  "source_links": [
+    {
+      "label": "Module contract",
+      "url": "../adding-a-service.md"
+    },
+    {
+      "label": "Reading setup",
+      "url": "../../modules/reading/README.md"
+    },
+    {
+      "label": "Metadata",
+      "url": "../../modules/reading/module.json"
+    },
+    {
+      "label": "Compose",
+      "url": "../../modules/reading/compose.yaml"
+    }
+  ]
+}

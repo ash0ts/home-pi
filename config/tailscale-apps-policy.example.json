@@ -1,0 +1,11 @@
+{
+  "grants": [
+    {"src": ["group:home-admins", "group:household"], "dst": ["tag:home-pi"], "ip": ["tcp:8451"]},
+    {"src": ["group:home-admins"], "dst": ["tag:home-pi"], "ip": ["tcp:8452"]}
+  ],
+  "tests": [
+    {"src": "owner@example.com", "proto": "tcp", "accept": ["tag:home-pi:8451"], "deny": ["tag:home-pi:8123"]},
+    {"src": "resident@example.com", "proto": "tcp", "accept": ["tag:home-pi:8451"], "deny": ["tag:home-pi:8123"]},
+    {"src": "owner@example.com", "proto": "tcp", "accept": ["tag:home-pi:8452"], "deny": ["tag:home-pi:8384", "tag:home-pi:22000"]}
+  ]
+}

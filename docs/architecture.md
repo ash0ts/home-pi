@@ -21,6 +21,20 @@ repository work alone establishes no live network or recovery guarantees.
 | Monitoring | On-Pi checks report service problems while available. A full-host outage needs a tested off-Pi observer. |
 | Recovery | Encrypted off-device state plus separately accessible credentials and verified application-state restore. |
 
+
+## What must keep working
+
+| Responsibility | Owner | During a Pi outage |
+| --- | --- | --- |
+| Wi-Fi, DHCP, internet and guest boundaries | Router | Clients stay on the same networks. DNS needs its own tested fallback. |
+| Filtering, private access, health and recovery | Pi-hole, Tailscale, Kuma and encrypted backups | Use the offline instructions, independent management path and external observer. |
+| Household tasks | Homer, selected applications and physical controls | Use local files, the offline handbook and manual switches. |
+| Experiments | Isolated optional modules or another computer | A trial must be removable without changing core configuration, credentials or identities. |
+
+Keep a recurring household task independent of experiments. Verify the
+[fallback](home-security.md#client-dns-coverage-and-outage-recovery) before
+adding dependencies. See [everyday use](household.md) for examples.
+
 ## Compose and configuration ownership
 
 `docker-compose.yaml` is canonical. As a service becomes a module, its one
@@ -28,6 +42,8 @@ definition moves to `modules/<id>/compose.yaml`; never duplicate it in the root
 or embed a second template in setup. Managed commands use an explicit ordered
 local file list, one preserved Compose project name, and base-relative paths.
 Inherited Compose file/profile settings cannot silently select another stack.
+Managed runtime calls pin a local Unix socket for the command, including
+binary archive copies. The CLI must run on the intended Docker host.
 
 Keep actual images, mounts, listeners, health checks, and limits in Compose.
 Module metadata supplies the facts Compose does not describe: stable identity,
@@ -43,6 +59,9 @@ service-specific installer branch. Disabling one stops only its owned services,
 removes owned routes, preserves data, and must not restart
 DNS/Tailscale or disable a required dependency.
 Dashboard links and native monitor entries are maintained by the owner.
+When re-enabling an app, check retained containers, image pins, writable
+mounts and existing listeners before starting it. Route rollback touches
+only changes the operation can verify. Preserve ambiguous state for review.
 
 Configuration generation preserves valid existing secrets and application keys,
 writes private files atomically with mode 0600, and keeps real values out of logs
@@ -78,6 +97,13 @@ and Netdata state. Cache exclusions are deliberate. Use a supported database
 backup adapter or stop the affected writer; a live SQLite file copy alone is
 insufficient. A restored Tailscale identity or production DNS must never be
 started alongside the original during a drill.
+
+A routine run requires the complete desired selection and verified storage.
+Capture each writer separately and check its return before pausing another.
+Keep full, scoped and rollback snapshots in separate retention groups.
+An [automatic check](diagnostics.md) covers runtime, backup, storage and
+private routes. [Independent heartbeats](monitoring.md) cover loss of contact
+with the Pi. The monthly owner review checks real devices and permissions.
 
 Reviewed image versions and verified digests make updates reproducible. Retain
 the source revision, previous images, snapshot, and application versions. Stop

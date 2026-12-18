@@ -15,24 +15,17 @@ import subprocess
 import sys
 import time
 
-from lib.config import ConfigError, ROOT, docker, load_env, run_compose
+import access
+import modules
+from service_config import check_engine_version
+from lib.config import ConfigError, ROOT, atomic_write, command_lock, docker, load_env, reject_root, run_compose
+from lib.recovery import WRITER_MARKER, full_backup_status
 
 STATUSES = {"PASS", "FAIL", "SKIP", "NEEDS_CONFIGURATION"}
 SERVICE_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 NAME_RE = re.compile(r"^(?=.{1,253}\.?$)[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?\.?$")
-CORE = {"pihole", "tailscale", "homer"}
-KNOWN = CORE | {"uptime-kuma", "speedtest-tracker", "netdata", "portainer", "dozzle", "webtop", "gluetun", "freshrss"}
-# Container target, scheme, path. Published host ports come from rendered Compose.
-HTTP = {
-    "homer": (8080, "http", "/"),
-    "uptime-kuma": (3001, "http", "/"),
-    "speedtest-tracker": (80, "http", "/"),
-    "netdata": (19999, "http", "/api/v1/info"),
-    "portainer": (9443, "https", "/api/status"),
-    "dozzle": (8080, "http", "/"),
-    "webtop": (3001, "https", "/"),
-    "freshrss": (80, "http", "/"),
-}
+# Health URLs can differ from the user-facing paths in the module catalog.
+HEALTH_PATHS = {"netdata": "/api/v1/info", "portainer": "/api/status"}
 HOME = {
     "router_support": ("owner", "Review router ownership, model, supported firmware, and update responsibility."),
     "router_access": ("owner", "Review actual Wi-Fi, WPS, WAN administration, UPnP, port mappings, and exceptions."),
@@ -106,7 +99,7 @@ def home_checks(path, now=None):
 
 def selected_services(model, env, requested=None):
     services = model.get("services", {})
-    if not isinstance(services, dict) or any(not SERVICE_RE.fullmatch(name) for name in services):
+    if not isinstance(services, dict) or not services or any(not SERVICE_RE.fullmatch(name) for name in services):
         raise ConfigError("Compose returned invalid service identifiers.")
     # The managed Compose invocation already applies the sole desired selection.
     active = set(services)
@@ -143,40 +136,24 @@ def container_observation(service):
                  "" if ready else "Inspect this service privately; wait for startup or repair its configuration.", module=service), ids[0], mounts
 
 
-def http_endpoint(service, model):
+def http_endpoint(service, model, routes=None):
     if service == "pihole":
         value = model["services"][service].get("environment", {}).get("FTLCONF_webserver_port", "80")
         # Initial host-mode Pi-hole supports a specific loopback HTTP listener.
         match = re.fullmatch(r"(?:127\.0\.0\.1:)?([0-9]+)", str(value))
         return (int(match[1]), "http", "/admin/") if match else None
-    if service not in HTTP:
-        try:
-            from modules import catalog
-            routes = [row for entry in catalog().values() for row in entry['access'] if row['service'] == service]
-        except (ImportError, ConfigError):
-            routes = []
-        if not routes:
-            return None
-        route = routes[0]
-        spec = model['services'][service]
-        owner = model['services'].get(str(spec.get('network_mode', '')).removeprefix('service:'), spec)
-        ports = owner.get('ports', [])
-        if len(ports) != 1:
-            return None
-        target, scheme, path = int(ports[0]['target']), route['scheme'].replace('+insecure', ''), route['path']
-    else:
-        target, scheme, path = HTTP[service]
-    spec = model["services"][service]
-    if str(spec.get("network_mode", "")).startswith("service:"):
-        spec = model["services"].get(spec["network_mode"].split(":", 1)[1], {})
-    for port in spec.get("ports", []):
-        if isinstance(port, dict) and int(port.get("target", 0)) == target and port.get("protocol", "tcp") == "tcp":
-            host = port.get("host_ip", "0.0.0.0")
-            if host not in {"127.0.0.1", "0.0.0.0", ""}:
-                return None
-            value = str(port.get("published", ""))
-            if value.isdigit() and 0 < int(value) <= 65535:
-                return int(value), scheme, path
+    if routes is None:
+        routes = access.route_definitions(model)
+    if service not in routes:
+        return None
+    _, scheme, path, _ = routes[service]
+    owner = modules.network_owner(service, model["services"])
+    ports = model["services"][owner].get("ports", [])
+    if len(ports) != 1 or ports[0].get("protocol", "tcp") != "tcp" or ports[0].get("host_ip") != "127.0.0.1":
+        return None
+    value = str(ports[0].get("published", ""))
+    if value.isdigit() and 0 < int(value) <= 65535:
+        return int(value), scheme.removesuffix("+insecure"), HEALTH_PATHS.get(service, path)
     return None
 
 
@@ -305,11 +282,15 @@ def dns_observations(env):
 def disk_observations(mounts):
     volume_paths = {item.get("Source", "") for item in mounts if item.get("RW") and item.get("Type") == "volume"}
     paths = {str(ROOT)}
-    paths.update(item.get("Source", "") for item in mounts if item.get("RW") and item.get("Type") in {"bind", "volume"})
+    paths.update(item.get("Source", "") for item in mounts
+                 if item.get("RW") and item.get("Type") in {"bind", "volume"}
+                 and (item.get("Source"), item.get("Destination")) not in modules.SYSTEM_BINDS)
     result = []
     for index, path in enumerate(sorted(paths - {""})):
         try:
             usage = shutil.disk_usage(path)
+            if usage.total <= 0:
+                raise OSError("Filesystem capacity is unavailable.")
             okay = usage.free / usage.total >= 0.20
             result.append(check("disk." + str(index), "PASS" if okay else "FAIL",
                                 "State filesystem has at least 20 percent free." if okay else "State filesystem is below the proposed 20 percent free threshold.",
@@ -324,11 +305,19 @@ def disk_observations(mounts):
     return result
 
 
+OWNERSHIP_TARGETS = {"webtop": "/config", "speedtest-tracker": "/config", "syncthing": "/var/syncthing"}
+
+
 def ownership_observation(service, spec, mounts):
     environment = spec.get("environment", {})
+    target = OWNERSHIP_TARGETS.get(service, "/config")
     try:
-        owner = int(environment["PUID"]), int(environment["PGID"])
-        mount = next(item for item in mounts if item.get("Destination") == "/config")
+        if "PUID" in environment and "PGID" in environment:
+            owner = int(environment["PUID"]), int(environment["PGID"])
+        else:
+            uid_str, gid_str = str(spec["user"]).split(":", 1)
+            owner = int(uid_str), int(gid_str)
+        mount = next(item for item in mounts if item.get("Destination") == target)
         metadata = Path(mount["Source"]).stat()
         okay = (metadata.st_uid, metadata.st_gid) == owner
         return check("ownership." + service, "PASS" if okay else "FAIL",
@@ -336,7 +325,7 @@ def ownership_observation(service, spec, mounts):
                      "" if okay else "Inspect current data ownership before changing it; preserve existing state and use this service's supported migration.", module=service)
     except (KeyError, ValueError, OSError, StopIteration, TypeError):
         return check("ownership." + service, "NEEDS_CONFIGURATION", "Config mount ownership could not be verified on this host.",
-                     "Run doctor on the Docker host and verify /config ownership against declared PUID/PGID.", module=service)
+                     "Run doctor on the Docker host and verify mount ownership against declared PUID/PGID.", module=service)
 
 
 def firewall_observation():
@@ -350,6 +339,56 @@ def firewall_observation():
         pass
     return check("docker.firewall_backend", "NEEDS_CONFIGURATION", "Docker firewall backend could not be observed with this daemon/API.",
                  "Inspect actual daemon configuration and IPv4/IPv6 rules on the Docker host.", module="home-baseline")
+
+
+def engine_observation():
+    try:
+        version = docker("version", "--format", "{{.Server.Version}}").stdout
+    except (ConfigError, OSError):
+        return check("docker.engine", "NEEDS_CONFIGURATION", "Docker Engine version is unavailable.",
+                     "Check access to the Docker server and rerun doctor.", module="home-baseline")
+    try:
+        check_engine_version(version)
+    except ConfigError as exc:
+        return check("docker.engine", "FAIL", "Cannot confirm the minimum Engine version for loopback publishing.",
+                     str(exc), module="home-baseline")
+    return check("docker.engine", "PASS", "Docker Engine meets the minimum for loopback publishing.", module="home-baseline")
+
+
+def storage_observation(model):
+    try:
+        modules.validate_storage(model)
+    except (OSError, RuntimeError):
+        return check("storage.mounts", "FAIL", "Expected state storage could not be verified.",
+                     "Check local/storage.json, actual mounts and device identities before writing or restarting.",
+                     module="home-baseline")
+    return check("storage.mounts", "PASS", "Selected binds meet the declared filesystem requirements.",
+                 module="home-baseline")
+
+
+def writer_observation():
+    marker = ROOT / WRITER_MARKER
+    try:
+        marker.lstat()
+    except FileNotFoundError:
+        return check("backup.writer", "PASS", "No pending backup writer record.", module="home-baseline")
+    except OSError:
+        return check("backup.writer", "NEEDS_CONFIGURATION", "Cannot check the backup writer record.",
+                     "Verify private directory access before scheduling backups.", module="home-baseline")
+    return check("backup.writer", "FAIL", "A backup has paused a service or its recovery is unconfirmed.",
+                 "If a backup is running, wait for it to finish. Otherwise check local/backup-writer.json and follow docs/recovery.md before retrying.",
+                 module="home-baseline")
+
+
+def household_observations(model, env):
+    """Check the entire selection once, outside service-specific readiness retries."""
+    desired = set(model["services"])
+    rows = [engine_observation(), storage_observation(model), writer_observation(),
+            check("backup.full", *full_backup_status(ROOT, desired, utcnow()), module="home-baseline")]
+    if "tailscale" in desired:
+        for service, status, evidence, action in access.audit_routes(model, env):
+            rows.append(check("access." + service, status, evidence, action, module="home-baseline", scope="network"))
+    return rows
 
 
 def listener_observation(service, container_id, spec):
@@ -379,7 +418,10 @@ def listener_observation(service, container_id, spec):
 def collect(env, model, services):
     results = []
     mounts = []
-    for service in sorted((KNOWN | set(model.get("services", {}))) - set(services)):
+    entries = modules.catalog()
+    routes = access.route_definitions(model, entries)
+    known = set(modules.CORE) | {name for entry in entries.values() for name in entry["services"]}
+    for service in sorted((known | set(model.get("services", {}))) - set(services)):
         results.append(check("container." + service, "SKIP", "Service is disabled or outside the requested check scope.",
                              module=service, required=False))
     for service in services:
@@ -392,15 +434,14 @@ def collect(env, model, services):
             listener = listener_observation(service, container_id, model["services"][service])
             if listener:
                 results.append(listener)
-            endpoint = http_endpoint(service, model)
-            if endpoint is not None or service in HTTP or service == "pihole":
-                results.append(http_observation(service, endpoint))
+            if service in routes:
+                results.append(http_observation(service, http_endpoint(service, model, routes)))
             if service == "pihole":
                 results.append(upstream_observation(container_id, model["services"][service]))
                 results.extend(dns_observations(env))
             if service == "tailscale":
                 results.append(tailscale_observation(container_id))
-            if service in {"webtop", "speedtest-tracker"}:
+            if service in OWNERSHIP_TARGETS:
                 results.append(ownership_observation(service, model["services"][service], service_mounts))
         except (ConfigError, OSError, ValueError, TypeError):
             results.append(check("probe." + service, "FAIL", "A runtime probe could not complete safely.",
@@ -414,14 +455,60 @@ def successful(checks, home_baseline=False):
                if item["required"] and (home_baseline or item["module"] != "home-baseline"))
 
 
+def print_summary(report, operations=False):
+    checks = report["checks"]
+    services = report["services"]
+    scope = "Requested services" if report["runtime_scope"] == "selected-services" else "Selected services"
+    print(f'{scope} — {"ready" if report["runtime_ready"] else "need attention"}')
+    if services:
+        print("  " + ", ".join(services))
+    if not services:
+        print("Household checks unavailable until the service selection can be read.")
+        print("Next step — " + checks[0]["next_action"])
+        return
+    if operations:
+        print("Automatic checks — " + ("passed" if report["operations_ready"] else "need attention"))
+        print("Owner review is separate. Use ./pi doctor --home-baseline --summary.")
+    else:
+        print("Household checks — " + ("verified for this review" if report["home_baseline_verified"] else "incomplete"))
+    problems = [row for row in checks if row["status"] in {"FAIL", "NEEDS_CONFIGURATION"}]
+    # Lead with access conflicts, then failed checks, then outstanding setup.
+    problems.sort(key=lambda row: (row["status"] != "FAIL", row["id"] not in {"backup.writer", "storage.mounts"},
+                                   not (row["status"] == "FAIL" and row["id"].startswith("access.")),
+                                   row["module"] == "home-baseline", row["method"] == "manual"))
+    for row in checks:
+        if row["id"] == "backup.full" and row["status"] == "PASS":
+            print("  " + row["evidence"])
+    pending = []
+    for row in problems:
+        if row["method"] == "manual" and row["status"] == "NEEDS_CONFIGURATION":
+            pending.append(row["id"].removeprefix("home.").replace("_", " "))
+            continue
+        label = "Failed" if row["status"] == "FAIL" else "Check needed"
+        print(f'  {label} ({row["id"]}) — {row["evidence"]}')
+    if pending:
+        print("  Owner review due — " + ", ".join(pending))
+    if problems:
+        print("Next step — " + problems[0]["next_action"])
+        print("Use ./pi doctor for individual checks and actions.")
+    else:
+        print("No outstanding checks in this report.")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument("--home-baseline", action="store_true", help="Fail while required owner/network observations remain unverified.")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--summary", action="store_true", help="Show issues and the next action in plain language.")
+    review = parser.add_mutually_exclusive_group()
+    review.add_argument("--home-baseline", action="store_true", help="Fail while required owner/network observations remain unverified.")
+    review.add_argument("--operations", action="store_true", help="Check all services, storage, Engine, backups and private routes independently of the owner review.")
     parser.add_argument("--services", nargs="+", help="Limit runtime checks to named enabled services.")
     parser.add_argument("--wait", type=int, default=0, metavar="SECONDS", help="Retry runtime readiness for up to 300 seconds, in addition to bounded probe duration.")
     parser.add_argument("--evidence", type=Path, default=ROOT / "local/home-evidence.json")
     args = parser.parse_args(argv)
+    if args.operations and args.services:
+        parser.error("--operations always checks the full selection. Omit --services.")
     if not 0 <= args.wait <= 300:
         parser.error("--wait must be between 0 and 300 seconds")
     checks = []
@@ -439,24 +526,131 @@ def main(argv=None):
             if any(item["status"] == "NEEDS_CONFIGURATION" and item["module"] != "tailscale" for item in checks):
                 break
             time.sleep(min(2, max(0, deadline - time.monotonic())))
-    except (ConfigError, OSError, ValueError, TypeError):
+    except (ConfigError, OSError, ValueError, TypeError, AttributeError, KeyError):
         checks = [check("runtime.configuration", "NEEDS_CONFIGURATION", "Private configuration or the managed Compose model is unavailable.",
-                        "Run configure/validate and check Docker access. Raw configuration/error output is intentionally omitted.")]
-    checks.append(firewall_observation())
-    checks.extend(home_checks(args.evidence))
+                        "Check setup, enabled service names and Docker access using docs/setup.md."),
+                  check("home.configuration", "NEEDS_CONFIGURATION", "The household checks need a valid service selection.",
+                        "Resolve the setup issue and rerun doctor.", module="home-baseline")]
+        operations_ready = None if args.services else False
+    else:
+        checks.extend(household_observations(model, env))
+        operations_ready = None if args.services else successful(checks, True)
+        # Some daemons omit the backend. Only the owner can verify effective policy.
+        if not args.operations:
+            checks.append(firewall_observation())
+    if not args.operations:
+        checks.extend(home_checks(args.evidence))
     report = {"schema_version": 1, "observed_at": stamp(), "runtime_ready": successful(checks),
               "runtime_scope": "selected-services" if args.services else "desired-selection", "services": services,
-              "home_baseline_verified": successful([item for item in checks if item["module"] == "home-baseline"], True),
+              "operations_ready": operations_ready,
+              "home_baseline_verified": not args.operations and successful([item for item in checks if item["module"] == "home-baseline"], True),
               "checks": checks}
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
+    elif args.summary:
+        print_summary(report, args.operations)
     else:
         for item in checks:
             print(f'{item["status"]:19} {item["scope"]:8} {item["id"]}: {item["evidence"]}')
             if item["next_action"]:
                 print("  Next: " + item["next_action"])
-        print("Runtime readiness and the dated owner/network baseline are separate results.")
-    return 0 if successful(checks, args.home_baseline) else 1
+        print("Owner review omitted from automatic checks." if args.operations else
+              "Runtime readiness and the dated owner/network baseline are separate results.")
+    passed = operations_ready if args.operations else successful(checks, args.home_baseline)
+    return 0 if passed else 1
+
+
+def _load_existing_evidence(path):
+    path = Path(path)
+    if not path.exists() and not path.is_symlink():
+        return {}
+    if path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o077 or path.stat().st_size > 65536:
+        raise ConfigError("Evidence file must be a regular private mode-0600 file.")
+    try:
+        payload = json.loads(path.read_text())
+        if payload.get("schema_version") != 1 or not isinstance(payload.get("checks"), list):
+            raise ValueError()
+        rows = {}
+        for item in payload["checks"]:
+            identifier = item.get("id")
+            if identifier not in HOME or identifier in rows:
+                raise ValueError()
+            rows[identifier] = dict(item)
+        return rows
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        raise ConfigError("Existing home-evidence.json is unreadable or invalid; inspect it privately before editing.") from exc
+
+
+def review_main(argv=None):
+    parser = argparse.ArgumentParser(prog="pi review", description="Inspect, record, or renew dated manual baseline observations.")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--record", nargs="+", metavar="ID", help="Record completed manual checks (e.g. router_support accounts).")
+    action.add_argument("--renew", action="store_true", help="Renew timestamps on existing PASS checks after re-verifying them.")
+    parser.add_argument("--status", choices=("PASS", "FAIL", "NEEDS_CONFIGURATION"), default="PASS")
+    parser.add_argument("--evidence", type=Path, default=ROOT / "local/home-evidence.json")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        now = utcnow()
+        if not args.record and not args.renew:
+            rows = home_checks(args.evidence, now)
+            if args.json:
+                print(json.dumps({"schema_version": 1, "observed_at": stamp(now), "checks": rows}, indent=2))
+                return 0
+            for item in rows:
+                short = item["id"].removeprefix("home.")
+                age_note = "unverified"
+                if item["status"] == "PASS" and item.get("observed_at"):
+                    when = datetime.fromisoformat(item["observed_at"].replace("Z", "+00:00"))
+                    remaining = max(0, 30 - (now - when).days)
+                    age_note = f"{remaining}d remaining"
+                elif item["status"] == "FAIL":
+                    age_note = "failed"
+                print(f'{item["status"]:19} {item["scope"]:8} {short:18} ({age_note})')
+                if item["next_action"]:
+                    print("  Next: " + item["next_action"])
+            return 0
+        if args.record and (set(args.record) - set(HOME)):
+            unknown = ", ".join(sorted(set(args.record) - set(HOME)))
+            raise ConfigError(f"Unknown baseline check ID: {unknown}. Valid IDs: {', '.join(HOME)}.")
+        reject_root()
+        if args.dry_run:
+            print(json.dumps({"schema_version": 1, "dry_run": True,
+                              "action": "renew" if args.renew else "record",
+                              "ids": sorted(set(args.record)) if args.record else None,
+                              "status": args.status}))
+            return 0
+        with command_lock():
+            existing = _load_existing_evidence(args.evidence)
+            moment = stamp(now)
+            if args.renew:
+                passing = [key for key, row in existing.items()
+                           if row.get("status") == "PASS" and row.get("method") == "manual"
+                           and row.get("scope") == HOME[key][0] and row.get("evidence_supplied") is True]
+                if not passing:
+                    raise ConfigError("No existing PASS observations to renew; record each completed check explicitly with --record.")
+                for key in passing:
+                    existing[key]["observed_at"] = moment
+                updated_ids = sorted(passing)
+            else:
+                for key in dict.fromkeys(args.record):
+                    existing[key] = {
+                        "id": key, "scope": HOME[key][0], "status": args.status,
+                        "method": "manual", "observed_at": moment, "evidence_supplied": True,
+                    }
+                updated_ids = sorted(set(args.record))
+            ordered = [existing[key] for key in HOME if key in existing]
+            atomic_write(args.evidence, json.dumps({"schema_version": 1, "checks": ordered}, indent=2) + "\n")
+        payload = {"schema_version": 1, "updated": updated_ids, "status": "PASS" if args.renew else args.status, "observed_at": moment}
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(f"Recorded {len(updated_ids)} manual baseline observation(s) in mode-0600 evidence file.")
+        return 0
+    except (ConfigError, OSError) as exc:
+        print(str(exc) if isinstance(exc, ConfigError) else "Review evidence update failed; check local permissions.", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

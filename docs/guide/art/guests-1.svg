@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>Scan the printed guest card</title>
+<desc>Example scan of a decorative, nonfunctional code. The printed network name Visitors matches the phone prompt before Join is tapped.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<g id="guests-1-printed-card">
+<rect x="55" y="176" width="580" height="317" rx="16" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="49" y="170" width="580" height="317" rx="16" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<path d="M84 214q15 -13 30 0 M89 219q10 -9 20 0 M94 224q5 -4 10 0" fill="none" stroke="#242522" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="99" cy="229" r="2.1" fill="#242522" stroke="none" stroke-width="1.6"/>
+<text x="130" y="228" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="23" font-weight="600" fill="#242522" data-box="128 202 194 36.8">Welcome</text>
+<text x="81" y="281" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="31" font-weight="600" fill="#242522" data-box="79 247 239 49.6">Guest Wi-Fi</text>
+<text x="81" y="342" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="28" font-weight="400" fill="#242522" data-box="79 311 226 44.8">Visitors</text>
+<path d="M81 354H329" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="81" y="407" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="400" fill="#242522" data-box="79 382 239 35.2">Point your camera</text>
+<text x="81" y="437" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="400" fill="#242522" data-box="79 412 240 35.2">at the code.</text>
+<rect x="371" y="219" width="219" height="219" rx="2" fill="#ffffff" stroke="#b6b7af" stroke-width="1.6"/>
+<rect x="392.5" y="240.5" width="44" height="44" rx="0" fill="none" stroke="#242522" stroke-width="11"/>
+<rect x="409" y="257" width="11" height="11" rx="0" fill="#242522" stroke="none" stroke-width="1.6"/>
+<rect x="524.5" y="240.5" width="44" height="44" rx="0" fill="none" stroke="#242522" stroke-width="11"/>
+<rect x="541" y="257" width="11" height="11" rx="0" fill="#242522" stroke="none" stroke-width="1.6"/>
+<rect x="392.5" y="372.5" width="44" height="44" rx="0" fill="none" stroke="#242522" stroke-width="11"/>
+<rect x="409" y="389" width="11" height="11" rx="0" fill="#242522" stroke="none" stroke-width="1.6"/>
+<path d="M453 235h11v11h-11Z M464 235h11v11h-11Z M475 235h11v11h-11Z M486 235h11v11h-11Z M497 235h11v11h-11Z M453 246h11v11h-11Z M497 246h11v11h-11Z M453 257h11v11h-11Z M464 257h11v11h-11Z M475 257h11v11h-11Z M486 257h11v11h-11Z M497 257h11v11h-11Z M497 268h11v11h-11Z M453 279h11v11h-11Z M453 290h11v11h-11Z M486 290h11v11h-11Z M497 290h11v11h-11Z M387 301h11v11h-11Z M398 301h11v11h-11Z M442 301h11v11h-11Z M497 301h11v11h-11Z M508 301h11v11h-11Z M530 301h11v11h-11Z M541 301h11v11h-11Z M552 301h11v11h-11Z M387 312h11v11h-11Z M398 312h11v11h-11Z M420 312h11v11h-11Z M431 312h11v11h-11Z M442 312h11v11h-11Z M453 312h11v11h-11Z M475 312h11v11h-11Z M486 312h11v11h-11Z M497 312h11v11h-11Z M519 312h11v11h-11Z M530 312h11v11h-11Z M552 312h11v11h-11Z M398 323h11v11h-11Z M409 323h11v11h-11Z M420 323h11v11h-11Z M453 323h11v11h-11Z M464 323h11v11h-11Z M475 323h11v11h-11Z M486 323h11v11h-11Z M497 323h11v11h-11Z M563 323h11v11h-11Z M387 334h11v11h-11Z M420 334h11v11h-11Z M464 334h11v11h-11Z M475 334h11v11h-11Z M486 334h11v11h-11Z M497 334h11v11h-11Z M508 334h11v11h-11Z M530 334h11v11h-11Z M541 334h11v11h-11Z M552 334h11v11h-11Z M563 334h11v11h-11Z M398 345h11v11h-11Z M409 345h11v11h-11Z M420 345h11v11h-11Z M442 345h11v11h-11Z M453 345h11v11h-11Z M464 345h11v11h-11Z M475 345h11v11h-11Z M486 345h11v11h-11Z M508 345h11v11h-11Z M519 345h11v11h-11Z M530 345h11v11h-11Z M541 345h11v11h-11Z M563 345h11v11h-11Z M453 356h11v11h-11Z M475 356h11v11h-11Z M497 356h11v11h-11Z M508 356h11v11h-11Z M519 356h11v11h-11Z M530 356h11v11h-11Z M541 356h11v11h-11Z M552 356h11v11h-11Z M464 367h11v11h-11Z M475 367h11v11h-11Z M486 367h11v11h-11Z M497 367h11v11h-11Z M508 367h11v11h-11Z M519 367h11v11h-11Z M541 367h11v11h-11Z M552 367h11v11h-11Z M475 378h11v11h-11Z M530 378h11v11h-11Z M541 378h11v11h-11Z M552 378h11v11h-11Z M475 389h11v11h-11Z M530 389h11v11h-11Z M563 389h11v11h-11Z M475 400h11v11h-11Z M519 400h11v11h-11Z M541 400h11v11h-11Z M453 411h11v11h-11Z M464 411h11v11h-11Z M519 411h11v11h-11Z M530 411h11v11h-11Z M552 411h11v11h-11Z" fill="#242522" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="guests-1-camera-view">
+<path d="M590 219L876 142 M590 438L876 363" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 6"/>
+</g>
+<g id="guests-1-handset">
+<rect x="849" y="56" width="282" height="570" rx="40" fill="#b6b7af" stroke="#242522" stroke-width="2.5"/>
+<rect x="841" y="162" width="7" height="29" rx="2" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="841" y="209" width="7" height="44" rx="2" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="841" y="264" width="7" height="44" rx="2" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="1130" y="220" width="5" height="74" rx="2" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="844" y="50" width="282" height="570" rx="40" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<rect x="854" y="60" width="262" height="550" rx="32" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="948" y="73" width="69" height="19" rx="10" fill="#242522" stroke="none" stroke-width="0"/>
+<circle cx="1006" cy="82.5" r="4" fill="#60625d" stroke="none" stroke-width="1.6"/>
+<rect x="933" y="592" width="104" height="5" rx="3" fill="#242522" stroke="none" stroke-width="0"/>
+<rect x="1066" y="76" width="25" height="13" rx="3" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="1069" y="79" width="16" height="7" rx="1" fill="#242522" stroke="none" stroke-width="0"/>
+<path d="M1094 80v5" fill="none" stroke="#242522" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1032 88v-4" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1038 88v-7" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1044 88v-10" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1050 88v-13" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M886 72l-9 12h7l-2 10 10 -14h-7z" fill="#e8e9e3" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="guests-1-scan">
+<rect x="854" y="115" width="262" height="270" rx="0" fill="#e8e9e3" stroke="none" stroke-width="1.6"/>
+<rect x="883" y="151" width="204" height="204" rx="0" fill="#ffffff" stroke="none" stroke-width="1.6"/>
+<rect x="905.0" y="173.0" width="40" height="40" rx="0" fill="none" stroke="#242522" stroke-width="10"/>
+<rect x="920" y="188" width="10" height="10" rx="0" fill="#242522" stroke="none" stroke-width="1.6"/>
+<rect x="1025.0" y="173.0" width="40" height="40" rx="0" fill="none" stroke="#242522" stroke-width="10"/>
+<rect x="1040" y="188" width="10" height="10" rx="0" fill="#242522" stroke="none" stroke-width="1.6"/>
+<rect x="905.0" y="293.0" width="40" height="40" rx="0" fill="none" stroke="#242522" stroke-width="10"/>
+<rect x="920" y="308" width="10" height="10" rx="0" fill="#242522" stroke="none" stroke-width="1.6"/>
+<path d="M960 168h10v10h-10Z M970 168h10v10h-10Z M980 168h10v10h-10Z M990 168h10v10h-10Z M1000 168h10v10h-10Z M960 178h10v10h-10Z M1000 178h10v10h-10Z M960 188h10v10h-10Z M970 188h10v10h-10Z M980 188h10v10h-10Z M990 188h10v10h-10Z M1000 188h10v10h-10Z M1000 198h10v10h-10Z M960 208h10v10h-10Z M960 218h10v10h-10Z M990 218h10v10h-10Z M1000 218h10v10h-10Z M900 228h10v10h-10Z M910 228h10v10h-10Z M950 228h10v10h-10Z M1000 228h10v10h-10Z M1010 228h10v10h-10Z M1030 228h10v10h-10Z M1040 228h10v10h-10Z M1050 228h10v10h-10Z M900 238h10v10h-10Z M910 238h10v10h-10Z M930 238h10v10h-10Z M940 238h10v10h-10Z M950 238h10v10h-10Z M960 238h10v10h-10Z M980 238h10v10h-10Z M990 238h10v10h-10Z M1000 238h10v10h-10Z M1020 238h10v10h-10Z M1030 238h10v10h-10Z M1050 238h10v10h-10Z M910 248h10v10h-10Z M920 248h10v10h-10Z M930 248h10v10h-10Z M960 248h10v10h-10Z M970 248h10v10h-10Z M980 248h10v10h-10Z M990 248h10v10h-10Z M1000 248h10v10h-10Z M1060 248h10v10h-10Z M900 258h10v10h-10Z M930 258h10v10h-10Z M970 258h10v10h-10Z M980 258h10v10h-10Z M990 258h10v10h-10Z M1000 258h10v10h-10Z M1010 258h10v10h-10Z M1030 258h10v10h-10Z M1040 258h10v10h-10Z M1050 258h10v10h-10Z M1060 258h10v10h-10Z M910 268h10v10h-10Z M920 268h10v10h-10Z M930 268h10v10h-10Z M950 268h10v10h-10Z M960 268h10v10h-10Z M970 268h10v10h-10Z M980 268h10v10h-10Z M990 268h10v10h-10Z M1010 268h10v10h-10Z M1020 268h10v10h-10Z M1030 268h10v10h-10Z M1040 268h10v10h-10Z M1060 268h10v10h-10Z M960 278h10v10h-10Z M980 278h10v10h-10Z M1000 278h10v10h-10Z M1010 278h10v10h-10Z M1020 278h10v10h-10Z M1030 278h10v10h-10Z M1040 278h10v10h-10Z M1050 278h10v10h-10Z M970 288h10v10h-10Z M980 288h10v10h-10Z M990 288h10v10h-10Z M1000 288h10v10h-10Z M1010 288h10v10h-10Z M1020 288h10v10h-10Z M1040 288h10v10h-10Z M1050 288h10v10h-10Z M980 298h10v10h-10Z M1030 298h10v10h-10Z M1040 298h10v10h-10Z M1050 298h10v10h-10Z M980 308h10v10h-10Z M1030 308h10v10h-10Z M1060 308h10v10h-10Z M980 318h10v10h-10Z M1020 318h10v10h-10Z M1040 318h10v10h-10Z M960 328h10v10h-10Z M970 328h10v10h-10Z M1020 328h10v10h-10Z M1030 328h10v10h-10Z M1050 328h10v10h-10Z" fill="#242522" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M905 144H876V173 M1065 144H1094V173 M905 362H876V333 M1065 362H1094V333" fill="none" stroke="#ec5b28" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M876 433q15 -13 30 0 M881 438q10 -9 20 0 M886 443q5 -4 10 0" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="891" cy="448" r="2.1" fill="#242522" stroke="none" stroke-width="1.6"/>
+<text x="919" y="449" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="23" font-weight="600" fill="#242522" data-box="917 423 102 36.8">Visitors</text>
+<rect x="1024" y="411" width="78" height="52" rx="10" fill="#e8e9e3" stroke="#242522" stroke-width="1.6"/>
+<text x="1063" y="445" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="23" font-weight="600" fill="#242522" data-box="1028 419 70 36.8">Join</text>
+<circle cx="1063" cy="437" r="51" fill="none" stroke="#ec5b28" stroke-width="3.6"/>
+<circle cx="985" cy="536" r="33" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<circle cx="985" cy="536" r="26" fill="#e8e9e3" stroke="#60625d" stroke-width="1.6"/>
+<rect x="884" y="519" width="35" height="35" rx="5" fill="#e8e9e3" stroke="#60625d" stroke-width="1.6"/>
+<path d="M888 547l9 -13 8 7 4 -4 6 10" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="908" cy="528" r="3" fill="#60625d" stroke="none" stroke-width="1.6"/>
+<path d="M1052 528h28l-6 -6m6 6l-6 6M1080 546h-28l6 -6m-6 6l6 6" fill="none" stroke="#242522" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="guests-1-instructions">
+<text x="371" y="87" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="369 60 224 38.4">Example code</text>
+<text x="371" y="117" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="400" fill="#60625d" data-box="369 92 231 35.2">Does not scan</text>
+<path d="M478 133V219" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="478" cy="219" r="3.6" fill="#242522" stroke="none" stroke-width="1.6"/>
+<path d="M302 354V547L272 577" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="302" cy="354" r="3.6" fill="#242522" stroke="none" stroke-width="1.6"/>
+<text x="49" y="605" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="47 578 330 38.4">Match the network name</text>
+<path d="M753 575V527L804 476H1029" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="1029" cy="476" r="3.6" fill="#242522" stroke="none" stroke-width="1.6"/>
+<text x="702" y="605" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="700 578 133 38.4">Tap Join</text>
+</g>
+</svg>

@@ -17,6 +17,7 @@ import access
 import doctor
 import modules
 import service_config
+from lib import config
 
 
 class ModuleFixture(unittest.TestCase):
@@ -94,13 +95,16 @@ class ModuleFixture(unittest.TestCase):
         source = Path(self.service['volumes'][0]['source'])
         source.mkdir(parents=True, exist_ok=True)
         marker = source / 'fixture-preserved'
-        marker.write_text('fixture data\n')
         merged = {'services': {**{s: {} for s in modules.CORE}, self.service_name: self.service}}
         calls = []
         def run(*args, **kwargs):
             calls.append(args)
             return SimpleNamespace(stdout='core-container-ids' if '--quiet' in args else '')
         with patch.object(modules, 'ROOT', self.root), patch.object(service_config, 'ROOT', self.root), \
+                patch.object(config, 'ROOT', self.root), patch.object(access, 'ROOT', self.root), \
+                patch.object(access, 'ts_container', return_value='a' * 64), \
+                patch.object(access, '_serve_status', return_value={}), \
+                patch.object(service_config, 'check_docker_versions'), \
                 patch.object(modules, 'load_env', return_value=self.env), \
                 patch.object(modules, 'validate', return_value=merged), \
                 patch.object(modules, 'run_compose', side_effect=run), \
@@ -109,8 +113,10 @@ class ModuleFixture(unittest.TestCase):
             result = modules.change(enable=self.module)
             self.assertEqual(modules.selected(), [self.module])
             self.assertEqual(result['status'], 'NEEDS_CONFIGURATION')
+            marker.write_text('fixture data\n')
             modules.change(disable=self.module)
             self.assertEqual(modules.selected(), [])
+        self.assertTrue((self.root / '.context/setup.lock').is_file())
         mutations = [args for args in calls if args[0] in {'up', 'stop', 'rm', 'down'}]
         self.assertEqual(mutations, [('up', '-d', '--no-deps', '--pull', 'never', self.service_name),
                                      ('stop', self.service_name)])

@@ -11,8 +11,10 @@ Keep dated observations in private `local/home-network.md` and use the existing
 1. Find the Pi and identify the exact Verizon router model and whether the service
    is Fios or cellular Home Internet. Record the Pi's actual address, login,
    installed project, storage, and recovery connection using [TODO](TODO.md).
-2. Give the Pi a stable address using a reservation in the router. Name the known
-   devices in its connected-device list. Record personal, employer-managed,
+2. Give the Pi a stable address using a reservation in the router. Use short
+   names such as `kitchen-lamp` in the router's device list. Keep each device's
+   purpose, access, update owner and removal steps in the private inventory.
+   Record personal, employer-managed,
    guest, and smart devices separately; preserve employer DNS/VPN policies.
 3. Complete [recovery](recovery.md) and core deployment verification before
    changing client DNS. Save the original client settings for rollback. On one
@@ -32,6 +34,13 @@ Keep dated observations in private `local/home-network.md` and use the existing
    bypass filtering; it is not transparent filtered failover. Do not move DHCP
    to the Pi just to get started.
 
+**Before wider rollout**, plan for a full backup to pause Pi-hole and
+Tailscale separately. Keep the original household DNS until the
+[outage and return drill](home-security.md#client-dns-coverage-and-outage-recovery)
+works. If continuous filtering matters, prefer a second resolver on independent
+hardware with equivalent filtering. Otherwise limit the trial to devices whose
+owners can use the emergency fallback. Keep instructions offline.
+
 Rollback: restore the saved client/router DNS settings first, verify internet
 access, then troubleshoot the Pi through the independent management connection.
 Keep the Pi's admin backends private throughout.
@@ -42,6 +51,7 @@ Enable the router's password-protected guest network only in a planned owner-run
 change, preserving the primary Wi-Fi settings. Test from a guest device that
 internet access works and primary devices and Pi admin pages cannot be reached.
 Repeat the relevant IPv4/IPv6 paths; an SSID name alone proves nothing.
+Once verified, prepare a [guest card](household.md#hand-a-guest-one-card).
 
 The [CR1000A guide](https://www.verizon.com/supportresources/content/dam/verizon/support/consumer/documents/internet/verizon-router_user-guide.pdf)
 describes guest/primary firewall separation, but its IoT SSID lets IoT and primary

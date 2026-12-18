@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "home",
+  "kind": "sequence",
+  "title": "Start with one phone",
+  "eyebrow": "Getting connected",
+  "topic": "Your home network",
+  "provenance": "illustrative",
+  "summary": "The router runs your Wi-Fi. The Pi is a small computer that can filter website names for devices you choose.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Meet the Pi",
+      "body": "Connect the Pi to the router by cable if possible. Keep the household’s usual Wi-Fi and internet settings while the owner prepares the Pi and a recovery plan."
+    },
+    {
+      "id": "second",
+      "title": "Try the filter",
+      "body": "Once setup and recovery checks pass, save the old settings on one personal phone. Try the Pi for name lookups on that phone. Check a normal site and a harmless test site chosen for blocking."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Meet the Pi",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/home-1.svg",
+      "detail": [385, 305],
+      "caption": "The small box beside the router is the Pi. The cable lets it join the home network."
+    },
+    {
+      "id": "second",
+      "label": "Try the filter",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/home-2.svg",
+      "detail": [775, 375],
+      "caption": "The orange path shows one phone asking the Pi for a site’s address. Everyone else keeps their usual settings."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Keep DHCP on the router. Reserve the Pi’s LAN address. Check Docker Engine 28+ and Compose 2.24+ before startup. Resolve pending Tailscale enrollment and DNS probes separately.",
+      "Check UDP and TCP queries, client identity in Pi-hole, IPv6 and private DNS overrides. Prove continuity and return to normal before changing any other client. The catalog works before configuration."
+    ],
+    "example": "./pi modules --catalog"
+  },
+  "source_links": [
+    {
+      "label": "First boot",
+      "url": "../setup.md"
+    },
+    {
+      "label": "One-device trial",
+      "url": "../network.md"
+    },
+    {
+      "label": "Core services",
+      "url": "../../docker-compose.yaml"
+    }
+  ]
+}

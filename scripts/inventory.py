@@ -5,7 +5,7 @@ import json
 import sys
 from datetime import datetime, timezone
 
-from lib.config import ConfigError, docker
+from lib.config import ConfigError, PROJECT_RE, docker, load_env
 
 
 def inventory(project):
@@ -30,17 +30,17 @@ def inventory(project):
             if containers else 'No containers found for this project; verify identity on the actual Pi.'}
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--project', required=True, help='Existing Compose project label; do not guess')
-    args = parser.parse_args()
-    import re
-    if not re.fullmatch(r'[a-z0-9][a-z0-9_-]*', args.project):
-        parser.error('invalid Compose project name')
+    parser.add_argument('--project', help='Existing Compose project label; defaults to configured COMPOSE_PROJECT_NAME')
+    args = parser.parse_args(argv)
     try:
-        print(json.dumps(inventory(args.project), indent=2))
-    except (ConfigError, ValueError, OSError):
-        print('Inventory failed; verify Docker access and the selected project.', file=sys.stderr)
+        project = args.project if args.project is not None else load_env().get('COMPOSE_PROJECT_NAME', '')
+        if not PROJECT_RE.fullmatch(project):
+            raise ConfigError('Supply --project NAME with a valid Compose project label; do not guess.')
+        print(json.dumps(inventory(project), indent=2))
+    except (ConfigError, ValueError, OSError) as exc:
+        print(str(exc) if isinstance(exc, ConfigError) else 'Inventory failed; verify Docker access and the selected project.', file=sys.stderr)
         return 1
     return 0
 

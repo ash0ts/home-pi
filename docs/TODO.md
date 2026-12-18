@@ -1,21 +1,34 @@
 # Remaining work
 
-The repository implementation and selected extensions are merged through
+The original implementation and selected extensions merged through
 [`8670510`](https://github.com/ash0ts/home-pi/commit/8670510):
 [network setup (#10)](https://github.com/ash0ts/home-pi/pull/10),
 [Home Assistant (#11)](https://github.com/ash0ts/home-pi/pull/11) and
 [Syncthing (#12)](https://github.com/ash0ts/home-pi/pull/12), following the baseline
 and [agent handoff (#9)](https://github.com/ash0ts/home-pi/pull/9).
+The [documentation follow-up](https://github.com/ash0ts/home-pi/pull/14)
+landed at `025316d`. The connected-household work builds on that revision.
 See [delivery evidence](implementation-status.md) for checks and limits.
-Continue the live checklist; do not rebuild completed tooling.
 
-**Next action:** the owner confirmed the Pi is not set up yet. Follow
-[first boot](setup.md#if-your-pi-is-not-set-up-yet), confirm the chosen login and
-router-listed address, then perform read-only inventory before deploying the core
-apps. Get those working before changing household DNS or selecting extras. The
-actual Pi hardware, address, login and Verizon router model remain unknown.
-Keep real host/device details in ignored `local/`. No live deployment, network
-changes or notifications have been performed.
+**Before deployment**, use a clean reviewed revision for the [updater](updates.md). Start
+the [live checklist](#ordered-checklist) with inventory. Use [first boot](setup.md#if-your-pi-is-not-set-up-yet)
+for blank media only. Keep real device details in ignored `local/`.
+
+## Connected household
+
+Repository changes below are separate from the original merged baseline.
+No deployment, account changes, pairing or notification delivery are implied.
+
+- [x] Add offline module browsing, concise diagnostics, version checks, route auditing and full-backup coverage.
+- [x] Prepare [role examples](access.md#who-can-open-what), [household templates](household.md), [lost-device recovery](recovery.md#when-a-phone-or-the-pi-is-lost) and [opt-in monitoring](monitoring.md).
+- [x] Add an [illustrated household guide](guide/README.md) with an offline reader, technical notes, editable drawings and a print edition.
+- [x] Require complete routine captures, check storage before pauses, track the exact interrupted writer and test separate full, scoped and rollback retention with disposable encrypted repositories.
+- [x] Protect existing keys, imported selections and retained app state. Check local Docker targeting, core mounts and listeners, and reverse verified route changes on failure.
+- [x] Separate [scheduled checks](monitoring.md) from owner review. Prepare an opt-in [backup timer](operations.md#schedule-only-after-a-recovery-drill) without automatic DNS interruption permission.
+- [x] Give the standard [Home page](household.md#put-everyday-actions-first) a help card, preserve the current drawing during keyboard navigation and check offline sources and exports in CI configuration.
+- [ ] Verify private bookmarks and permissions on a phone and laptop, check direct links from a denied client and test the printed card on isolated guest Wi-Fi.
+- [ ] Open the help sheet and one appliance manual offline. Check the reminder and a second trusted sign-in path without the primary phone.
+- [ ] Observe a scheduled full backup, successful application restore, monitored failure and recovery, and independent check-in expiry. Use the ordered live checklist for prerequisites and evidence.
 
 ## Useful-home extensions
 
@@ -36,6 +49,14 @@ automation devices and folder choices remain unknown. Native
 settings and acceptance procedures are prepared; the live items remain unchecked.
 
 ## Ordered checklist
+
+Pilot the standard selection with household DNS unchanged. Try filtering on
+one personal device while another stays on its usual resolver. Verify fallback
+and return before expanding. Once recovery and monitoring work, try one
+[appliance record and reminder](household/handbook.md), a guest walkthrough
+and one lamp with a physical switch. Keep [research feeds](../modules/reading/README.md),
+privileged tools and other experiments optional. Retain an experiment only
+if its recurring use justifies the measured load and maintenance.
 
 Check a box only when its completion evidence exists. Record a short redacted result, UTC date and private evidence location beneath the item; leave unavailable checks open. Optional work can be explicitly deferred without calling it verified.
 
@@ -59,7 +80,7 @@ Use the repository [home-pi skill](../.agents/skills/home-pi/SKILL.md). A new se
 
 > Read AGENTS.md, the home-pi skill and docs/TODO.md. Verify the current branch/PR and delivery evidence, then continue the first unchecked item whose inputs and authorization are available. Keep the change small and use existing tools/runbooks. Do not repeat completed implementation or turn repository work into live deployment. Update the checklist with observed evidence and leave a concrete next action.
 
-Current handoff: the baseline and selected extensions are merged; the Pi is not
-set up yet. Guide first boot in plain language, then confirm access before live
-inventory. Continue the hardware checks when the Pi and test clients are ready.
-Do not request an unexplained SSH target or add automation to fill the access gap.
+Current handoff: the last owner hardware report was in October. Treat the
+current deployment as unverified. Browse the catalog offline or use
+`./pi doctor --summary` on a confirmed, configured host. No hardware access is
+needed for the household templates or isolated repository work.

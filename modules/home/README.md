@@ -43,18 +43,27 @@ after resolving the cause. It never restarts core services to retry this app.
    port is occupied, use a different local port without changing the backend.
 2. Complete the owner-account wizard with a unique password. Keep credentials,
    device keys and tokens in private app settings, not the repository.
-3. In Settings > System > Network, configure the HTTP reverse proxy settings
-   for the pinned 2026.9 release: enable Trust X-Forwarded-For and trust only the
-   exact proxy peer observed on this Docker host. The peer is usually the bridge
-   gateway, not the remote phone and not necessarily 127.0.0.1. Inspect the actual
-   module network and, if needed, the privately viewed rejected-proxy diagnostic;
-   do not guess a subnet or trust all addresses. Save and confirm through the
-   tunnel after the app restarts. Retest after network recreation.
-4. Follow [access enrollment](../../docs/access.md#https-registration): preserve
-   existing enrollment entries and add `home-assistant` only after account and
-   proxy setup. Review a narrow tailnet grant for TCP8451, then apply the owned
-   private route and test login plus denied-client behavior. Add its verified
-   HTTPS URL to Homer. Never enable public Funnel or a router port forward.
+3. Configure reverse-proxy trust in `home-assistant/config/configuration.yaml`
+   (Home Assistant Container configures reverse proxies in YAML, not in the
+   `Settings > System > Network` UI). Inspect the exact `home` bridge gateway IP
+   observed on this Docker host (`docker network inspect PROJECT_home --format '{{(index .IPAM.Config 0).Gateway}}'`),
+   then add only that peer under `http:`:
+
+   ```yaml
+   http:
+     use_x_forwarded_for: true
+     trusted_proxies:
+       - 172.19.0.1  # Replace with the exact observed PROJECT_home gateway IP
+   ```
+
+   Do not guess a broad subnet or trust all addresses. Restart Home Assistant
+   (`docker restart CONTAINER_ID` or `./pi recreate home`) and confirm through
+   the tunnel. Re-verify the gateway IP if the Docker network is ever recreated.
+4. Follow [access enrollment](../../docs/access.md#https-registration): run
+   `./pi access enroll home-assistant` after account and proxy setup. Review a
+   narrow tailnet grant for TCP8451, then run `./pi access apply` and test login
+   plus denied-client behavior. Add its verified HTTPS URL to Homer (`./pi access homer --yaml`).
+   Never enable public Funnel or a router port forward.
 
 The local healthcheck is HTTP liveness only. It does not verify enrollment,
 WebSocket use, proxy trust, device discovery, automation or notifications. Check
@@ -62,6 +71,8 @@ normal UI/WebSocket use from the allowed personal client separately. Keep 8123
 unchanged in the application's HTTP settings so the declared backend stays valid.
 
 ## Add the first device
+
+![A sample wet sensor under a sink creates a notice inside Home Assistant. Phone alerts require separate setup.](../../docs/guide/art/leak-2.svg)
 
 The app uses an isolated bridge and no privileged mode, host networking, Docker
 socket, radio or host D-Bus mount. Add a compatible IP-based integration manually
@@ -72,6 +83,9 @@ network path. Do not open admin access to every guest/IoT device to make it work
 
 Pick one integration with documented local support, give the device a stable
 address, add one dashboard card and one harmless automation in the native UI.
+See [everyday examples](../../docs/household.md#try-one-useful-automation)
+for a moisture notice or a bedtime lamp control. Keep a physical fallback and
+verify the dashboard when the device is unavailable or its report is stale.
 Test its trigger, expected result, reconnect and app restart. Notifications need
 their own owner-selected destination and actual receipt test. Do not create an
 automation affecting heating, locks or other critical equipment as a first test.

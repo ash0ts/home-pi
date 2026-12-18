@@ -59,7 +59,7 @@
       ]
     },
     {
-      "service": "speedtest",
+      "service": "speedtest-tracker",
       "repository": "lscr.io/linuxserver/speedtest-tracker",
       "tag": "v1.15.0-ls174",
       "digest": "sha256:3f8a2d06703bde3a6d04dcc8178fcd6251b601ce3b8b52958779d5335b5719d1",

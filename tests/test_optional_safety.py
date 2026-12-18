@@ -93,6 +93,10 @@ class OptionalSafetyTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('restic'), 'restic is required for the encryption fixture')
     def test_encrypted_backup_restores_external_secret_only_into_quarantine(self):
+        # Keep restic's per-user cache inside the disposable fixture.
+        cache_home = patch.dict('os.environ', {'HOME': str(self.base)})
+        cache_home.start()
+        self.addCleanup(cache_home.stop)
         password = self.base / 'password'
         password.write_text('fixture-only-encryption-password\n')
         password.chmod(0o600)
@@ -105,7 +109,8 @@ class OptionalSafetyTests(unittest.TestCase):
         record = {'service': 'gluetun', 'container_id': 'a' * 64,
                   'was_running': False, 'mounts': []}
         original = self.key.read_bytes()
-        with patch.object(backup, 'ROOT', self.root), patch.object(backup, 'compose_model', return_value=self.model), \
+        with patch.object(backup, 'ROOT', self.root), patch.object(modules, 'ROOT', self.root), \
+                patch.object(backup, 'compose_model', return_value=self.model), \
                 patch.object(backup, 'load_env', return_value={'COMPOSE_PROJECT_NAME': 'fixture'}), \
                 patch.object(backup, 'state_policy', return_value={}), \
                 patch.object(backup, 'inventory', return_value=[record]), \

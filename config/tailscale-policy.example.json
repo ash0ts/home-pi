@@ -1,6 +1,33 @@
 {
-  "groups": {"group:home-admins": ["owner@example.com"]},
+  "groups": {
+    "group:home-admins": ["owner@example.com"],
+    "group:household": ["resident@example.com"]
+  },
   "tagOwners": {"tag:home-pi": ["group:home-admins"]},
-  "grants": [{"src": ["group:home-admins"], "dst": ["tag:home-pi"], "ip": ["tcp:443", "tcp:8443-8450"]}],
-  "tests": [{"src": "owner@example.com", "accept": ["tag:home-pi:443", "tag:home-pi:8443"], "deny": ["tag:home-pi:53", "tag:home-pi:8080"]}]
+  "grants": [
+    {"src": ["group:home-admins", "group:household"], "dst": ["tag:home-pi"], "ip": ["tcp:443"]},
+    {"src": ["group:home-admins"], "dst": ["tag:home-pi"], "ip": ["tcp:8443", "tcp:8444"]}
+  ],
+  "tests": [
+    {
+      "src": "owner@example.com",
+      "proto": "tcp",
+      "accept": ["tag:home-pi:443", "tag:home-pi:8443", "tag:home-pi:8444"],
+      "deny": ["tag:home-pi:53", "tag:home-pi:8080", "tag:home-pi:8081", "tag:home-pi:3001"]
+    },
+    {
+      "src": "resident@example.com",
+      "proto": "tcp",
+      "accept": ["tag:home-pi:443"],
+      "deny": ["tag:home-pi:53", "tag:home-pi:8443", "tag:home-pi:8444", "tag:home-pi:8446", "tag:home-pi:8447", "tag:home-pi:8448", "tag:home-pi:8452", "tag:home-pi:8080", "tag:home-pi:8081", "tag:home-pi:3001", "tag:home-pi:8384"]
+    },
+    {
+      "src": "denied-user@example.com",
+      "proto": "tcp",
+      "deny": ["tag:home-pi:53", "tag:home-pi:443", "tag:home-pi:8443", "tag:home-pi:8444", "tag:home-pi:8451", "tag:home-pi:8452"]
+    },
+    {"src": "owner@example.com", "proto": "udp", "deny": ["tag:home-pi:53"]},
+    {"src": "resident@example.com", "proto": "udp", "deny": ["tag:home-pi:53"]},
+    {"src": "denied-user@example.com", "proto": "udp", "deny": ["tag:home-pi:53"]}
+  ]
 }

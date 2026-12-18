@@ -1,6 +1,7 @@
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -47,6 +48,19 @@ class ServiceConfigTests(unittest.TestCase):
         for value in ('v2.23.9', '1.29.0', 'invalid'):
             with self.assertRaises(ConfigError):
                 config.check_compose_version(value)
+
+    def test_engine_checks_server_version_before_compose(self):
+        for value in ('v28.0.0', '28.1.1+dfsg1-1', '29.0.2\n'):
+            config.check_engine_version(value)
+        for value in ('27.5.1', '28.0.0-rc.1', 'client 29.0.0', '', 'private-error'):
+            with self.subTest(value=value), patch.object(config, 'docker', return_value=SimpleNamespace(stdout=value)) as docker:
+                with self.assertRaisesRegex(ConfigError, 'Engine 28.0.0') as result:
+                    config.check_docker_versions()
+                docker.assert_called_once_with('version', '--format', '{{.Server.Version}}')
+                self.assertNotIn('private-error', str(result.exception))
+        with patch.object(config, 'docker', side_effect=[SimpleNamespace(stdout='28.1.0'), SimpleNamespace(stdout='v2.23.1')]):
+            with self.assertRaisesRegex(ConfigError, 'Compose 2.24'):
+                config.check_docker_versions()
 
 
 if __name__ == '__main__':

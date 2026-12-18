@@ -1,0 +1,16 @@
+[Unit]
+Description=Report automatic Home Pi checks independently of owner reviews
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=CHECKOUT_OWNER
+WorkingDirectory=/ABSOLUTE/PATH/TO/CHECKOUT
+LoadCredential=push:/etc/home-pi/checks.curl
+ExecStartPre=/usr/bin/env ./pi doctor --operations --summary
+ExecStart=/usr/bin/curl --disable --silent --fail --output /dev/null --globoff --proto =https --noproxy "*" --connect-timeout 5 --max-time 15 --config ${CREDENTIALS_DIRECTORY}/push
+TimeoutStartSec=5min
+# Keep redacted doctor output in the journal; curl stays silent on all paths.
+StandardOutput=journal
+StandardError=journal
+LimitCORE=0

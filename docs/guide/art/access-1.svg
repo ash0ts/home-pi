@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="IBM Plex Sans, sans-serif" fill="#242522">
+<title>Open Home while away</title>
+<desc>Illustration of the example Tailscale policy. The same resident can open the Home bookmark while away.</desc>
+<rect width="1200" height="675" fill="#f4f3ef"/>
+<g id="access-1-house">
+<path d="M783 241L972 82L1153 241M798 229V525H1140V229" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1051 129V104H1090V162M1046 104H1095V94H1046Z" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M779 225L972 62L1158 225" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M779 225l4 16 M1158 225l-5 16" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="970" y="225" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="26" font-weight="600" fill="#242522" data-box="877 196 186 41.6">Home Pi</text>
+</g>
+<g id="access-1-pi-board">
+<rect x="839" y="271" width="266" height="175" rx="11" fill="#b6b7af" stroke="#242522" stroke-width="2.5"/>
+<rect x="836" y="266" width="266" height="175" rx="10" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<circle cx="849" cy="279" r="6" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<circle cx="849" cy="279" r="2" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<circle cx="849" cy="428" r="6" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<circle cx="849" cy="428" r="2" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<circle cx="1024" cy="279" r="6" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<circle cx="1024" cy="279" r="2" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<circle cx="1024" cy="428" r="6" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<circle cx="1024" cy="428" r="2" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<rect x="866" y="271" width="140" height="16" rx="1" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<path d="M870 274v3 M870 281v3 M877 274v3 M877 281v3 M884 274v3 M884 281v3 M891 274v3 M891 281v3 M898 274v3 M898 281v3 M905 274v3 M905 281v3 M912 274v3 M912 281v3 M919 274v3 M919 281v3 M926 274v3 M926 281v3 M933 274v3 M933 281v3 M940 274v3 M940 281v3 M947 274v3 M947 281v3 M954 274v3 M954 281v3 M961 274v3 M961 281v3 M968 274v3 M968 281v3 M975 274v3 M975 281v3 M982 274v3 M982 281v3 M989 274v3 M989 281v3 M996 274v3 M996 281v3 M1003 274v3 M1003 281v3" fill="none" stroke="#242522" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1054" y="277" width="57" height="41" rx="2" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<rect x="1103" y="277" width="10" height="41" rx="1" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="1082" y="285" width="10" height="4" rx="0" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<path d="M1059 285h7 M1059 289h7" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1082" y="307" width="10" height="4" rx="0" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<path d="M1059 307h7 M1059 311h7" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1054" y="329" width="57" height="41" rx="2" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<rect x="1103" y="329" width="10" height="41" rx="1" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="1082" y="337" width="10" height="4" rx="0" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<path d="M1059 337h7 M1059 341h7" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1082" y="359" width="10" height="4" rx="0" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<path d="M1059 359h7 M1059 363h7" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1054" y="385" width="57" height="46" rx="2" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<rect x="1103" y="385" width="10" height="46" rx="1" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="1082" y="393" width="10" height="4" rx="0" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<path d="M1059 393h7 M1059 397h7" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1082" y="420" width="10" height="4" rx="0" fill="#e8e9e3" stroke="#60625d" stroke-width="1"/>
+<path d="M1059 420h7 M1059 424h7" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="870" y="413" width="30" height="37" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.9"/>
+<path d="M870 442h30M874 450v-5h22v5" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="916" y="419" width="19" height="31" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.9"/>
+<path d="M916 442h19M920 450v-5h11v5" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="954" y="419" width="19" height="31" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.9"/>
+<path d="M954 442h19M958 450v-5h11v5" fill="none" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="848" y="305" width="30" height="43" rx="2" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<path d="M853 312h19v29h-19Z" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="852" y="366" width="17" height="24" rx="0" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="853" y="398" width="10" height="5" rx="0" fill="#ec5b28" stroke="#242522" stroke-width="1.6"/>
+<rect x="893" y="319" width="54" height="54" rx="0" fill="#ffffff" stroke="#242522" stroke-width="2"/>
+<rect x="899" y="325" width="42" height="42" rx="0" fill="#e8e9e3" stroke="#60625d" stroke-width="1.6"/>
+<circle cx="905" cy="331" r="2" fill="#242522" stroke="none" stroke-width="1.6"/>
+<rect x="971" y="327" width="32" height="38" rx="0" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<path d="M974 333H1000M974 339H1000" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M895 315v-5M895 377v5M884 321h5M951 321h5" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M902 315v-5M902 377v5M884 328h5M951 328h5" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M909 315v-5M909 377v5M884 335h5M951 335h5" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M916 315v-5M916 377v5M884 342h5M951 342h5" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M923 315v-5M923 377v5M884 349h5M951 349h5" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M930 315v-5M930 377v5M884 356h5M951 356h5" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M937 315v-5M937 377v5M884 363h5M951 363h5" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M944 315v-5M944 377v5M884 370h5M951 370h5" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1007" y="370" width="18" height="18" rx="0" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<circle cx="1011" cy="374" r="1.5" fill="#b6b7af" stroke="none" stroke-width="1.6"/>
+<rect x="926" y="296" width="18" height="18" rx="0" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<circle cx="930" cy="300" r="1.5" fill="#b6b7af" stroke="none" stroke-width="1.6"/>
+<rect x="885" y="390" width="18" height="18" rx="0" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<circle cx="889" cy="394" r="1.5" fill="#b6b7af" stroke="none" stroke-width="1.6"/>
+<rect x="1027" y="335" width="18" height="18" rx="0" fill="#242522" stroke="#242522" stroke-width="1.6"/>
+<circle cx="1031" cy="339" r="1.5" fill="#b6b7af" stroke="none" stroke-width="1.6"/>
+<rect x="852" y="293" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="857" y="293" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="862" y="293" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="894" y="303" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="899" y="303" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="904" y="303" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="962" y="314" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="967" y="314" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="972" y="314" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="924" y="391" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="929" y="391" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="934" y="391" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="955" y="379" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="960" y="379" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="965" y="379" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="981" y="401" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="986" y="401" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="991" y="401" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="1018" y="307" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="1023" y="307" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="1028" y="307" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="1038" y="397" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="1043" y="397" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="1048" y="397" width="2.5" height="7" rx="0" fill="#60625d" stroke="#242522" stroke-width="0.8"/>
+<rect x="1030" y="366" width="6" height="24" rx="0" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="1000" y="392" width="9" height="26" rx="0" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="986" y="417" width="10" height="13" rx="0" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<path d="M1005 344h10l7 -7 M963 329V325L981 307H1008 M855 350V358L877 380V407H900 M960 375l10 10h32 M911 388V406H980l10 -10" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="access-1-permissions">
+<path d="M572 146V546" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
+<path d="M556 146H588 M556 546H588" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="572" y="101" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="26" font-weight="600" fill="#242522" data-box="439 72 266 41.6">Tailscale rules</text>
+<path d="M572 117V145" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="572" cy="145" r="3.6" fill="#242522" stroke="none" stroke-width="1.6"/>
+<path d="M795 270H809Q820 270 820 281V311H836" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M795 457H809Q820 457 820 446V399H836" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="835" cy="311" r="3" fill="#242522" stroke="none" stroke-width="1.6"/>
+<circle cx="835" cy="399" r="3" fill="#242522" stroke="none" stroke-width="1.6"/>
+<text x="620" y="250" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="26" font-weight="600" fill="#242522" data-box="618 221 175 41.6">Home</text>
+<text x="620" y="307" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="400" fill="#60625d" data-box="618 282 175 35.2">Household</text>
+<text x="620" y="437" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="618 410 173 38.4">Pi-hole admin</text>
+<text x="620" y="494" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="400" fill="#60625d" data-box="618 469 176 35.2">Owner only</text>
+<path d="M343 270H795" fill="none" stroke="#ec5b28" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M343 457H550" fill="none" stroke="#b6b7af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M594 457H795" fill="none" stroke="#b6b7af" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 7"/>
+<path d="M777 257L795 270L777 283" fill="none" stroke="#ec5b28" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="572" cy="270" r="22" fill="#ffffff" stroke="#ec5b28" stroke-width="3"/>
+<path d="M563 270l6 6 13 -14" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="572" cy="457" r="22" fill="#ffffff" stroke="#60625d" stroke-width="2"/>
+<path d="M565 450l14 14m-14 0l14 -14" fill="none" stroke="#60625d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="450" y="248" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="363 221 174 38.4">Allowed</text>
+</g>
+<g id="access-1-handset">
+<rect x="60" y="56" width="282" height="570" rx="40" fill="#b6b7af" stroke="#242522" stroke-width="2.5"/>
+<rect x="52" y="162" width="7" height="29" rx="2" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="52" y="209" width="7" height="44" rx="2" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="52" y="264" width="7" height="44" rx="2" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="341" y="220" width="5" height="74" rx="2" fill="#b6b7af" stroke="#242522" stroke-width="1.6"/>
+<rect x="55" y="50" width="282" height="570" rx="40" fill="#e8e9e3" stroke="#242522" stroke-width="2.5"/>
+<rect x="65" y="60" width="262" height="550" rx="32" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="159" y="73" width="69" height="19" rx="10" fill="#242522" stroke="none" stroke-width="0"/>
+<circle cx="217" cy="82.5" r="4" fill="#60625d" stroke="none" stroke-width="1.6"/>
+<rect x="144" y="592" width="104" height="5" rx="3" fill="#242522" stroke="none" stroke-width="0"/>
+<rect x="277" y="76" width="25" height="13" rx="3" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<rect x="280" y="79" width="16" height="7" rx="1" fill="#242522" stroke="none" stroke-width="0"/>
+<path d="M305 80v5" fill="none" stroke="#242522" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M243 88v-4" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M249 88v-7" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M255 88v-10" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M261 88v-13" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="83" y="94" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="400" fill="#60625d" data-box="81 69 68 35.2">Away</text>
+</g>
+<g id="access-1-resident">
+<circle cx="100" cy="153" r="22" fill="#e8e9e3" stroke="#242522" stroke-width="1.6"/>
+<circle cx="100" cy="146" r="7" fill="#ffffff" stroke="#242522" stroke-width="1.6"/>
+<path d="M86 169v-4q14 -17 28 0v4q-14 12 -28 0Z" fill="#ffffff" stroke="#242522" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="143" y="148" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="25" font-weight="600" fill="#242522" data-box="141 120 169 40">Resident</text>
+<text x="143" y="177" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="22" font-weight="400" fill="#60625d" data-box="141 152 176 35.2">Tailscale on</text>
+<path d="M84 198H309" fill="none" stroke="#b6b7af" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="84" y="232" width="223" height="76" rx="8" fill="#e8e9e3" stroke="#242522" stroke-width="2"/>
+<path d="M104 253H126V286L115 277L104 286Z" fill="#ffffff" stroke="#242522" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="145" y="280" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="27" font-weight="600" fill="#242522" data-box="143 250 138 43.2">Home</text>
+<path d="M276 262l8 8 -8 8" fill="none" stroke="#242522" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="274" cy="270" r="27" fill="none" stroke="#ec5b28" stroke-width="3"/>
+<path d="M137 424L194 377L251 424M149 415V478H239V415" fill="none" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M161 404v-23H175V393M177 478V436H207V478" fill="#e8e9e3" stroke="#242522" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="200" cy="456" r="2" fill="#242522" stroke="none" stroke-width="1.6"/>
+<circle cx="237" cy="468" r="18" fill="#ffffff" stroke="#242522" stroke-width="2.5"/>
+<path d="M228 468l6 6 13 -14" fill="none" stroke="#242522" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="196" y="537" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="25" font-weight="600" fill="#242522" data-box="88 509 216 40">Home opens</text>
+</g>
+<g id="access-1-callout">
+<text x="390" y="609" text-anchor="start" font-family="IBM Plex Sans, sans-serif" font-size="24" font-weight="600" fill="#242522" data-box="388 582 233 38.4">Home bookmark</text>
+<path d="M418 577H370V309L298 285" fill="none" stroke="#60625d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="298" cy="285" r="3.6" fill="#242522" stroke="none" stroke-width="1.6"/>
+</g>
+</svg>

@@ -22,6 +22,45 @@ CREDENTIAL_KEYS = {
 REMOTE_PREFIXES = ('sftp:', 's3:', 'rest:', 'azure:', 'gs:', 'rclone:', 'b2:')
 SERVICE_RE = re.compile(r'^[a-z0-9][a-z0-9_-]*$')
 SNAPSHOT_RE = re.compile(r'^[0-9a-f]{64}$')
+FULL_BACKUP_MARKER = 'local/last-full-backup.json'
+WRITER_MARKER = 'local/backup-writer.json'
+
+
+def core_state_policy(root):
+    """Read only the checked-in recovery policy. Safe for dummy Compose validation."""
+    try:
+        value = json.loads((root / 'config/state-policy.json').read_text())
+    except (OSError, ValueError) as exc:
+        raise ConfigError('Backup state policy is missing or invalid.') from exc
+    if (not isinstance(value, dict) or type(value.get('schema_version')) is not int
+            or value['schema_version'] != 1 or not isinstance(value.get('services'), dict)):
+        raise ConfigError('Unsupported backup state-policy schema.')
+    return value['services']
+
+
+def policies_by_target(rows):
+    if not isinstance(rows, list):
+        raise ConfigError('Backup policy requires an array of state targets.')
+    result = {}
+    for policy in rows:
+        target = policy.get('target') if isinstance(policy, dict) else None
+        if (not isinstance(target, str) or not target.startswith('/') or '..' in Path(target).parts
+                or target in result or policy.get('consistency') != 'stop'
+                or policy.get('kind') not in ('essential', 'history', 'cache')):
+            raise ConfigError('Invalid backup state policy. Use unique absolute mount targets and stop consistency.')
+        if type(policy.get('exclude', False)) is not bool or (policy.get('exclude') and (
+                policy['kind'] != 'cache' or not isinstance(policy.get('reason'), str) or not policy['reason'].strip())):
+            raise ConfigError('Only explicitly documented regenerable cache can be excluded.')
+        result[target] = policy
+    return result
+
+
+def validate_revisions(revisions, services):
+    """Older backups may lack deployment evidence. Never infer it from HEAD."""
+    if (not isinstance(revisions, dict) or revisions.keys() - set(services)
+            or any(not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{40}', value)
+                   for value in revisions.values())):
+        raise ConfigError('Installed revisions must identify archived services by full source commit.')
 
 
 def now():
@@ -44,6 +83,51 @@ def private_file(path, description):
         raise ConfigError(description + ' is unavailable.') from exc
     if not stat.S_ISREG(mode) or stat.S_IMODE(mode) != 0o600:
         raise ConfigError(description + ' must be a regular file with mode 0600, not a symlink.')
+
+
+def full_backup_status(root, services, now):
+    """Assess the local completion record only. Restoration needs a separate drill."""
+    desired = set(services)
+    if not desired:
+        return ('NEEDS_CONFIGURATION', 'Cannot check backup coverage without the desired services.',
+                'Verify the managed Compose selection and rerun doctor.')
+    path = Path(root) / FULL_BACKUP_MARKER
+    try:
+        if path.parent.is_symlink():
+            raise ValueError()
+        private_file(path, 'Full backup record')
+        if path.stat().st_size > 65536:
+            raise ValueError()
+        record = json.loads(path.read_bytes())
+        if (not isinstance(record, dict) or type(record.get('schema_version')) is not int
+                or record['schema_version'] != 1 or record.get('local_test_only') is not False
+                or record.get('off_device_required') is not True
+                or not SNAPSHOT_RE.fullmatch(record['snapshot_id'])):
+            raise ValueError()
+        covered = record['services']
+        if (not isinstance(covered, list) or not covered or len(set(covered)) != len(covered)
+                or not all(SERVICE_RE.fullmatch(name) for name in covered)):
+            raise ValueError()
+        stamp = record['completed_at']
+        pattern = '%Y-%m-%dT%H:%M:%S.%f%z' if '.' in stamp else '%Y-%m-%dT%H:%M:%S%z'
+        completed = datetime.datetime.strptime(stamp, pattern).astimezone(datetime.timezone.utc)
+        if completed > now:
+            raise ValueError()
+    except (ConfigError, OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        return ('NEEDS_CONFIGURATION', 'No valid private full backup record is available.',
+                'Check the clock and record permissions. Arrange DNS continuity and alternate access before a full backup per docs/recovery.md.')
+
+    age = now - completed
+    minutes = age // datetime.timedelta(minutes=1)
+    count = len(desired.intersection(covered))
+    evidence = (f'Last full backup recorded {minutes // 60}h {minutes % 60}m ago. '
+                f'Covers {count} of {len(desired)} selected services.')
+    stale = age > datetime.timedelta(hours=36)
+    if stale or count < len(desired):
+        if stale:
+            evidence += ' Older than the daily backup limit of 36 hours.'
+        return ('FAIL', evidence, 'Check the backup schedule and selection. Follow docs/recovery.md for a complete backup.')
+    return 'PASS', evidence, ''
 
 
 def repository_environment(root, allow_local=False):

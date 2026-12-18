@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "backup",
+  "kind": "sequence",
+  "title": "Choose a backup that has the file",
+  "eyebrow": "Looking after the Pi",
+  "topic": "Restore a file",
+  "provenance": "illustrative",
+  "summary": "The newest backup may contain only one app. Find the copy that includes the missing file before starting recovery.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Find the right copy",
+      "body": "The 08:00 copy includes monitoring only. The 02:00 backup includes all five services in this example, including the dishwasher manual in the synced folder."
+    },
+    {
+      "id": "second",
+      "title": "Check a restore",
+      "body": "Restore the 02:00 copy into a new, separate folder. Open the manual and check a familiar page before deciding whether to replace anything."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Find the right copy",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/backup-1.svg",
+      "detail": [250, 327],
+      "caption": "The full backup record stays available even after a smaller backup runs."
+    },
+    {
+      "id": "second",
+      "label": "Check a restore",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/backup-2.svg",
+      "detail": [891, 390],
+      "caption": "Page 12 contains the expected filter diagram. The original folder remains untouched."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Verify the exact encrypted restic snapshot ID. A successful remote backup covering the entire selection updates local/last-full-backup.json. The latest operation has its own marker. Check that retention keeps the full copy separately from smaller backups. Verify restoration too.",
+      "Arrange independent DNS and management access before taking a full backup. Writers pause individually, including Pi-hole and Tailscale. Restore to a new quarantine path. Keep paired identities and restored apps isolated."
+    ],
+    "example": "./pi restore SNAPSHOT_ID NEW_QUARANTINE_PATH"
+  },
+  "source_links": [
+    {
+      "label": "Restore procedure",
+      "url": "../recovery.md#restore-to-a-fresh-quarantine"
+    },
+    {
+      "label": "Snapshot code",
+      "url": "../../scripts/backup.py"
+    },
+    {
+      "label": "Restore code",
+      "url": "../../scripts/restore.py"
+    }
+  ]
+}

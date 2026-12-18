@@ -40,11 +40,12 @@ the confirmed connection, then browse to `http://127.0.0.1:8384`. Choose a uniqu
 GUI username/password in Settings > GUI before publishing a private route.
 Keep the backend on HTTP8384; Tailscale supplies the browser-facing HTTPS.
 
-Follow [access enrollment](../../docs/access.md#https-registration), preserving
-existing entries and adding `syncthing` only after login works. Grant only the
-chosen administrators TCP8452, apply its owned HTTPS route, test allowed/denied
-clients and add the verified URL to Homer. GUI access and sync transport are
-different permissions; an HTTPS route does not carry file synchronization.
+Follow [access enrollment](../../docs/access.md#https-registration), running
+`./pi access enroll syncthing` only after GUI login works. Grant only the
+chosen administrators TCP8452, run `./pi access apply`, and test allowed and
+denied clients. Save **Sync settings** in the owner's private bookmarks. Open
+the actual documents on a paired computer. GUI access and sync transport are
+different permissions. The HTTPS route does not carry file synchronization.
 
 ## Choose the sync connection before pairing
 
@@ -67,11 +68,20 @@ provide LAN multicast discovery. Pick one tested path:
   do not treat a healthy GUI as proof.
 
 Do not open router forwards or disable guest isolation to fix connectivity.
-If neither path works, stop and record NEEDS_CONFIGURATION; incoming Pi sync
-listeners require a separate reviewed network design. Do not expose data ports
-by relaxing the shared admin-bind policy.
+If you want a waking laptop to dial into the Pi immediately without public
+relays, review a separate private TCP22000 Tailscale grant and tested loopback/TCP
+forward rather than opening wildcard LAN ports or relaxing `ADMIN_BIND_IP`.
+If neither path works, stop and record NEEDS_CONFIGURATION.
 
 ## Pair one computer and folder
+
+For a [household handbook](../../docs/household.md#find-a-manual-when-the-internet-is-out),
+try a single appliance folder with a harmless manual. Choose
+[Send Only on the laptop and Receive Only on the Pi](https://docs.syncthing.net/users/foldertypes.html).
+Turn on [Simple File Versioning](https://docs.syncthing.net/users/versioning.html)
+on the Pi with a small retention limit. It archives incoming replacements
+and deletions. Local edits on the Pi have no such protection. Review conflicts
+before using Override Changes or Revert Local Changes, which can discard files.
 
 1. Compare device IDs through a trusted channel and approve the exact personal
    devices in each native UI. Do not enable automatic folder acceptance.

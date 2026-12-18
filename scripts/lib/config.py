@@ -3,8 +3,10 @@
 import os
 from contextlib import contextmanager
 import fcntl
+from functools import lru_cache
 from pathlib import Path
 import re
+import stat
 import subprocess
 import tempfile
 
@@ -48,9 +50,11 @@ def load_env(path=None, required=True):
         if value.startswith(("'", '"')):
             quote = value[0]
             close = 1
+            escaped = False
             while close < len(value):
-                if value[close] == quote and (quote == "'" or value[close - 1] != "\\"):
+                if value[close] == quote and not escaped:
                     break
+                escaped = quote == '"' and value[close] == "\\" and not escaped
                 close += 1
             if close == len(value) or (value[close + 1:].strip() and not value[close + 1:].lstrip().startswith("#")):
                 raise ConfigError(f"Unsupported quoted .env value at line {number}; use a single line.")
@@ -79,20 +83,49 @@ def atomic_write(path, content, mode=0o600):
             os.unlink(temporary)
 
 
-def docker(*args, capture=True, check=True, timeout=60):
-    if not capture:
-        raise ConfigError("Managed Docker calls must capture output to protect private diagnostics.")
+@lru_cache(maxsize=1)
+def _local_endpoint(prefix, home, config_dir, path):
+    """Resolve the CLI's saved context once per runner, then pin each call to that socket."""
+    # Context inspection reads local CLI metadata only. Never send a probe to a
+    # remote daemon or silently replace a selected remote target with this host.
+    env = {"HOME": home, "PATH": path}
+    if config_dir:
+        env["DOCKER_CONFIG"] = config_dir
+    result = subprocess.run([*prefix, "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+                            env=env, cwd=ROOT, capture_output=True, text=True, timeout=10)
+    if result.returncode:
+        raise ConfigError("Cannot inspect the Docker context. Verify local Docker access on this host.")
+    return result.stdout.strip()
+
+
+def _run_docker(args, *, stdout, check, timeout):
     prefix = ["sudo", "-n", "docker"] if os.environ.get("PI_DOCKER_SUDO") == "1" else ["docker"]
     child_env = os.environ.copy()
+    if child_env.get("DOCKER_CONTEXT") not in (None, "", "default"):
+        raise ConfigError("Unset DOCKER_CONTEXT and verify the local Docker socket on the intended host.")
+    host = child_env.pop("DOCKER_HOST", "")
+    if child_env.pop("DOCKER_CONTEXT", "") == "default":
+        if host:
+            raise ConfigError("Both DOCKER_CONTEXT and DOCKER_HOST are set. Select one local Docker target.")
+        host = "unix:///var/run/docker.sock"
     for key in ("COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME", "COMPOSE_ENV_FILES"):
         child_env.pop(key, None)
     # Compose normally gives the shell precedence over --env-file. The private
     # checkout configuration is authoritative for this command layer.
-    for key in load_env(required=False):
+    private = load_env(required=False)
+    if private.keys() & {"DOCKER_HOST", "DOCKER_CONTEXT"}:
+        raise ConfigError("Remove Docker target overrides from the checkout configuration.")
+    for key in private:
         child_env.pop(key, None)
     try:
-        completed = subprocess.run(prefix + [str(arg) for arg in args], cwd=ROOT,
-                                   capture_output=True, text=True, check=False, env=child_env, timeout=timeout)
+        if not host:
+            host = _local_endpoint(tuple(prefix), child_env.get("HOME", ""), child_env.get("DOCKER_CONFIG"),
+                                   child_env.get("PATH", os.defpath))
+        if not re.fullmatch(r"unix:///[^/\s?#][^\s?#]*", host):
+            raise ConfigError("Managed Docker commands require a local Unix socket. Check the active context and DOCKER_HOST.")
+        completed = subprocess.run([*prefix, "--host", host, *map(str, args)], cwd=ROOT,
+                                   stdout=stdout, stderr=subprocess.PIPE, text=stdout == subprocess.PIPE,
+                                   check=False, env=child_env, timeout=timeout)
     except FileNotFoundError as exc:
         raise ConfigError("Docker (or selected sudo runner) is unavailable. See ./setup.sh install-deps.") from exc
     except subprocess.TimeoutExpired as exc:
@@ -101,6 +134,23 @@ def docker(*args, capture=True, check=True, timeout=60):
         # Docker errors can include interpolated credentials. Do not echo them.
         raise ConfigError("Docker command failed. Check daemon access, Compose configuration, and private local logs.")
     return completed
+
+
+def docker(*args, capture=True, check=True, timeout=60):
+    if not capture:
+        raise ConfigError("Managed Docker calls must capture output to protect private diagnostics.")
+    return _run_docker(args, stdout=subprocess.PIPE, check=check, timeout=timeout)
+
+
+def docker_stream(*args, stdout, timeout):
+    """Stream binary archive data only to a private, already opened file."""
+    try:
+        mode = os.fstat(stdout.fileno()).st_mode
+    except (AttributeError, OSError, ValueError) as exc:
+        raise ConfigError("Docker archive output needs an open private file.") from exc
+    if not stat.S_ISREG(mode) or stat.S_IMODE(mode) != 0o600:
+        raise ConfigError("Docker archive output needs a regular file with mode 0600.")
+    return _run_docker(args, stdout=stdout, check=True, timeout=timeout)
 
 
 def compose_args(env_file=None, project_name=None, files=None):

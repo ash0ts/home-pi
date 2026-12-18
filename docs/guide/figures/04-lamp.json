@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "lamp",
+  "kind": "sequence",
+  "title": "Turn off a bedside lamp",
+  "eyebrow": "Around the house",
+  "topic": "Bedside light",
+  "provenance": "illustrative",
+  "summary": "This optional Home Assistant control does one thing. The lamp’s own switch stays within reach.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Tap once",
+      "body": "With the lamp on, open the Bedroom view. Tap “Turn off bedside lamp” once and look at the lamp."
+    },
+    {
+      "id": "second",
+      "title": "Look at the lamp",
+      "body": "The lamp should go dark and the tile should read Off. If the lamp is still on or the state is unknown, use the physical switch."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Tap once",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/lamp-1.svg",
+      "detail": [947, 330],
+      "caption": "The highlighted control sends a single off command to the selected lamp."
+    },
+    {
+      "id": "second",
+      "label": "Look at the lamp",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/lamp-2.svg",
+      "detail": [350, 245],
+      "caption": "Once the app reports Off, the tile only shows the state. The physical switch still works."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Replace every example entity ID. Confirm the lamp works by hand before relying on the card. Its action calls light.turn_off rather than a toggle, including taps on the icon.",
+      "Test on, off, unknown and unavailable states outside edit mode. Check the actual device after a reconnect and restart. A last-update time alone cannot prove reachability."
+    ],
+    "example": "light.example_lamp  →  light.turn_off"
+  },
+  "source_links": [
+    {
+      "label": "Dashboard card",
+      "url": "../household/bedtime.example.yaml"
+    },
+    {
+      "label": "First device",
+      "url": "../../modules/home/README.md#add-the-first-device"
+    },
+    {
+      "label": "Home module",
+      "url": "../../modules/home/module.json"
+    }
+  ]
+}

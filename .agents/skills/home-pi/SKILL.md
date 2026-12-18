@@ -1,6 +1,6 @@
 ---
 name: home-pi
-description: Maintain, troubleshoot, or resume work in the home-pi repository using its Compose modules, maintenance commands, runbooks and deployment evidence. Use for home-pi changes and operational handoffs, not unrelated Raspberry Pi projects.
+description: Set up, diagnose, maintain, recover or extend this home-pi household deployment. Use for private access, guest Wi-Fi, DNS, monitoring, backups, home automation, personal sync and repository handoffs.
 ---
 
 # Work on home-pi
@@ -17,20 +17,80 @@ If the Pi is not set up yet, start with [first boot](../../../docs/setup.md#if-y
 
 Repository edits, PRs and CI establish code behavior. They do not establish live deployment or authorize router/firewall/VPN changes, service interruption or notifications. Carry forward explicit authorization already given for the same operation; do not ask again merely because the session resumed. Follow AGENTS.md for secret handling and state preservation.
 
-## Choose the existing path
+## Choose a household workflow
+
+Start with what someone should be able to do, on which device, and what must
+still work during an outage. Explain the next action in everyday language.
+Use the checklist for evidence of completed work. For a design question, make
+a recommendation from the household need even when hardware is unknown.
+
+### Set up
+
+Keep devices on the router's normal Wi-Fi. Keep DHCP and guest isolation there.
+Use `./pi modules --catalog` to browse without configuration. Before startup,
+confirm the host, storage, fallback access and independent backup destination.
+Start the standard selection first. Resolve pending enrollment and DNS tests
+with `./pi doctor --summary` without repeating startup. Test one personal
+device, a denied client and DNS recovery before expanding. Use the
+[household guide](../../../docs/household.md) for a private bookmark, guest card
+and offline help. Keep administration in the owner's bookmarks.
+
+### Diagnose
+
+Compare one affected device with a working one. If Wi-Fi association fails,
+check the router. If several devices lose internet, compare a wired client,
+the router's upstream status and a known permitted DNS lookup. If only one
+app fails, compare its local probe, private route and actual login. Check
+power, temperature and storage for intermittent host failures. Follow the
+[symptom table](../../../docs/diagnostics.md#start-with-the-symptom).
+Use `./pi doctor --services SERVICE` to narrow a runtime issue. Never restart
+the stack as a diagnostic step.
+
+### Maintain
+
+Use `./pi doctor --summary --home-baseline` on the intended host. Review the
+last full backup against the whole selection, disk headroom, route conflicts,
+device access and expiry, and the dates of manual checks. Investigate a
+failed check before changing anything. Review pinned updates with matching
+data and image rollback. Use [native alerts](../../../docs/monitoring.md)
+only after the receiver and test delivery are authorized.
+
+### Recover
+
+Start from the [offline recovery steps](../../../docs/recovery.md#when-a-phone-or-the-pi-is-lost).
+Establish independent access, restore the saved DNS policy if needed, and
+identify the affected device or writer. Revoke a lost client separately from
+the Pi's identity. Keep original storage intact. Restore into quarantine
+and verify application data before any deliberate cutover.
+
+### Extend
+
+Name the household benefit, users, permissions, ongoing cost, fallback,
+verification and removal steps. Try the built-in setting first. Use the
+[module contract](../../../docs/adding-a-service.md) for a separate service.
+Keep heavy or privileged experiments on another host. Prove scoped disable,
+restoration, and unchanged DNS and remote access before relying on an addition.
+
+## Find the relevant procedure
+
+For a household walkthrough, start with the [illustrated guide](../../../docs/guide/README.md).
+Use its paired drawings for everyday explanations and expand Technical notes
+for the implementation. Keep examples separate from observed household state.
+When a pictured workflow changes, update its two drawings and figure source
+using the guide's rebuild instructions.
 
 | Work | Read or use |
 | --- | --- |
-| Configure/start/migrate | [setup](../../../docs/setup.md), `./pi --help`, `scripts/setup.py` |
-| Diagnose | [diagnostics](../../../docs/diagnostics.md), `scripts/doctor.py` |
+| Configure/start/migrate | [setup](../../../docs/setup.md), `./pi --help`, `./pi configure`, `./pi recreate`, `scripts/setup.py` |
+| Diagnose | [diagnostics](../../../docs/diagnostics.md), `./pi doctor --summary` for runtime, `--operations` for scheduled checks, `--home-baseline` and `./pi review` for owner review |
 | Add/change an optional service | [module contract](../../../docs/adding-a-service.md), `modules/<id>/compose.yaml` and `module.json` |
-| Private routes or app enrollment | [access](../../../docs/access.md); route registration and application login are separate checks |
-| Data recovery or image change | [recovery](../../../docs/recovery.md), [updates](../../../docs/updates.md), `config/images.lock.json` |
+| Private routes or app enrollment | [access](../../../docs/access.md), `./pi access {plan,enroll,apply,remove,homer}`; route registration and application login are separate checks |
+| Data recovery or image change | [recovery](../../../docs/recovery.md), [updates](../../../docs/updates.md), `./pi backup {snapshots,forget}`, `python3 -B scripts/check_images.py --write` |
 | Actual host/client checks | [home security](../../../docs/home-security.md); keep observations in ignored private `local/` |
 | Device profiles, guest boundaries or remote DNS | [network setup](../../../docs/network.md); identify the actual Verizon model, keep DNS filtering distinct from traffic accounting and VPN egress |
 | Home automation | [home module](../../../modules/home/README.md); Container, manual IP integration, exact observed proxy trust; hardware access requires a selected device |
 | Personal folder sync | [files module](../../../modules/files/README.md); GUI access and sync transport are separate, preserve paired identity and recover independently of sync |
-| Homer, monitors, schedules or capacity | [operations](../../../docs/operations.md); use native settings first |
+| Homer, monitors, schedules or capacity | [operations](../../../docs/operations.md) and [monitoring](../../../docs/monitoring.md). Keep timer examples opt-in and prove DNS fallback before scheduling pauses. |
 | Browser namespace or legacy migration | [browser VPN](../../../docs/browser-vpn.md); Gluetun/Webtop form one lifecycle unit |
 
 Read only the relevant runbook and source, then make the smallest complete change. Do not copy a service into a second Compose definition, add installer branches for modules, or make automatic monitor/portal generation a prerequisite for an unrelated fix. Preserve the distinction between DNS, private access and browser egress.
@@ -42,6 +102,8 @@ Keep the README approachable: explain the apps and link to the next task. Put ow
 Use one PR for one concern. Create dependent layers only when they improve review; start new follow-ups from the verified target branch after the prior stack has merged. When editing an active stack, fix the owning layer and rebase its dependents using the available stack workflow. Do not rename an existing branch unless asked. Open or merge PRs within the user's requested scope; a new-PR request alone is not a request to merge it.
 
 Run the applicable checks required by AGENTS.md. For documentation/skill-only work, validate the skill frontmatter and local links; avoid adding runtime tests for prose. For code or Compose changes, use the existing fixture tests and static validator. Use dummy inputs; a production restart is not a test. Report skipped prerequisites and what each check actually establishes.
+
+For guide work run `python3 -B docs/guide/build.py --check` for offline source and export consistency. Follow the [authoring instructions](../../../docs/guide/README.md) for browser and print validation on a development machine. Keep generated exports with their sources.
 
 Check CI for the exact PR head separately from local results. If a job cannot acquire a runner, record that infrastructure failure rather than calling it a code failure or a PASS; use a bounded retry when useful. Preserve an explicit user decision to merge with pending CI, let GitHub enforce required checks, and report the unresolved check state without bypassing repository rules.
 

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "guests",
+  "kind": "sequence",
+  "title": "Give a guest internet access",
+  "eyebrow": "Getting connected",
+  "topic": "Guest Wi-Fi",
+  "provenance": "illustrative",
+  "summary": "Once the owner has checked guest isolation, visitors can join with a camera and a printed card.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Scan the card",
+      "body": "Point the phone camera at the guest code. Match the suggested network name to the card before joining. If the names differ, ask the host."
+    },
+    {
+      "id": "second",
+      "title": "Test isolation",
+      "body": "Before sharing a card, the owner should test on a personal device with mobile data and the private VPN off. Check that websites open and home devices stay unreachable."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Scan the card",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/guests-1.svg",
+      "detail": [985, 410],
+      "caption": "“Visitors” is a sample name. The drawing contains a practice pattern that cannot join a network."
+    },
+    {
+      "id": "second",
+      "label": "Test isolation",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/guests-2.svg",
+      "detail": [202, 448],
+      "caption": "The guest path reaches the internet. If a home device or admin page opens, put the card away."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "Use the router’s isolated guest network and its DNS. A different network name alone proves no separation. Test direct IPv4 and IPv6 paths, including the Pi and management interfaces.",
+      "Use the local card with a guest QR image from a trusted device. Treat it like a password. Keep it out of Git and photo sync. Replace old printed copies after changing the password."
+    ],
+    "example": "Guest Wi-Fi  →  Internet only"
+  },
+  "source_links": [
+    {
+      "label": "Make a guest card",
+      "url": "../household/guest-card.html"
+    },
+    {
+      "label": "Isolation checks",
+      "url": "../network.md#guests-and-smart-devices"
+    },
+    {
+      "label": "Client tests",
+      "url": "../home-security.md#access-acceptance-matrix"
+    }
+  ]
+}

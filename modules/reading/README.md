@@ -2,6 +2,12 @@
 
 FreshRSS stores subscriptions, articles, read/starred state, account configuration and SQLite databases under `freshrss/data`. Installed extensions live under `freshrss/extensions`; both directories are essential backup state. This module is opt-in and runs independently of DNS and the browser VPN.
 
+For a first research workflow, follow one publication. Star a paper on your
+phone, open it on your laptop, and save a short note with the citation in your
+usual notes folder. Check that the star survives an isolated restore before
+relying on it. If you already use [folder sync](../files/README.md), share
+only your chosen notes across devices. Keep the live SQLite database on the Pi.
+
 Run `./pi plan --enable reading`, review the new state paths, fetch the pinned image with `./pi pull reading`, then run `./pi enable reading`. For an existing installation, inventory and back up its data before adopting these paths. Keep the initial setup private: from your computer, open `ssh -N -L 8082:127.0.0.1:8082 USER@PI`, then visit `http://127.0.0.1:8082`. Complete the web wizard, choose SQLite and form authentication, create your own account and strong password, and keep anonymous access and APIs disabled. Remove any bundled example subscriptions you do not want. This repository adds no subscriptions. No account password belongs in Compose or the root `.env`.
 
 Doctor checks HTTP liveness, which also succeeds while the setup wizard is available. Authentication, retention confirmation and route enrollment remain `NEEDS_CONFIGURATION` until you have checked them. Follow [private access](../../docs/access.md) to enroll the application after proving anonymous clients cannot read it. Its private HTTPS port is `8450`, forwarded to host loopback `8082`. Set FreshRSS's base URL to the actual private HTTPS address when enrolling it; never guess a tailnet name. Test an allowed device, a denied device, and a signed-out browser.

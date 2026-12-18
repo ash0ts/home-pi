@@ -2,6 +2,26 @@
 
 Use this guide for configuration and first startup. If the Pi already runs these services, begin with [existing installations](#existing-installations). If you cannot yet connect to it, the [remaining-work checklist](TODO.md) explains where to start.
 
+## Day-1 bring-up in one sequence
+
+Once 64-bit Raspberry Pi OS Lite, SSH, and Docker Engine 28+ with Compose 2.24+ are installed on the Pi:
+
+```sh
+git clone https://github.com/ash0ts/home-pi.git
+cd home-pi
+./pi install-deps
+./pi configure --project-name home-pi
+./pi pull
+./pi start
+```
+
+Then finish private sign-in without touching household router DNS:
+
+1. Enroll Tailscale (`docker exec -it tailscale tailscale up --accept-dns=false`) and set `TAILNET_HOSTNAME` in `.env`.
+2. Over a temporary SSH tunnel (`ssh -N -L 127.0.0.1:13001:127.0.0.1:3001 USER@PI`), create your Uptime Kuma admin account, then record it with `./pi access enroll uptime-kuma`.
+3. Preview and publish private HTTPS routes with `./pi access plan` and `./pi access apply`.
+4. Check status with `./pi doctor --summary`. When you edit `.env` later (for example `DNS_PROBE_SERVER` or `TZ`), apply it with `./pi recreate <service>`.
+
 ## If your Pi is not set up yet
 
 For a new Pi with blank boot media, use [Raspberry Pi's first-boot guide](https://www.raspberrypi.com/documentation/computers/getting-started.html)
@@ -23,11 +43,26 @@ working before changing household DNS or selecting Home Assistant/Syncthing.
 
 ## Requirements
 
-Deploy on a supported 64-bit ARM Linux host using a normal account that owns the checkout. Startup needs Python 3, Bash, Docker Engine with Compose 2.24.0 or newer, curl, openssl and iproute2. Static validation also needs ShellCheck. A workstation can generate configuration and run static tests without starting containers.
+Deploy on a supported 64-bit ARM Linux host using a normal account that owns the checkout. Startup needs Python 3.9+, Bash, Docker Engine 28.0.0+ with Compose 2.24.0+, curl, openssl, iproute2 and [dig](https://packages.debian.org/trixie/bind9-dnsutils). Static validation also needs ShellCheck. A workstation can generate configuration and run static tests without starting containers.
 
-`./setup.sh install-deps` installs base tools on Debian-family ARM64 systems as a separate, explicit step. Install Docker Engine and its Compose plugin using [Docker's Debian instructions](https://docs.docker.com/engine/install/debian/). Dependency installation does not enroll Tailscale or install a host VPN.
+Check the **server** version. Older Docker releases can expose
+[localhost publications to other devices on the same link](https://docs.docker.com/engine/network/port-publishing/).
+Startup, enabling new services, reviewed app updates and publishing routes check
+both versions. Read-only checks and route removal remain available. For an older
+installation, inventory and back up the existing deployment before planning an
+Engine upgrade. No command here upgrades Docker automatically.
+
+`./pi install-deps` (or `./setup.sh install-deps`) installs base tools including `bind9-dnsutils`, `restic`, and `shellcheck` on Debian-family ARM64 systems as a separate, explicit step. Install Docker Engine and its Compose plugin using [Docker's Debian instructions](https://docs.docker.com/engine/install/debian/). Dependency installation does not enroll Tailscale or install a host VPN.
 
 Docker-group membership grants extensive host privileges; reconnect after deliberately changing membership. Alternatively, configure noninteractive sudo for Docker and set `PI_DOCKER_SUDO=1`. Do not change Docker socket permissions to bypass an access problem.
+
+Run managed operations on the actual Docker host. Verify the active
+[Docker context](https://docs.docker.com/engine/manage-resources/contexts/)
+with the same account and privileges used by the checkout. Commands inspect
+the saved endpoint and pin the local Unix socket throughout each run. A
+remote endpoint or named `DOCKER_CONTEXT` override stops the command before
+contacting that daemon. Keep target overrides out of the checkout's `.env`.
+Verify local storage, port ownership and project labels on that same host.
 
 ## New installations
 
@@ -36,15 +71,15 @@ Clone the repository, preview configuration, then create it:
 ```sh
 git clone https://github.com/ash0ts/home-pi.git
 cd home-pi
-./setup.sh configure --project-name home-pi --dry-run
-./setup.sh configure --project-name home-pi
+./pi configure --project-name home-pi --dry-run
+./pi configure --project-name home-pi
 ./tests/run.sh
-./setup.sh validate
+./pi validate
 ```
 
 New configuration selects Pi-hole, Tailscale, Homer and the `health` module (Uptime Kuma). To start with only the first three, run `./pi init --preset core` **before** the configure step. Initializing a preset does not replace an existing selection.
 
-Configuration writes private `.env` credentials atomically with mode 0600, including a valid initial Speedtest encryption key. Repeating it preserves existing valid settings and secrets. Edit the file privately; do not paste its contents into terminals, issues or chats. Single-quote values containing a literal `$`. The empty credentials in `.env.example` are documentation, not replacements for generated or existing credentials.
+Configuration detects the host timezone when available and writes private `.env` credentials atomically with mode 0600, including a valid initial Speedtest encryption key. Repeating it preserves existing valid settings and secrets. Edit the file privately; do not paste its contents into terminals, issues or chats. Single-quote values containing a literal `$`. The empty credentials in `.env.example` are documentation, not replacements for generated or existing credentials.
 
 Before starting on the Pi, complete the [home-network inventory and recovery preparation](home-security.md) and review [private access](access.md). Fetch the reviewed images, then start the selected services:
 
@@ -53,17 +88,61 @@ Before starting on the Pi, complete the [home-network inventory and recovery pre
 ./pi start
 ```
 
-Startup checks the platform, dependencies, Docker, free space, TUN device and listeners, then uses local images and waits for readiness. It refuses to recreate an already-running project. Incomplete enrollment or configuration remains visible in [doctor](diagnostics.md); complete those steps rather than repeatedly running initial startup. Every setup stage supports `--dry-run`, which invokes no external commands and writes nothing.
+Startup checks the platform, dependencies, Docker, free space, TUN device and listeners, seeds an empty `homer/assets` directory with the offline household home page and troubleshooting guide, starts local images, records the initial clean deployment commit for future updates, and waits for readiness. It refuses to recreate any existing project container, including a stopped one. Every setup stage supports `--dry-run`, which invokes no external commands and writes nothing. To reload `.env` edits on an already running service without changing image pins, run `./pi recreate <service>` (`--allow-dns-interruption` for `pihole`).
+
+### If services start but the checks are incomplete
+
+The installer cannot choose your resolver or enroll your account. Leave household
+DNS unchanged. A nonzero exit after **Services started** can mean these steps
+are still pending. Check any actual failures in the summary first.
+
+1. Complete [private enrollment](access.md#https-registration). Use a temporary
+   SSH tunnel to reach Pi-hole's loopback admin page on port 8081 at `/admin/`.
+   Use the same procedure for Kuma on 3001 before publishing it.
+2. Select a harmless test name you control, block it for the probe client and
+   set the [probe values](diagnostics.md#functional-dns-probes) privately. Keep
+   the permitted test name separate. Doctor reads these settings each run.
+3. Run `./pi doctor --summary` again. Standard readiness can pass while
+   backups, remote client tests and household checks are incomplete. Complete
+   a [restore drill](recovery.md#prove-application-recovery-and-prepare-cutover)
+   before using the Pi for client DNS or enabling extras.
 
 ## Existing installations
 
-1. **Inventory before changing configuration.** Find the installed project name in a container's `com.docker.compose.project` label, then run `./scripts/inventory.sh --project INSTALLED_NAME`. Keep the report private. Verify enabled services, bind paths, named volumes, ownership and actual image IDs/digests. A new project name can select empty replacement volumes.
+If the private configuration was lost, recover it from an independent copy
+before configuring. Existing application data or deployment records can block
+fresh initialization even when a disk is absent. Verify the correct mounts
+before retrying. If Speedtest has been installed, recover its exact original
+key before proceeding. Keep existing secrets and data in place.
+
+1. **Inventory before changing configuration.** Find the installed project name in a container's `com.docker.compose.project` label, then run `./pi inventory --project INSTALLED_NAME`. Keep the report private. Verify enabled services, bind paths, named volumes, ownership and actual image IDs/digests. A new project name can select empty replacement volumes.
 2. **Retain a recoverable copy.** Preserve `.env`, all service data and configuration, previous images and the source revision. Follow [recovery](recovery.md) before any migration, including arranging DNS continuity when Pi-hole must pause. Keep independent management access and preserve the Tailscale state directory.
 3. **Configure in the original checkout location.** Run `./setup.sh configure --project-name INSTALLED_NAME`. Existing valid bytes are retained and missing settings appended; changing the recorded project name is refused. If an existing Speedtest key is invalid, stop that service deliberately, retain its database/configuration and follow [Speedtest's encryption migration guidance](https://docs.speedtest-tracker.dev/security/encryption). Never generate a replacement key over encrypted data.
-4. **Import the installed selection.** Run `./pi init --existing` after inventory and private configuration. It preserves observed service groups and refuses unknown or partial groups. An existing Webtop installation without Gluetun needs the explicit [browser migration](browser-vpn.md#maintenance); do not substitute a new-install preset.
+4. **Import the installed selection.** Run `./pi init --existing` after inventory and private configuration. It requires all three core containers, rejects duplicates and unknown or partial groups, and compares any saved selection against the inventory. This includes stopped containers. A mismatch preserves the saved selection. Check deliberately disabled modules and the last known configuration before reconciling. An existing Webtop installation without Gluetun needs the explicit [browser migration](browser-vpn.md#maintenance).
 5. **Apply one reviewed scope at a time.** Use [updates](updates.md), including explicit retirement of the existing Watchtower container. Environment changes require Compose recreation; `restart` alone does not apply them. A rollback after a database migration needs the previous image and matching restored data. Do not use `down -v` or broad pruning to troubleshoot.
 
 If Pi access is unavailable, keep migration pending. An inventory from an unrelated workstation cannot establish the installed project's identity or storage.
+
+### Recover a stopped service or interrupted first startup
+
+Use the private inventory and `./pi doctor --services SERVICE` first. If a
+backup was interrupted, follow [writer recovery](recovery.md#recover-an-interrupted-backup).
+For an intentionally disabled app, follow [re-enable checks](access.md#return-a-disabled-app-to-service).
+
+For an already selected container, confirm its exact project, image, mounts,
+ownership, credentials and reason for stopping. Preserve its data and verify
+the original local daemon and access policy. With permission to bring it
+back, use `docker start EXACT_CONTAINER_ID` for that verified container only.
+Check scoped doctor and a client before changing anything else. A changed
+image or database needs the [reviewed update](updates.md) or recovery path.
+
+If a first startup created only part of a project, leave working services
+alone. Inspect the missing service's error privately. Verify its original
+selection, pinned image, dependencies and empty or recovered storage before
+creating anything. Use the reviewed file list from `./pi plan` with
+`up -d --no-deps --no-recreate --pull never SERVICE` only for a confirmed
+missing service on a new installation, with dependencies already ready.
+Keep household DNS unchanged until the full acceptance checks pass.
 
 ## Service configuration notes
 
@@ -74,7 +153,9 @@ If Pi access is unavailable, keep migration pending. An inventory from an unrela
 
 ## Choosing optional apps
 
-`./pi modules` lists available modules and the current selection. For example, review, fetch and enable the health module with:
+`./pi modules --catalog` lists module IDs, descriptions, dependencies and guide paths
+without reading private state, invoking Docker or writing files. Use `./pi modules`
+after setup to include the current selection. For example, review, fetch and enable the health module with:
 
 ```sh
 ./pi plan --enable health

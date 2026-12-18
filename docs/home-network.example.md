@@ -43,6 +43,15 @@ firewall backend and rule inspection date.
 
 ## Owner settings
 
+### Device review
+
+Keep one row per intended device. Use a short alias. Exclude credentials,
+QR codes and browsing history. Review access when a device is lost or retired.
+
+| Alias and purpose | Network and access needed | Update owner | Expiry or next check | Manual fallback and removal steps |
+| --- | --- | --- | --- | --- |
+| UNKNOWN | NEEDS_CONFIGURATION | UNKNOWN | UNKNOWN | UNKNOWN |
+
 | Check ID | Required observation | Status | Observed at / method / evidence / next action |
 | --- | --- | --- | --- |
 | router_support | Supported firmware and responsible operator | NEEDS_CONFIGURATION | Not observed; manual; owner review |

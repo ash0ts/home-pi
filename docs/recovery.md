@@ -1,14 +1,65 @@
 # Encrypted backup and quarantined recovery
 
-Backups capture existing service mounts and the private configuration needed to reconstruct them. The scripts inventory the actual project-labelled containers, image IDs, image digests, bind sources, and named-volume identities. A missing policy, changed mount identity, or unclassified writable mount stops the operation before services stop. The initial policy is `config/state-policy.json`; optional module state joins this policy when modules are introduced.
+## When a phone or the Pi is lost
 
-Essential mounts are archived consistently one service at a time: stop that selected writer if it was running, archive all of its included mounts, and restart it before touching the next service. Large optional application archives therefore do not extend Pi-hole's pause. A stop or copy failure still attempts to restart the current writer; services not yet visited remain untouched. Upload to restic happens after service capture/restarts. Pi-hole requires explicit `--allow-dns-interruption`: arrange the documented household DNS continuity procedure first. Tailscale is briefly stopped when its identity state is included, so keep an independent management path. A previously stopped service remains stopped. Netdata's cache/history is explicitly excluded; its configuration and library state are included. The manifest records each service's capture start/completion time; this is a set of application-consistent captures, not one atomic cross-application snapshot.
+![The lost phone and Pi appear separately. Identify only the missing phone on a second trusted device.](guide/art/lost-1.svg)
 
-A successful backup marker requires a complete restic snapshot, verification of its exact ID, and successful writer restarts. Any nonzero restic exit, including incomplete-source exit 3, fails the job. Retention and pruning are separate operations. The backup does not rotate application encryption keys or Tailscale identity.
+Keep a copy of these steps off the Pi. Before an emergency, confirm a second
+trusted device can access the password manager, account recovery method,
+router and backup provider with the Pi offline. Keep recovery codes separate
+from the phone. Put contact details on the [offline help sheet](household/offline-help.md)
+and keep credentials out of it.
+
+**Lost phone.** Use the platform's lost-device controls from a trusted device.
+For [iPhone](https://support.apple.com/en-us/120837), mark it lost and keep
+it in Find My. Secure the identity provider, revoke affected sessions and
+[remove that phone from Tailscale](https://tailscale.com/docs/features/access-control/device-management/how-to/remove).
+Check device approval and re-enrollment. Review app sessions, paired devices
+and notification destinations separately. A local copy of a document may
+remain on the phone. Never remove the Pi's identity to revoke a client.
+On the replacement, sign in as the intended user and recheck access and alerts.
+
+**Pi offline or disk failing.** Check power and wired connectivity before
+changing settings. If DNS depends on the Pi, use the saved
+[continuity procedure](home-security.md#client-dns-coverage-and-outage-recovery).
+Use a console or independent management path. Preserve the old disk and
+avoid further writes to suspect storage. Recover an exact snapshot on a
+different, healthy target using the steps below. Verify the system in
+isolation before retiring the original and switching clients. Recheck
+private access, denied clients, DNS, files, schedules and alerts after cutover.
+
+## What a backup captures
+
+With no service list, the backup requires exactly one installed container for
+every service in the desired selection. Use `--services` for a deliberate subset.
+Before any pause, it checks that scope's project labels, images, bind sources,
+expected filesystems, named-volume identities and writable mount policies.
+Declare external mounts in [private storage settings](adding-a-service.md#module-contract).
+The [core policy](../config/state-policy.json) and selected modules classify state.
+Netdata's regenerable cache is excluded. Its configuration and library are included.
+
+Arrange [DNS continuity](home-security.md#client-dns-coverage-and-outage-recovery)
+before using `--allow-dns-interruption`. Keep an independent management session
+because capturing Tailscale state pauses remote access too. Each service pauses
+only for its own archive copies. Previously stopped services stay stopped.
+The backup restarts the same container and checks its ID and native health
+before processing the next service. With no native healthcheck it requires two
+consecutive running samples. These checks have a two-minute retry window plus
+the last inspection. Test actual DNS resolution, remote access and logins
+separately. Archive validation, hashing and upload happen outside the pause.
+The manifest records a separate capture window per service.
+
+A successful marker requires verified writer restarts and verification of the
+exact restic snapshot ID. Any nonzero restic exit, including incomplete-source
+exit 3, fails the job. Backups leave application keys and Tailscale identity intact.
 
 ## Configure the destination
 
-Install a supported restic CLI on the host and on the recovery workstation. This implementation was tested with restic 0.19.1. The password and repository access must remain available when the Pi and its DNS are unavailable. Keep an independent password-manager or offline recovery copy; do not depend on a password file stored only on the Pi.
+Install a supported restic CLI on the host and on the recovery workstation.
+The local recovery and retention fixtures have run with restic 0.16.4 and
+0.20.0. The password and repository access must remain available when the Pi
+and its DNS are unavailable. Keep an independent password-manager or offline
+recovery copy.
 
 Create `local/backup.env` as a regular file with mode 0600; edit it privately:
 
@@ -33,32 +84,101 @@ The maintenance scripts deliberately never initialize a repository automatically
 ## Run and schedule backups
 
 ```bash
-./scripts/backup.sh --services uptime-kuma --json
-./scripts/backup.sh --allow-dns-interruption --json
+./pi backup health --json
+./pi backup --allow-dns-interruption --json
+./pi backup snapshots
 ```
 
-With no service list, backup covers existing services in the managed Compose project. Use the complete desired set for the routine backup; a successful reading-only snapshot does not establish core recovery. Stage files are mode 0600 under `local/backup-stage` (0700), and normal completion or handled failure removes staging. Abrupt power loss or SIGKILL can leave private staging; inspect that exact directory before removing it and retrying. A fresh job refuses stale staging instead of deleting unknown files. Staging must have enough free space for all selected state. Streaming to restic is deferred so service downtime ends before network transfer.
+Use the second command for a complete capture after confirming the maintenance
+window, and `snapshots` to list available snapshots without sourcing
+`local/backup.env` into your shell. Allow enough free space for all selected archives on the staging disk.
+The private directory `local/backup-stage` (0700) holds mode 0600 files until
+upload or handled failure. A fresh job refuses leftover staging.
 
-The encrypted snapshot contains `manifest.json`, per-mount tar files, `.env`, and present regular private configuration files declared by `PRIVATE_CONFIG` in `scripts/backup.py`, including selection, route ownership, enrollment, storage and backup settings. External credential files are intentionally not the sole contents of this backup; keep their independent recovery copies. Manifest source paths, private configuration, and archives are encrypted together. The redacted completion marker is `local/last-backup.json`.
+The encrypted snapshot contains `manifest.json`, per-mount tar files, `.env`, and present regular private configuration files declared by `PRIVATE_CONFIG` in `scripts/backup.py`, including selection, route ownership, enrollment, storage, manual baseline evidence, deployment/update markers, and backup settings. External credential files are intentionally not the sole contents of this backup; keep their independent recovery copies. Manifest source paths, private configuration, and archives are encrypted together. The redacted completion marker is `local/last-backup.json`.
 
-After a restore drill passes, the owner can schedule a daily backup with cron or a systemd timer under the checkout owner. Choose a time with the DNS continuity plan and off-device endpoint availability in mind. Test the scheduled invocation, its nonzero failure reporting, and the stale-backup alert. No schedule or notification destination is installed by these repository changes.
+The manifest and restore report distinguish the checkout's `source_commit`
+from each service's `installed_source_commits`. A pre-update snapshot includes
+the previous revisions verified by the updater. Routine captures include only
+known revisions whose recorded image ID matches inventory. Missing entries,
+including those in older snapshots, remain unknown. A checkout may already
+contain the candidate revision. Match the installed version to the data before
+attempting rollback.
 
-Example retention preview, using the same private repository credentials:
+Each verified backup updates `local/last-backup.json`. Only a successful network
+snapshot covering the entire desired selection also updates
+`local/last-full-backup.json`. A partial backup, including one triggered by a
+scoped update, leaves the last full record intact. The next complete network
+backup creates this new record. Never copy a partial marker into it.
+
+Use `./pi doctor --summary` to check its age and coverage. The record describes
+the snapshot when created. Verify it still exists before retention changes,
+and prove physical independence and application recovery separately.
+Schedule a [daily backup](operations.md#backups-and-freshness) after a restore
+drill, then verify the first scheduled snapshot and [missed-check alerts](monitoring.md).
+No schedule or notification destination is installed automatically.
+
+## Recover an interrupted backup
+
+Before stopping a running writer, the backup saves its project, service and
+exact container ID in private `local/backup-writer.json`. During this window
+SIGINT, SIGTERM and SIGHUP request cancellation. The process attempts to
+restart and verify that writer before leaving. A forced kill, power loss or
+failed restart can leave the record in place. It blocks subsequent backups.
+
+1. Confirm the original job has exited. Use independent management and the
+   saved DNS fallback if needed. Check the private record on the intended host.
+2. Compare its full container ID, project and service against the
+   [private inventory](setup.md#existing-installations). Verify the actual
+   mounted data and image before starting anything. Stop here on any mismatch,
+   an unavailable disk or an intentional service stop by another operator.
+3. If that exact previously running container is still stopped and recovery is
+   authorized, start only that container with `docker start EXACT_CONTAINER_ID`
+   using the verified local daemon. A record can survive a successful restart,
+   so leave a running container alone.
+4. Run `./pi doctor --services SERVICE` for the recorded service and verify its
+   real client path. The interrupted-backup warning can remain until the record
+   is cleared. Once recovery is confirmed, move that record and any leftover
+   staging to a fresh private directory under ignored `local/` for review.
+   Protect the unencrypted copies. Retry the backup in a new maintenance window
+   and verify the complete snapshot.
+
+## Preview retention
+
+The [illustrated backup example](guide/index.html#backup) needs the 02:00 full
+snapshot even after an 08:00 monitoring-only capture. Both can have identical
+host and path metadata. Group by tags too so each scope keeps its own history.
+Full snapshots carry `home-pi-full`. Partial snapshots carry `home-pi-scoped`
+and a tag identifying the service set. Pre-update snapshots also carry
+`home-pi-rollback` and are retained until reviewed separately.
+
+Preview only the two classified sets with `./pi backup forget` (which reads
+`local/backup.env` in memory and defaults to `--dry-run`; add `--apply` only
+after reviewing the preview and refusing removal of the current full backup):
 
 ```bash
-restic --repo sftp:backup-user@backup-host:/srv/backups/home-pi \
-  --password-file /absolute/private/location/restic-password \
-  forget --tag home-pi --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --dry-run
+./pi backup forget
+./pi backup forget --apply
 ```
 
-Review the host/path groups before removing snapshots. Run retention and prune only after a verified restore exists and the intended policy is approved. `restic check --read-data` verifies encrypted pack contents; an occasional bounded `--read-data-subset=1/5` rotates integrity checks. Neither command proves that an application can use its restored state. [Restic backup](https://restic.readthedocs.io/en/stable/040_backup.html), [restore](https://restic.readthedocs.io/en/stable/050_restore.html), and [retention](https://restic.readthedocs.io/en/stable/060_forget.html) document these operations.
+Retire any older policy that filters by `home-pi` alone. The preview excludes
+legacy snapshots carrying only that tag. Review those individually against the
+encrypted manifest. Confirm the last full ID and every rollback ID you still
+need remain available before any separately approved retention or prune action.
+Prove a restore first. `restic check --read-data` verifies pack contents and
+`--read-data-subset=1/5` limits the scan. Application usability needs its own
+test. See [restic backup](https://restic.readthedocs.io/en/stable/040_backup.html),
+[restore](https://restic.readthedocs.io/en/stable/050_restore.html) and
+[retention](https://restic.readthedocs.io/en/stable/060_forget.html).
 
 ## Restore to a fresh quarantine
+
+![Illustrative recovery of a dishwasher manual from the full backup into a separate folder. The more recent backup only covers monitoring.](guide/art/backup-2.svg)
 
 Select an exact 64-character snapshot ID from a verified backup marker or `restic snapshots --json`. The restore script refuses `latest`, shortened IDs, existing destinations, symlink ancestors, and production paths within the checkout.
 
 ```bash
-./scripts/restore.sh EXACT_64_CHARACTER_SNAPSHOT_ID \
+./pi restore EXACT_64_CHARACTER_SNAPSHOT_ID \
   /absolute/new/recovery-directory --json
 ```
 
@@ -69,7 +189,7 @@ Extracted data appears under `state/<service>/<mount-index>`. Ordinary file mode
 ## Prove application recovery and prepare cutover
 
 1. Compare the manifest to the preserved deployment inventory: exact Compose project name, image ID/digests, each original bind path or named-volume identity, and configuration commit. Use the recorded image with its matching data. Reverting only the image can corrupt or fail against a migrated database.
-2. Create an isolated test container or test Compose project with unique names, fresh storage, bridge networking, no host Docker socket, no host network, and no production port mappings. Initialize empty test state from the matching archive while preserving numeric ownership, then run application-level checks. The archived metadata remains the source of ownership truth; do not recursively chown all services to one UID.
+2. Create an isolated test container with a unique name, fresh storage, bridge networking, no host Docker socket, no host network, and no production port mappings. Initialize empty test state from `archives/<service>-<index>.tar` via `docker cp` so numeric UID/GID ownership inside the tar is preserved (for example: `docker create --name restore-drill-freshrss --network none PINNED_IMAGE` followed by `docker cp /absolute/new/recovery-directory/archives/freshrss-0.tar - | docker cp - restore-drill-freshrss:/var/www/FreshRSS/data` or extracting with `tar --numeric-owner -xf archives/freshrss-0.tar -C FRESH_MOUNT`); do not recursively chown all services to one UID.
 3. Pi-hole: verify configuration/database integrity in isolation, then permitted and fixture-blocked DNS answers over UDP and TCP from an intended test client. Keep production DNS working through the continuity plan. Local native health alone is insufficient.
 4. Tailscale: inspect the preserved state and ensure recovery access exists. Keep restored identity quarantined; do not start a duplicate enrolled device alongside the original. Perform an explicit identity cutover only on the chosen replacement host and verify allowed/denied tailnet paths.
 5. Uptime Kuma: verify monitors and notification settings against the matching version. Speedtest: preserve its APP_KEY and confirm history is readable. Portainer: confirm its `/data` state without granting an isolated test access to the production Docker socket. Homer: confirm user links/config. Netdata: confirm configuration/library recovery; cache history was deliberately excluded. Webtop: check the desktop profile with private access and the separately validated VPN namespace.

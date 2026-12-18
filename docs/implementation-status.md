@@ -1,13 +1,86 @@
 # Delivery and validation
 
-Continue from the [remaining-work checklist](TODO.md). Runtime implementation is
-merged through [`8670510`](https://github.com/ash0ts/home-pi/commit/8670510).
-The owner confirmed the Pi is not set up yet; nothing has been deployed to the
-household. This document separates repository delivery from live acceptance.
+Continue from the [remaining-work checklist](TODO.md). Keep evidence from a
+checkout separate from tests on the actual household network.
+
+## Connected household
+
+### Local verification on 2026-12-18
+
+These local checks cover the combined changes since
+`025316d17ea67a3164e291c43bf9b1a00237b380`, including the earlier handoff.
+Check CI for the exact PR revision separately. Household deployment remains
+unverified.
+
+- The full [test suite](../tests/run.sh) passed 214 tests with no skips in
+  an isolated copy. Temporary restic repositories exercised encrypted
+  recovery and a same-day full and partial retention preview. The preview
+  performed no deletion. Missing services, wrong filesystems, cancellation,
+  failed restart and interrupted route changes used fixtures.
+- [Static validation](../scripts/validate.sh), ShellCheck, shell formatting,
+  YAML lint, guide source and export consistency, skill metadata, relative
+  file links and a redacted secret scan passed. A separate read-only registry
+  check confirmed Linux ARM64 manifests for all 13 pinned images.
+- Runtime commands now pin a local Docker socket. Import compares the
+  installed and saved selections. Returning apps require verified retained
+  containers, storage and pins when prior state exists. Initial clean startup
+  and module enablement record deployment commits in `local/current-deployment.json`,
+  `./pi recreate` reloads `.env` edits without changing pins, and `./pi update --reconcile`
+  completes post-recreate readiness once transient probe issues are fixed.
+  The [recovery procedure](recovery.md) records writer identity, backs up
+  `local/home-evidence.json`, and distinguishes installed revisions from the
+  checkout used to take the backup.
+- Unified `./pi` owner workflows (`access`, `review`, `recreate`, `inventory`,
+  `backup snapshots/forget`) and `scripts/check_images.py --write` eliminate
+  manual mode-0600 JSON editing and Renovate lockfile drift. Host-networked
+  Pi-hole disables built-in NTP listeners, Homer supports non-1000 `PUID:PGID`
+  and seeds offline help assets on first start, Webtop caps `/dev/shm` at `1g`
+  by default, and Speedtest/Home Assistant reverse-proxy configs match upstream.
+- [Scheduled checks](monitoring.md) run independently of dated owner evidence
+  and log redacted pre-check summaries to the systemd journal while keeping
+  `curl` silent. Unit files were checked as examples only. The [backup timer](operations.md#schedule-only-after-a-recovery-drill)
+  remains off and omits permission to interrupt DNS. A successful restart
+  check cannot establish that DNS, remote login or a restored application works.
+- The [guide](guide/README.md) retains 24 views and 12 printable tasks, with
+  direct click-to-enlarge on illustrations and an offline client-side Wi-Fi QR
+  generator in `docs/household/guest-card.html` verified with Chromium and
+  Apple Vision barcode decoding.
+  Offline Chromium and WebKit checks covered keyboard navigation, narrow
+  screens, enlargement and operation without JavaScript. The [Homer card](household.md#put-everyday-actions-first)
+  points to page 7 of a locally saved generic PDF. Installation and real
+  device checks remain on the [live checklist](TODO.md#connected-household).
+
+### Earlier handoff checks
+
+The [illustrated guide](guide/README.md) covers 12 tasks in 24 editable
+drawings. Browser checks measured text bounds and collisions for each drawing.
+Offline Chromium and WebKit checks covered navigation, small screens, zoom,
+keyboard use and sample readings. The print edition has one task per page.
+The figures describe examples. They supply no device or network observations.
+
+Local changes based on `025316d` add the offline catalog, startup and Engine
+checks, a diagnostic summary, route auditing and full-backup tracking. The
+[household guide](household.md) and [monitoring examples](monitoring.md)
+use existing services. Nothing was installed or enabled on the Pi.
+
+- All 169 tests passed locally with `./tests/run.sh`, including encrypted
+  restic restores into temporary storage. Docker, Serve and household devices
+  were simulated for runtime tests. `./scripts/validate.sh` passed with dummy
+  Compose inputs. The household YAML, skill metadata and local links passed
+  their checks.
+- With dummy inputs, the offline guest card fit phone and desktop layouts and
+  printed to a single PDF page. The policy examples were checked against
+  declared routes. Timer settings and credential references were checked
+  statically. No policy, timer or notification was applied.
+- [Live acceptance](TODO.md#connected-household) still needs the actual router,
+  clients and devices. Check guest isolation, outage recovery, the off-device
+  repository, application restoration, systemd units and alert delivery there.
 
 ## Useful-home follow-up
 
-Merged on 2026-10-05 as [network setup (#10)](https://github.com/ash0ts/home-pi/pull/10),
+The baseline merged on 2026-10-05 through
+[`8670510`](https://github.com/ash0ts/home-pi/commit/8670510) includes
+[network setup (#10)](https://github.com/ash0ts/home-pi/pull/10),
 [Home Assistant (#11)](https://github.com/ash0ts/home-pi/pull/11), and
 [Syncthing (#12)](https://github.com/ash0ts/home-pi/pull/12). Both new modules stay
 disabled until selected. These changes do not deploy to the household.

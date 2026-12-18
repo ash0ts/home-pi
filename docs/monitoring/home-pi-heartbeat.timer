@@ -1,0 +1,10 @@
+[Unit]
+Description=Check in with the independent observer every five minutes
+
+[Timer]
+OnActiveSec=2min
+OnUnitActiveSec=5min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

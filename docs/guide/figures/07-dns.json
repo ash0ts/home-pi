@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "dns",
+  "kind": "sequence",
+  "title": "Check Wi-Fi and site names",
+  "eyebrow": "When things go wrong",
+  "topic": "Sites won’t open",
+  "provenance": "illustrative",
+  "summary": "A phone can be connected to Wi-Fi and still struggle to look up a website. Compare it with a second device first.",
+  "steps": [
+    {
+      "id": "first",
+      "title": "Compare devices",
+      "body": "Try the same permitted site on a phone that still uses its original settings. If both fail, check the router’s internet connection. Leave the rest of the house unchanged."
+    },
+    {
+      "id": "second",
+      "title": "Use the fallback",
+      "body": "If the Pi is down, the owner can restore the saved name lookup setting on the test phone. Try the site again. Keep this fallback until the Pi and filtering have been tested."
+    }
+  ],
+  "states": [
+    {
+      "id": "first",
+      "label": "Compare devices",
+      "visible": [
+        "first"
+      ],
+      "focus": [
+        "first"
+      ],
+      "artwork": "../art/dns-1.svg",
+      "detail": [211, 336],
+      "caption": "In this example only the test phone uses the unavailable Pi to look up site names."
+    },
+    {
+      "id": "second",
+      "label": "Use the fallback",
+      "visible": [
+        "first",
+        "second"
+      ],
+      "focus": [
+        "second"
+      ],
+      "artwork": "../art/dns-2.svg",
+      "detail": [211, 336],
+      "caption": "The phone uses its previous service. Browsing works again in this example, but the Pi’s filter is bypassed."
+    }
+  ],
+  "technical": {
+    "notes": [
+      "DNS turns a name into an address. Compare ordinary lookups with directed UDP and TCP queries. Review IPv6, encrypted DNS and device policies separately. A fallback may bypass filtering.",
+      "For continuous filtering, test an independent resolver with equivalent policy. Keep an alternate management path and run an authorized outage and return drill before expanding."
+    ],
+    "example": "./pi doctor --services pihole"
+  },
+  "source_links": [
+    {
+      "label": "Symptoms",
+      "url": "../diagnostics.md#start-with-the-symptom"
+    },
+    {
+      "label": "Continuity drill",
+      "url": "../home-security.md#client-dns-coverage-and-outage-recovery"
+    },
+    {
+      "label": "DNS probes",
+      "url": "../diagnostics.md#functional-dns-probes"
+    }
+  ]
+}
