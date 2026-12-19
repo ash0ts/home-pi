@@ -17,7 +17,7 @@ services:
     command: ["python", "-B", "-u", "/app/bridge.py"]
     volumes:
       - type: bind
-        source: ./local/releases/anime/23498a01c09fdb0ebb16bd39200b2079179c305219da7499a73d2a9971475dbc/app
+        source: ./local/releases/anime/dc437b55e5000fd58e029e0a1fa9e1ab830e8b373a3eed4487acd27ef3f751b1/app
         target: /app
         read_only: true
         bind: {create_host_path: false}
@@ -55,7 +55,7 @@ services:
     command: ["python", "-B", "-u", "/app/server.py"]
     volumes:
       - type: bind
-        source: ./local/releases/anime/23498a01c09fdb0ebb16bd39200b2079179c305219da7499a73d2a9971475dbc/app
+        source: ./local/releases/anime/dc437b55e5000fd58e029e0a1fa9e1ab830e8b373a3eed4487acd27ef3f751b1/app
         target: /app
         read_only: true
         bind: {create_host_path: false}
@@ -103,7 +103,7 @@ services:
     secrets: [media_owner_auth]
     volumes:
       - type: bind
-        source: ./local/releases/anime/23498a01c09fdb0ebb16bd39200b2079179c305219da7499a73d2a9971475dbc/app
+        source: ./local/releases/anime/dc437b55e5000fd58e029e0a1fa9e1ab830e8b373a3eed4487acd27ef3f751b1/app
         target: /app
         read_only: true
         bind: {create_host_path: false}

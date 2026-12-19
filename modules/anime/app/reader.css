@@ -1,0 +1,42 @@
+#books { margin: 22px 0; padding: 16px 20px; background: #eeeee7; border-radius: 12px }
+.book-heading, .book { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.book-heading h3 { flex: 1 }
+.book-heading button, .book .secondary { flex: none; background: var(--paper) }
+#books p { margin: 8px 0 0; font-size: 15px }
+.book { margin-top: 12px; border-top: 1px solid #d0d4ca; padding-top: 10px }
+.book-title { flex: 1; min-width: 0; align-items: start; flex-direction: column; padding: 8px 0; text-align: left }
+.book-title strong { font-size: 19px; overflow-wrap: anywhere }
+.book-title span { font-weight: 400; font-size: 14px; color: var(--muted) }
+.book-title progress { accent-color: var(--green); height: 5px; width: 100%; max-width: 220px }
+.episodes { max-height: 40dvh; overflow: auto }
+.episodes a { border-bottom: 1px solid var(--line) }
+body:has(.reader[open]) { overflow: hidden }
+dialog.reader[open] {
+  width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0;
+  background: #161917; color: white; border: 0; border-radius: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.reader-bar { display: flex; align-items: center; gap: 8px; width: min(100%, 860px); margin: auto; padding: 8px 12px }
+.reader-bar:first-child { padding-top: max(8px, env(safe-area-inset-top)) }
+.reader-bar:last-child { padding-bottom: max(8px, env(safe-area-inset-bottom)); justify-content: center }
+.reader-bar strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.reader-bar small { color: #c4d8c9 }
+.reader-bar button, .reader-bar select {
+  background: #303832; color: white; border-radius: 8px; border: 0; padding: 8px;
+  font: inherit; min-width: 0; height: 44px;
+}
+.reader-bar button { flex: none; min-width: 48px }
+.reader-bar button:hover:not(:disabled) { background: var(--green) }
+.reader-bar select { max-width: 38% }
+.reader-pages { position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; outline-offset: -2px }
+.reader-pages img { display: block; margin: auto; width: 100%; height: 100%; object-fit: contain }
+.reader-pages.strip { overflow-anchor: none }
+.reader-pages.strip img { max-width: 780px; height: auto }
+.reader-pages.strip::after { content: ''; display: block; height: calc(100% - 1px) }
+.reader-error:not(:empty) { background: #ffe4b7; color: #3e2412; padding: 6px 14px }
+@media(max-width: 480px) {
+  #books { padding: 14px }
+  .book-heading button, .book .secondary { padding-inline: 10px }
+  .reader-bar { padding-inline: 6px; gap: 5px }
+  .reader-bar select { padding-inline: 2px }
+}

@@ -27,6 +27,12 @@ remain open.
 
 ## Before updating
 
+The separate opt-in [Chat module](../modules/chat/README.md) adds a
+[llama.cpp CPU server](https://github.com/ggml-org/llama.cpp/blob/0e66caddc718cfabf35b7c04c4097a8cfa26eb4e/.devops/cpu.Dockerfile)
+at `server-b13449`. Its published manifest includes Linux ARM64. This image
+was outside the earlier layer scans. Review its packages and test the
+actual Pi's CPU, memory, local socket, isolation and restart before use.
+
 | Services | Reviewed change | Check first |
 | --- | --- | --- |
 | Core | [Pi-hole](https://github.com/pi-hole/docker-pi-hole/releases/tag/2026.11.0) 2026.09.0 → 2026.11.0, [Tailscale](https://tailscale.com/changelog) v1.102.5 → v1.106.6, [Homer](https://github.com/homer-dashboard/homer/releases/tag/v26.12.2) v26.08.3 → v26.12.2 | Plan DNS continuity and independent local access. Update one core service at a time. |

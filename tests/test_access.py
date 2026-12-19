@@ -46,7 +46,7 @@ class AccessTests(unittest.TestCase):
         self.assertEqual(grants, {(src, 'tag:home-pi', f'tcp:{ports[app]}')
                                   for src, names in allowed.items() for app in names})
         tests = {(row['src'], row['proto']): row for row in policy['tests']}
-        protected = {22, 53, 3001, 8080, 8081, 8090, 8091, 8092}
+        protected = {22, 53, 3001, 8080, 8081, 8082, 8090, 8091, 8092, 8123}
         for src, names in allowed.items():
             tcp = tests[src, 'tcp']
             denied = protected | {ports[app] for app in apps - names}
@@ -304,6 +304,22 @@ class RouteMutationTests(unittest.TestCase):
 
     def mutations(self):
         return [call for call in self.calls if '--bg' in call or call[-1] == 'off']
+
+    def test_blanket_apply_cannot_expand_a_phone_installation(self):
+        env = {'TAILNET_HOSTNAME': 'pi.fixture.ts.net'}
+        routes = access.desired_routes(model(), env)
+        homer = next(row for row in routes if row['service'] == 'homer')
+        self.write_owned([homer])
+        self.publish(homer)
+        with patch.object(access, 'reject_root'), patch.object(access, 'command_lock'), \
+                patch('service_config.check_docker_versions'), patch.object(access, 'load_env', return_value=env), \
+                patch.object(access, 'run_compose', return_value=SimpleNamespace(stdout=json.dumps(model()))), \
+                patch('builtins.print') as output, patch.object(access, 'verify_sources'):
+            self.assertEqual(access.main(['apply']), 1)
+            self.assertIn('Name the services', str(output.call_args))
+            self.assertEqual(self.mutations(), [])
+            self.assertEqual(access.main(['apply', 'homer']), 0)
+            self.assertEqual(set(self.config['TCP']), {'443'})
 
     def test_remove_and_unenroll_projector_preserves_private_queue(self):
         queue = dict(self.route('media-gateway', 8453, 8090), source_service='media-vpn',

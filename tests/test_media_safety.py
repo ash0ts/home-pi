@@ -89,6 +89,12 @@ class MediaSafetyTests(unittest.TestCase):
             data.chmod(0o755)
             check('FAIL')
             data.chmod(0o700)
+            for name in ('read.json', 'home.json'):
+                config.atomic_write(data / name, '{}')
+                check('PASS')
+                (data / name).chmod(0o644)
+                check('FAIL')
+                (data / name).chmod(0o600)
             owner = data / 'owner.json'
             config.atomic_write(owner, '{}')
             check('PASS')

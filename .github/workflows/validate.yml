@@ -29,6 +29,11 @@ jobs:
       - name: Check Library browser scripts
         run: |
           node --check modules/anime/app/app.js
+          node --check modules/anime/app/personal.js
+          node --check modules/anime/app/chat.js
+          node --check modules/anime/app/reader.js
+          node --check modules/anime/app/travel.js
+          node --test tests/travel.cjs
           node --check modules/anime/app/shelf.js
           node --check tests/library_browser.cjs
       - name: Check offline guide sources and exports

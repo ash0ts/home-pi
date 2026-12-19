@@ -2,6 +2,7 @@
 import json
 import time
 
+import chapters as chapter_feed
 import ipc
 
 
@@ -63,6 +64,15 @@ def latest(source):
     if source not in ('films', 'episodes'):
         raise SourceError()
     return _rows(source)
+
+
+def chapters(url):
+    if not url or chapter_feed.series(url) != url:
+        raise SourceError()
+    rows = _rows('chapters', url=url)
+    if not chapter_feed.valid_reply(url, rows):
+        raise SourceError()
+    return rows
 
 
 def screen(kind):

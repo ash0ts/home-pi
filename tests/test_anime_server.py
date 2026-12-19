@@ -57,6 +57,28 @@ class AnimeServerFixture(unittest.TestCase):
 
 
 class AnimeServerTests(AnimeServerFixture):
+    def test_history_readback_only_checks_a_previous_send_and_cannot_replay_it(self):
+        headers = {'Content-Type': 'application/json', 'X-Home-Pi': self.http.nonce}
+        body = {'hash': SEND['hash']}
+        self.assertEqual(self.request('/queue-check', body, headers)[0], 409)
+        self.app.change(dict(action='follow', id=SHOW['id']))
+        self.app.poll()
+        self.app.change(SEND)
+        before = self.app.path.read_bytes()
+        self.assertEqual(self.request('/queue-check', body)[0], 403)
+        self.assertEqual(self.request('/queue-check', body, dict(headers, **{'Sec-Fetch-Site': 'same-site'}))[0], 403)
+        self.assertEqual(self.request('/queue-check', SEND, headers)[0], 409)
+        self.assertEqual(self.request('/queue-check', {'hash': '2' * 40}, headers)[0], 409)
+        with patch.object(library, 'vpn_ready', return_value=False):
+            self.assertEqual(self.request('/queue-check', body, headers)[0], 409)
+        self.listed.assert_not_called()
+        self.listed.side_effect = [library.bridge.QueueError(), False, True]
+        self.assertEqual(self.request('/queue-check', body, headers)[0], 409)
+        for shown in (False, True):
+            self.assertEqual(self.request('/queue-check', body, headers), (200, {'listed': shown}))
+        self.assertEqual(self.app.path.read_bytes(), before)
+        self.add.assert_called_once_with(SEND['hash'])
+
     def test_status_and_summary_do_not_fetch_the_library_or_rotate_the_nonce(self):
         code, snapshot = self.request('/api')
         self.assertEqual(code, 200)

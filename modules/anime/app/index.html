@@ -6,8 +6,14 @@
   <meta name="theme-color" content="#f8f7f2">
   <title>Library · Home Pi</title>
   <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./personal.css">
+  <link rel="stylesheet" href="./reader.css">
+  <script defer src="./travel.js"></script>
+  <script defer src="./reader.js"></script>
+  <script defer src="./personal.js"></script>
   <script defer src="./shelf.js"></script>
   <script defer src="./app.js"></script>
+  <script defer src="./chat.js"></script>
 </head>
 <body>
   <header>
@@ -19,16 +25,24 @@
         </svg>
         <strong>Home Pi</strong> <span>Library</span>
       </div>
-      <nav aria-label="Library">
+      <nav id="areas" aria-label="Library">
+        <a href="#watch"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="m10 8 5 3.5-5 3.5Z"/></svg>Watch</a>
+        <a href="#read"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Read</a>
+        <a href="#home"><svg viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/></svg>Home</a>
+        <button type="button" id="chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM8 9h8M8 12h5"/></svg>Chat</button>
+      </nav>
+      <button id="connections" class="secondary" hidden>Shortcuts</button>
+      <button id="sources" aria-label="Sources and settings">Sources</button>
+    </div>
+  </header>
+  <main id="watchPanel" hidden>
+    <nav id="watchTabs" aria-label="Watch">
+        <a href="#watch">Tonight</a>
         <a href="#discover"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>Discover</a>
         <a href="#following"><svg viewBox="0 0 24 24"><path d="M6 21V4q0-1 1-1h10q1 0 1 1v17l-6-4Z"/></svg>Watchlist</a>
         <a href="#matches"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3Zm6 4v6l6-3Z"/></svg>Matches <b id="count" hidden></b></a>
         <a href="#history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2-6L3 9m0-6v6h6m3-2v5l4 2"/></svg>History</a>
       </nav>
-      <button id="sources" aria-label="Sources and settings">Sources</button>
-    </div>
-  </header>
-  <main>
     <div id="notice" role="alert"></div>
     <div id="status" role="status">Opening your library…</div>
     <h1 id="heading" tabindex="-1">Discover</h1>
@@ -53,6 +67,23 @@
     <p id="summary" class="label" aria-live="polite"></p>
     <section id="content" aria-labelledby="heading"></section>
     <footer>Schedule and titles from <a href="https://anilist.co/" target="_blank" rel="noopener noreferrer">AniList</a><span id="credit" hidden> · Sub estimates from <a href="https://animeschedule.net/sub" target="_blank" rel="noopener noreferrer">AnimeSchedule.net</a></span> · Anime releases from Anime Tosho<span id="chartCredit" hidden> · Movie and TV charts from <a href="https://www.stremio.com/" target="_blank" rel="noopener noreferrer">Cinemeta</a></span></footer>
+  </main>
+  <main id="personal" hidden>
+    <div class="row">
+      <h1 id="personalHeading" tabindex="-1"></h1>
+      <button class="primary" id="addPersonal">+ Add</button>
+    </div>
+    <div id="personalNotice" role="alert"></div>
+    <div id="personalTools" hidden>
+      <div id="views" role="group" aria-label="Show items"></div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="findPersonal" autocomplete="off" aria-label="Search saved titles and notes" placeholder="Search saved titles and notes">
+      </label>
+    </div>
+    <section id="books" aria-label="Books on this Pi" hidden></section>
+    <p class="label" role="status" id="personalCount"></p>
+    <section id="items" aria-labelledby="personalHeading"></section>
   </main>
   <dialog aria-labelledby="dialogTitle">
     <div class="row"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">×</button></div>

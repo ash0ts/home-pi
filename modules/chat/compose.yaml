@@ -1,0 +1,58 @@
+services:
+  private-chat:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13449@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
+    network_mode: none
+    user: "${PUID:?Configure the existing application UID}:${PGID:?Configure the existing application GID}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    cpus: 2
+    mem_limit: 1280m
+    memswap_limit: 1280m
+    pids_limit: 64
+    environment:
+      LLAMA_ARG_HOST: /run/chat/llama.sock
+      HOME: /tmp
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
+    command:
+      - --model
+      - /models/model.gguf
+      - --alias
+      - home-pi
+      - --ctx-size
+      - "2048"
+      - --parallel
+      - "1"
+      - --threads
+      - "2"
+      - --threads-http
+      - "2"
+      - --n-predict
+      - "256"
+      - --no-ui
+      - --no-slots
+      - --offline
+      - --no-cache-prompt
+      - --cache-ram
+      - "0"
+      - --log-disable
+    volumes:
+      - type: bind
+        source: ./local/chat-model/model.gguf
+        target: /models/model.gguf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./local/anime-web/chat
+        target: /run/chat
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--unix-socket", "/run/chat/llama.sock", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    logging:
+      driver: "none"

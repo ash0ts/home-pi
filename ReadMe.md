@@ -33,9 +33,15 @@ personal folders in sync. Both stay off until selected.
 
 Ad filtering, remote access and the browser VPN each do a different job. The browser VPN applies to that browser; it doesn’t put your whole home behind a VPN.
 
+**One phone bookmark.** The optional [owner Library](modules/anime/README.md#one-bookmark)
+has **Watch** for tonight’s picks, **Read** for comics and research notes,
+and **Home** for shopping, records and routines. [Pack a PDF for a flight](docs/phone-setup.md#read-on-the-go)
+or add [private Chat](modules/chat/README.md) on the same bookmark. It uses
+the existing Media owner login. The projector keeps its separate playback login.
+
 ## Start here
 
-- **Old card or no personal computer?** [Check from your phone first](docs/phone-setup.md). Preserve the original microSD. Use the Pi itself to prepare a separate spare.
+- **Old card or no personal computer?** [Check from your phone first](docs/phone-setup.md). Preserve the original microSD. Use the Pi itself to prepare a separate spare with the [v2 phone kit and checksum](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v2).
 - **New Pi and a Mac?** Follow [first boot and guided setup](docs/personal-setup.md#1-connect-the-pi). With the matching media bundle, double-click **Set up Home Pi.command** in Finder. The guide checks the Pi, offers installation and walks you through sign-in. Reopen it to resume.
 - **Watching on a projector?** Keep the Pi by the router. Choose a release in [Library](modules/anime/README.md) on your phone, then play it in Kodi over Wi-Fi. The optional [media module](modules/media/README.md) uses a separate Mullvad device.
 - **Exploring?** Run `./pi modules --catalog` from the checkout to see the options before setup.

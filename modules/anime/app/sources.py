@@ -168,8 +168,13 @@ def _instant(value):
 
 def _episode_schedule(videos, now):
     """Keep all bounded dates for approval. Only two hints belong on the phone."""
-    if not isinstance(videos, list) or len(videos) > 100:
+    if not isinstance(videos, list):
         return {}
+    # Long-running shows can easily cross the preview limit. Keep the bounded
+    # date check separate, and never treat overflow as an empty schedule.
+    if len(videos) > 2048:
+        return {'date_overflow': True}
+    preview = len(videos) <= 100
     episodes = {}
     for video in videos:
         if not isinstance(video, dict):
@@ -184,7 +189,7 @@ def _episode_schedule(videos, now):
             continue
         key = season, episode
         row = {'season': season, 'episode': episode, 'air_at': air_at,
-               'title': _text(video.get('name'), 120)}
+               'title': _text(video.get('name'), 120) if preview else ''}
         if key in episodes:
             previous = episodes[key]
             if previous['air_at'] != air_at:
@@ -196,6 +201,8 @@ def _episode_schedule(videos, now):
     if not episodes:
         return {}
     result = {'schedule': [[s, e, row['air_at']] for (s, e), row in episodes.items()]}
+    if not preview:
+        return result
     ordered = sorted((r for r in episodes.values() if r['air_at'] is not None),
                      key=lambda r: (r['air_at'], r['season'], r['episode']))
     if ordered:

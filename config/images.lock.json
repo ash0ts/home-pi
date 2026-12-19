@@ -367,6 +367,22 @@
         "https://github.com/FreshRSS/FreshRSS/blob/1.31.0/cli/health.php",
         "https://freshrss.github.io/FreshRSS/en/admins/05_Backup.html"
       ]
+    },
+    {
+      "service": "private-chat",
+      "repository": "ghcr.io/ggml-org/llama.cpp",
+      "tag": "server-b13449",
+      "digest": "sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b",
+      "reference": "ghcr.io/ggml-org/llama.cpp:server-b13449@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b",
+      "arm64_digest": "sha256:9dababeda230c827c89af35df2bb638c7b44fe8b22318887c452b71042cc547f",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64",
+        "linux/s390x"
+      ],
+      "documentation": [
+        "https://github.com/ggml-org/llama.cpp/blob/0e66caddc718cfabf35b7c04c4097a8cfa26eb4e/tools/server/README.md"
+      ]
     }
   ]
 }

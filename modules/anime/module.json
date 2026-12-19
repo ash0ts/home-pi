@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "anime",
-  "description": "Library for anime, movies and TV shows. Review matches on your phone and send chosen releases to the private media queue.",
+  "description": "Owner Library for anime, movies, TV, reading progress and household lists. Review matches before sending to the private queue.",
   "services": ["anime-bridge", "anime", "anime-gateway"],
   "requires": ["media"],
   "access": [

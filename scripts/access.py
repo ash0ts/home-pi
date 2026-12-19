@@ -514,7 +514,7 @@ def _set_listener(container, route, *, enable):
         raise PartialRouteError('Serve change was not confirmed. Check the listener and recorded ownership before retrying.')
 
 
-def apply_routes(routes, *, created=None, model=None):
+def apply_routes(routes, *, created=None, model=None, unscoped=False):
     validate_routes(routes)
     owned, enrolled = _private_routes()
     container, actual_host, config = _serve_snapshot()
@@ -527,6 +527,11 @@ def apply_routes(routes, *, created=None, model=None):
             pending.append(route['service'])
             continue
         eligible.append(route)
+    # A phone-only installation deliberately publishes Home without admin
+    # pages. A later blanket apply must not silently expand that selection.
+    if unscoped and owned and any(r['port'] not in owned for r in eligible):
+        raise ConfigError('Name the services to add to your private links. '
+                          'Review ./pi access plan SERVICE and use ./pi access apply SERVICE.')
     # Validate every intended mutation and source before the first Serve write.
     verify_sources(eligible, model=model)
     for route in eligible:
@@ -802,6 +807,8 @@ def main(argv=None):
                         routes = [r for r in routes if r['service'] in requested]
                     if args.command == 'plan':
                         result = {'schema_version': 1, 'routes': routes, 'changes_applied': False}
+                    elif not requested:
+                        result = apply_routes(routes, model=model, unscoped=True)
                     else:
                         result = apply_routes(routes, model=model)
         print(json.dumps(result, indent=2))

@@ -37,7 +37,7 @@ Then finish private sign-in without touching household router DNS:
 
 1. Enroll Tailscale (`docker exec -it tailscale tailscale up --accept-dns=false`) and set `TAILNET_HOSTNAME` in `.env`.
 2. Over a temporary SSH tunnel (`ssh -N -L 127.0.0.1:13001:127.0.0.1:3001 USER@PI`), create your Uptime Kuma admin account, then record it with `./pi access enroll uptime-kuma`.
-3. Preview and publish private HTTPS routes with `./pi access plan` and `./pi access apply`.
+3. Preview Home with `./pi access plan homer` and publish with `./pi access apply homer`. Review [other routes](access.md#https-registration) separately.
 4. Check status with `./pi doctor --summary`. When you edit `.env` later (for example `DNS_PROBE_SERVER` or `TZ`), apply it with `./pi recreate <service>`.
 
 ## If your Pi is not set up yet

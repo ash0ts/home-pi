@@ -17,7 +17,13 @@ it in Find My. Secure the identity provider, revoke affected sessions and
 Check device approval and re-enrollment. Review app sessions, paired devices
 and notification destinations separately. A local copy of a document may
 remain on the phone. Never remove the Pi's identity to revoke a client.
-On the replacement, sign in as the intended user and recheck access and alerts.
+The phone's LAN SSH key works independently of Tailscale. From a trusted
+console or a different verified session, confirm replacement access first.
+Identify the missing phone's key by fingerprint and remove only that key
+from the Pi user's [authorized keys](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT).
+End its remaining sessions and forwards. Review cached owner logins and
+any exported calendars and feed files. On the replacement, sign in as the
+intended user and recheck both allowed and denied access.
 
 **Pi offline or disk failing.** Check power and wired connectivity before
 changing settings. If DNS depends on the Pi, use the saved
@@ -37,6 +43,15 @@ expected filesystems, named-volume identities and writable mount policies.
 Declare external mounts in [private storage settings](adding-a-service.md#module-contract).
 The [core policy](../config/state-policy.json) and selected modules classify state.
 Netdata's regenerable cache is excluded. Its configuration and library are included.
+
+Library backups include imported comics, their page positions and private
+notes. Allow space to stage the extra data and close uploads before taking
+a backup. Check a book and its last page during an isolated restore.
+Offline phone files remain independent. [Chat](../modules/chat/README.md)
+has no saved transcript. Its downloaded model and socket are excluded.
+Before starting a recovered selection with Chat, verify or prepare the
+matching file using `./pi prepare-chat --download` in the matching reviewed
+checkout. Keep recovery data isolated from the production network.
 
 Arrange [DNS continuity](home-security.md#client-dns-coverage-and-outage-recovery)
 before using `--allow-dns-interruption`. Keep an independent management session

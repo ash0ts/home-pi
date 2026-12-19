@@ -11,6 +11,7 @@ import threading
 import time
 
 import bridge_client
+import chapters
 import film_feed
 import ipc
 import queue_client
@@ -39,6 +40,8 @@ def dispatch(request):
         return film_feed.latest()
     if action == 'episodes' and not request:
         return show_feed.latest()
+    if action == 'chapters' and set(request) == {'url'}:
+        return chapters.latest(request['url'])
     if action == 'screen' and set(request) == {'kind'} and request['kind'] in ('movie', 'series'):
         return sources.screen(request['kind'])
     if action in ('add', 'listed'):

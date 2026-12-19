@@ -73,6 +73,9 @@ def inventory(model, services, project, policies, *, legacy_media=False):
                 or not details['id'].startswith(ids[0]) or type(details.get('running')) is not bool):
             raise ConfigError('Container ownership changed during backup inventory.')
         policy_by_target = policies_by_target(policies[service])
+        if service == 'private-chat':
+            from lib.chat_model import verify_mounts
+            verify_mounts(ROOT, details['mounts'])
         if legacy_media:
             releases.verify_legacy(ROOT, service, details)
             installed = {}

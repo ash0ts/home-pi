@@ -11,6 +11,7 @@ from lib.recovery import private_file
 
 MEDIA_CONFIG = 'torrserver/config'
 PRIVATE_STATE = (('torrserver', MEDIA_CONFIG), ('anime', 'anime/data'),
+                 ('private-chat', 'local/anime-web/chat'),
                  ('anime', 'local/anime-web'), ('anime-bridge', 'local/anime-rpc'))
 
 
@@ -176,7 +177,7 @@ def validate_services(env, services):
             raise ConfigError('Existing custom dnsmasq files found. Review them and explicitly set PIHOLE_CUSTOM_DNSMASQ=true to retain their effect before migration.')
     if 'speedtest-tracker' in selected and not valid_app_key(env.get('SPEEDTEST_APP_KEY', '')):
         raise ConfigError('Selected Speedtest requires a valid existing APP_KEY. Back up and follow encryption-key migration; do not rotate it silently.')
-    if selected & {'speedtest-tracker', 'webtop', 'syncthing', 'torrserver', 'media-gateway', 'anime', 'anime-bridge', 'anime-gateway'}:
+    if selected & {'speedtest-tracker', 'webtop', 'syncthing', 'torrserver', 'media-gateway', 'anime', 'anime-bridge', 'anime-gateway', 'private-chat'}:
         for key in ('PUID', 'PGID'):
             if not env.get(key, '').isdigit() or int(env[key]) == 0:
                 raise ConfigError(f'{key} must identify the non-root application owner.')
@@ -190,7 +191,7 @@ def validate_services(env, services):
 
 def check_ownership(env, services):
     uid, gid = int(env.get('PUID', 1000)), int(env.get('PGID', 1000))
-    if set(services) & {'anime', 'anime-bridge', 'anime-gateway', 'media-gateway', 'torrserver'}:
+    if set(services) & {'anime', 'anime-bridge', 'anime-gateway', 'private-chat', 'media-gateway', 'torrserver'}:
         if uid != os.geteuid():
             raise ConfigError('The release and config owner must match PUID. Run as the configured owner.')
         local = ROOT / 'local'
@@ -232,6 +233,13 @@ def seed_homer_assets():
 def prepare_bind_directories(model, env):
     """New bind paths only; never recursively chmod/chown an existing database."""
     check_ownership(env, model['services'])
+    if 'private-chat' in model['services']:
+        from lib.chat_model import verify
+        verify(ROOT)
+        # The socket lives below the existing Library web mount. Never
+        # create that parent with a permissive default or follow a symlink.
+        check_ownership(env, {'anime'})
+        (ROOT / 'local/anime-web').mkdir(mode=0o700, exist_ok=True)
     private = {ROOT / path for _, path in PRIVATE_STATE}
     for service in model['services'].values():
         for mount in service.get('volumes', []):

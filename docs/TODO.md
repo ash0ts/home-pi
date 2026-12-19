@@ -80,6 +80,20 @@ The live checks above require verification on the intended hardware.
   interrupted sends and Kodi folder instructions in [two browsers](implementation-status.md#setup-and-daily-use).
 - [x] Add the [Mac launcher and guided setup](personal-setup.md#guided-setup-from-your-mac).
   Check transfer, approvals, resume and role separation in disposable fixtures.
+- [x] Add [Watch, Read and Home](../modules/anime/README.md#one-bookmark)
+  to Library, separate private lists and optional phone app enrollment.
+  Exercise the three tabs, feed and calendar exports and queue checks in fixtures.
+- [x] Add owner comic imports, synced page and scroll positions, flight PDF
+  export, manual return from offline reading and on-demand chapter lists.
+  Gate [private text chat](../modules/chat/README.md) behind a separate
+  model download and activation. Verify the phone guide and socket boundaries in fixtures.
+- [ ] Try a licensed comic on two actual devices, open the PDF in airplane
+  mode, restore the book and verify the player and denied clients cannot
+  open it. If Chat is selected, check ARM64 inference, memory, temperature,
+  playback and DNS under load, reboot, denied devices and recovery.
+- [ ] On hardware check the phone bookmark, separate logins, saved chapter,
+  household record, actual feed import and calendar date after a restore.
+  Test both opt-in app forwards and check that the projector remains denied.
 - [ ] On a new Pi, verify the SSH fingerprint, package source, login, temporary
   tunnels and resume after the first sign-in. Keep the independent LAN login.
 - [ ] Check both charts and both release feeds through the Pi VPN. Confirm

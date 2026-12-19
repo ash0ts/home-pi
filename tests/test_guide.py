@@ -75,7 +75,8 @@ class GuideTests(unittest.TestCase):
 
     def model(self):
         names = modules.CORE + list(modules.metadata_for_services())
-        services = {name: {'image': name, 'ports': [{'host_ip': '127.0.0.1', 'published': 9000 + i}]}
+        ports = {'freshrss': 8082, 'home-assistant': 8123}
+        services = {name: {'image': name, 'ports': [{'host_ip': '127.0.0.1', 'published': ports.get(name, 9000 + i)}]}
                     for i, name in enumerate(names)}
         services['pihole']['environment'] = {'FTLCONF_webserver_port': '127.0.0.1:8081',
                                               'FTLCONF_dns_listeningMode': 'local'}
@@ -248,6 +249,162 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(list(self.root.iterdir()), [])
         self.engine.assert_not_called()
         self.commands.assert_not_called()
+
+    def phone_core(self):
+        configure.configure(guide.PROJECT)
+        self.sign_in(None)
+        config.append_missing(config.load_env(), {'DNS_PROBE_SERVER': '127.0.0.1',
+                                                   'DNS_BLOCK_TEST_NAME': 'blocked.test',
+                                                   'DNS_BLOCK_TEST_ADDRESS': '0.0.0.0'})
+        self.deploy()
+        self.published = [443]
+        self.probes.return_value = []
+
+    def test_app_preview_is_offline_phone_only_and_needs_an_existing_installation(self):
+        for app in ('reading', 'home'):
+            args = ['--from-phone', '--add', app]
+            self.assertEqual(guide.main([*args, '--dry-run']), 0)
+            self.assertIn(guide.PHONE_APPS[app][1], self.output.getvalue())
+            self.assertEqual(guide.main(args), 1)
+        for args in (['--add', 'reading'], ['--from-mac', '--add', 'home'], ['--from-phone', '--add', 'files'],
+                     ['--from-phone', '--add', 'reading', '--add', 'home']):
+            with self.assertRaises(SystemExit):
+                guide.main(args)
+        self.assertEqual(list(self.root.iterdir()), [])
+        for step in (self.commands, self.engine, self.ask, self.change, self.apply):
+            step.assert_not_called()
+
+    def test_phone_chat_only_after_library_and_never_publishes_a_route(self):
+        args = ['--from-phone', '--add', 'chat']
+        with patch.object(guide.chat_model, 'prepare') as prepare:
+            self.assertEqual(guide.main([*args, '--dry-run']), 0)
+            self.assertEqual(list(self.root.iterdir()), [])
+            self.phone_core()
+            self.assertEqual(guide.main(args), 1)
+            prepare.assert_not_called()
+            self.assertEqual(guide.main(['--from-phone']), 0)
+            self.assertNotIn('chat', modules.selected())
+            self.assertEqual(self.published, [443, 8453, 8454, 8455])
+            self.published.remove(8455)
+            self.assertEqual(guide.main(args), 1)
+            self.published.append(8455)
+            prepare.assert_not_called()
+            self.ask.return_value = 'n'
+            self.assertEqual(guide.main(args), 0)
+            prepare.assert_not_called()
+            self.ask.return_value = 'y'
+            self.apply.reset_mock()
+            self.assertEqual(guide.main(args), 0, self.output.getvalue())
+            self.assertIn('chat', modules.selected())
+            self.assertEqual(guide.main(args), 0)
+            prepare.assert_called_once_with(self.root)
+            self.apply.assert_not_called()
+
+    def test_phone_app_requires_verified_home_and_never_repairs_core_implicitly(self):
+        self.phone_core()
+        args = ['--from-phone', '--add', 'reading']
+        for routes in ([], [443, 8443], [443, 8444]):
+            self.published = routes
+            self.assertEqual(guide.main(args), 1)
+        self.published = [443]
+        self.probes.return_value = [doctor.check('dns.configuration', 'NEEDS_CONFIGURATION', 'pending')]
+        self.assertEqual(guide.main(args), 1)
+        self.probes.return_value = []
+        with patch.object(guide.shutil, 'which', return_value=None):
+            self.assertEqual(guide.main(args), 1)
+        with patch.object(update, 'clean_commit', return_value='c' * 40):
+            self.assertEqual(guide.main(args), 1)
+        self.assertEqual(modules.selected(), ['health'])
+        for step in (self.commands, self.ask, self.change, self.apply, self.node, self.logins):
+            step.assert_not_called()
+
+    def test_phone_app_rechecks_core_after_pull_before_enabling(self):
+        self.phone_core()
+
+        def pull(argv, **kwargs):
+            self.assertEqual(argv[1:], ['pull', 'reading'])
+            self.published.append(8444)
+            return subprocess.CompletedProcess(argv, 0)
+
+        self.commands.side_effect = pull
+        self.assertEqual(guide.main(['--from-phone', '--add', 'reading']), 1)
+        self.change.assert_not_called()
+        self.apply.assert_not_called()
+
+    def test_phone_reading_pauses_for_authentication_tunnel_close_and_policy(self):
+        self.phone_core()
+        args = ['--from-phone', '--add', 'reading']
+        before = self.path.read_bytes()
+        for answers in (['y', 'y', ''], ['y', ''], ['y', 'y', '']):
+            self.ask.side_effect = answers
+            self.assertEqual(guide.main(args), 0, self.output.getvalue())
+            self.assertFalse(access.enrolled_services())
+            self.assertEqual(self.published, [443])
+            self.assertIn('./pi guide --from-phone --add reading again', self.output.getvalue())
+        self.assertIn('Phone 127.0.0.1:18082 → Pi 127.0.0.1:8082', self.output.getvalue())
+        self.assertIn('SQLite', self.output.getvalue())
+        self.ask.side_effect = None
+        self.assertEqual(guide.main(args), 0)
+        self.ask.reset_mock()
+        self.assertEqual(guide.main(args), 0)
+        self.ask.assert_not_called()
+        self.assertIn('https://pi.example.ts.net:8450/', self.output.getvalue())
+        self.assertEqual(access.enrolled_services(), {'freshrss'})
+        self.assertEqual(self.published, [443, 8450])
+        self.commands.assert_called_once_with([str(self.root / 'pi'), 'pull', 'reading'], cwd=self.root)
+        self.change.assert_called_once_with(enable='reading', require_unenrolled=True)
+        self.apply.assert_called_once()
+        self.logins.assert_not_called()
+        self.assertEqual(before, self.path.read_bytes())
+        with self.assertRaises(config.ConfigError):
+            guide.standard()  # Phone extras do not expand the Mac guide's supported selection.
+        self.assertEqual(guide.main(['--from-phone']), 0)  # Adding Media later still works.
+        self.assertEqual(self.published, [443, 8450, 8453, 8454, 8455])
+
+    def test_phone_home_assistant_requires_observed_stable_proxy_and_preserves_media(self):
+        self.phone_core()
+        self.assertEqual(guide.main(['--from-phone']), 0)
+        self.assertEqual(guide.main(['--from-phone', '--add', 'reading']), 0)
+        before = [443, 8453, 8454, 8455, 8450]
+        self.assertEqual(self.published, before)
+        self.commands.reset_mock()
+        self.change.reset_mock()
+        self.logins.reset_mock()
+        args = ['--from-phone', '--add', 'home']
+        peer = '172.18.0.1'
+        peers = iter(['bad\nvalue', '0.0.0.0', peer, peer, '172.19.0.1', peer, peer])
+
+        def inspect(command, *args, **kwargs):
+            if command == 'network':
+                self.assertEqual(args, ('inspect', '--format', '{{(index .IPAM.Config 0).Gateway}}', 'home-pi_home'))
+                self.assertEqual(kwargs['timeout'], 10)
+                return subprocess.CompletedProcess(args, 0, next(peers) + '\n')
+            return self.docker(command, *args, **kwargs)
+
+        self.engine.side_effect = inspect
+        self.assertEqual(guide.main(args), 1)
+        self.assertEqual(guide.main(args), 1)
+        self.assertNotIn('bad\nvalue', self.output.getvalue())
+        self.ask.side_effect = ['']  # Decline trust confirmation.
+        self.assertEqual(guide.main(args), 0)
+        self.assertIn('Phone 127.0.0.1:18123 → Pi 127.0.0.1:8123', self.output.getvalue())
+        self.assertIn('trusted_proxies', self.output.getvalue())
+        self.assertIn(peer, self.output.getvalue())
+        self.ask.side_effect = None
+        self.assertEqual(guide.main(args), 1)  # Gateway changed during confirmation.
+        self.assertNotIn('home-assistant', access.enrolled_services())
+        self.assertEqual(self.published, before)
+        self.assertEqual(guide.main(args), 0, self.output.getvalue())
+        self.ask.reset_mock()
+        self.assertEqual(guide.main(args), 0)
+        self.assertEqual(guide.main(['--from-phone']), 0)
+        self.assertEqual(self.published, [*before, 8451])
+        self.assertEqual(access.enrolled_services(), {'media-gateway', 'torrserver', 'anime-gateway',
+                                                    'freshrss', 'home-assistant'})
+        self.commands.assert_called_once_with([str(self.root / 'pi'), 'pull', 'home'], cwd=self.root)
+        self.change.assert_called_once_with(enable='home', require_unenrolled=True)
+        self.ask.assert_not_called()
+        self.logins.assert_not_called()
 
     def test_phone_policy_preserves_tested_grants_and_denials_without_the_mac(self):
         # The personal policy is tested against every declared app in test_access.py.

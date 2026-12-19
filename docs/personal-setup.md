@@ -136,8 +136,8 @@ in Terminal handles enrollment and publishing after you confirm the logins.
 
 ```sh
 ./pi access enroll uptime-kuma
-./pi access plan
-./pi access apply
+./pi access plan homer pihole uptime-kuma
+./pi access apply homer pihole uptime-kuma
 ./pi access bookmarks
 ./pi doctor --summary
 ```
@@ -178,6 +178,10 @@ grants and accept tests, and remove it from their deny tests. Keep the TV on
 the browser may ask for the same password again. The module ID remains
 `anime`. A bookmark named **Anime** ending in `:8455/` still works. Replace
 old `/anime/` links using `./pi access bookmarks`. Keep the existing Kodi favourite.
+
+On a build with [Watch, Read and Home](../modules/anime/README.md#one-bookmark),
+open **Watch → Discover**. The Home tab here is the owner's private list.
+Keep the shared Homer page on 443 separate.
 
 - **Anime**. Under **Discover → Anime**, follow a series for automatic
   episode suggestions. Optional sub estimates need an AnimeSchedule token.

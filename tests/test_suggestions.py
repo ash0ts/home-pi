@@ -260,6 +260,83 @@ class SuggestionTests(ShelfFixture):
         self.app.change(manual)
         self.add.assert_called_once_with(manual['hash'])
 
+    def test_long_series_checks_future_dates_and_conflicts_beyond_preview_limit(self):
+        self.enable(TV)
+        episode, = self.rows()
+        manual = self.imported(TV_NAME, '9')
+        for count in (99, 100, 101):
+            # Put the critical episode last, outside the old 100-entry bound.
+            self.chart_dates(*[(n + 5, NOW - 60) for n in range(count - 1)], (4, NOW + 86400))
+            self.advance(21600)
+            chart, = self.app.snapshot()['charts']['series']
+            self.assertNotIn('schedule', chart)
+            self.assertLessEqual(len(chart.get('episodes', [])), 2)
+            for item in [self.rows()[0], self.app.snapshot()['imports'][0]]:
+                self.assertIn('date', item['reason'])
+            for payload in (manual, send(episode)):
+                with self.assertRaises(library.Problem):
+                    self.app.change(payload)
+        self.chart_dates((4, NOW + 100), *[(n + 5, NOW - 60) for n in range(99)], (4, NOW - 60))
+        self.advance(21600)
+        self.assertIn('Conflicting', self.rows()[0]['reason'])
+        self.add.assert_not_called()
+
+    def test_future_and_conflicting_dates_survive_restart_and_eviction_for_saved_titles(self):
+        self.chart_dates((4, NOW + 86400), (5, NOW + 20), (5, NOW + 21))
+        self.app.poll()  # The owner saves the show after this chart arrives.
+        self.batches['episodes'].append(dict(EPISODE, episode=5, hash='3' * 40))
+        self.enable(TV)
+        episode = self.rows()[0]
+        manual = self.imported(TV_NAME, '9')
+        self.chart_dates()
+        self.advance(21600)
+        self.screen.side_effect = lambda kind: [MOVIE if kind == 'movie' else dict(SERIES, title='Other')]
+        self.advance(21600)
+        self.app = library.Library(self.path)
+        self.assertIn('date', self.app.snapshot()['imports'][0]['reason'])
+        self.app.poll()
+        self.app.change(dict(action='charts', enabled=False))
+        reasons = {r['episode']: r['reason'] for r in self.rows()}
+        self.assertIn('date', reasons[4])
+        self.assertIn('Conflicting', reasons[5])
+        for payload in (manual, send(episode)):
+            with self.assertRaises(library.Problem):
+                self.app.change(payload)
+        self.assertNotIn('schedule', self.path.read_text())
+        self.add.assert_not_called()
+        self.app.change(dict(action='remove_title', id=episode['id']))
+        self.assertFalse(json.loads(self.path.read_text()).get('date_holds'))
+
+    def test_schedule_and_persistence_overflow_require_positive_dates_for_this_series_only(self):
+        self.chart_dates(*[(n, NOW + 90000) for n in range(1, 102)])
+        self.enable(TV, FILM)
+        key = next(r['id'] for r in self.rows() if r['source'] == 'episodes')
+        self.assertIsNone(json.loads(self.path.read_text())['date_holds'][key])
+        self.chart_dates(*[(4, NOW - 1)] * 2049)
+        self.advance(21600)
+        movie, episode = self.rows()
+        self.assertFalse(movie['reason'])
+        self.assertIn('too large', episode['reason'])
+        with self.assertRaises(library.Problem):
+            self.app.change(send(episode))
+        self.chart_dates((4, NOW - 1))
+        self.advance(21600)
+        self.assertTrue(all(not r['reason'] for r in self.rows()))
+        self.add.assert_not_called()
+
+    def test_failed_hold_write_still_blocks_sends_and_retries_with_next_owner_change(self):
+        self.enable(TV)
+        episode, = self.rows()
+        self.chart_dates((4, NOW + 3600))
+        with patch.object(library, '_commit', side_effect=OSError):
+            self.app.poll()
+        self.assertTrue(self.app.snapshot()['sources']['series']['failed'])
+        with self.assertRaises(library.Problem):
+            self.app.change(send(episode))
+        self.app.change(dict(action='charts', enabled=False))
+        self.assertIn(episode['id'], json.loads(self.path.read_text())['date_holds'])
+        self.add.assert_not_called()
+
     def test_ambiguous_film_ids_and_yearless_tv_before_premiere_cannot_send(self):
         self.batches['films'].append(dict(FILM_ROW, imdb='tt9999999', hash='3' * 40))
         self.enable(FILM, dict(TV, year=2099))

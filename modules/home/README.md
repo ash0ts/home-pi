@@ -61,7 +61,7 @@ after resolving the cause. It never restarts core services to retry this app.
    the tunnel. Re-verify the gateway IP if the Docker network is ever recreated.
 4. Follow [access enrollment](../../docs/access.md#https-registration): run
    `./pi access enroll home-assistant` after account and proxy setup. Review a
-   narrow tailnet grant for TCP8451, then run `./pi access apply` and test login
+   narrow tailnet grant for TCP8451, then run `./pi access apply home-assistant` and test login
    plus denied-client behavior. Add its verified HTTPS URL to Homer (`./pi access homer --yaml`).
    Never enable public Funnel or a router port forward.
 
