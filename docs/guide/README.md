@@ -2,6 +2,11 @@
 
 **[Open the guide](index.html)** · **[Read or print the PDF](household.pdf)**
 
+**Setting up a Pi for the first time?** Start with [the phone setup](../phone-setup.md)
+or [the installation guide](../setup.md). These illustrations cover everyday
+household tasks. For phone reading and projector playback, use the
+[personal Library guide](../../modules/anime/README.md#one-bookmark).
+
 On GitHub, open the PDF or download `index.html` and open it in a browser.
 The guide works offline, even when the Pi is down. All readings, names,
 screens and outcomes are examples. Nothing connects to your devices.

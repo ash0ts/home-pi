@@ -6,6 +6,8 @@ explicitly and approve each shared folder. This module does not select folders,
 pair computers or promise mobile-client support automatically.
 
 Sync copies changes and deletions. Independent backups remain necessary.
+For [offline chapters on a phone](../anime/README.md#reading-on-a-phone),
+use **Library → Read**. You can skip Syncthing.
 
 ## Prepare and enable
 
@@ -14,6 +16,13 @@ and [capacity review](../../docs/operations.md#retention-and-capacity) before li
 use. Existing Syncthing installations need an inventory of their device identity,
 configuration, folder IDs, paths, index format and ownership before migration.
 Do not replace certificates or rename existing folders to match an example.
+
+Choose the [sync connection](#choose-the-sync-connection-before-pairing)
+**before startup**. Default discovery and relay settings may contact external
+servers before pairing. If that is unacceptable, leave the module disabled
+until you have reviewed how to prevent those connections from first boot.
+This module uses manual setup. Once enabled, use the [manual workflow](../../docs/access.md#selection-and-migration)
+for further changes.
 
 Create a new private `syncthing` directory only if absent, owned by the existing
 non-root PUID/PGID (`install -d -m 0700 syncthing` as that owner on Debian). The
@@ -35,15 +44,20 @@ healthcheck and doctor prove process/GUI liveness, not successful file sync.
 
 ## Private admin access
 
-Open `ssh -N -L 8384:127.0.0.1:8384 USER@PI` from your personal computer using
-the confirmed connection, then browse to `http://127.0.0.1:8384`. Choose a unique
-GUI username/password in Settings > GUI before publishing a private route.
-Keep the backend on HTTP8384; Tailscale supplies the browser-facing HTTPS.
+On the computer running your personal Syncthing client, keep its own GUI
+on its usual port. Open the Pi's settings on a different local port using
+`ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18384:127.0.0.1:8384 USER@PI`
+with the verified SSH login and address. Visit `http://127.0.0.1:18384/`.
+Confirm you are managing the Pi and choose a unique GUI username and
+password in Settings > GUI. Keep the backend on HTTP 8384. Verify login
+and denial while signed out. Close the forward when finished.
 
-Follow [access enrollment](../../docs/access.md#https-registration), running
-`./pi access enroll syncthing` only after GUI login works. Grant only the
-chosen administrators TCP8452, run `./pi access apply syncthing`, and test allowed and
-denied clients. Save **Sync settings** in the owner's private bookmarks. Open
+You can keep using this temporary forward. For optional private HTTPS,
+follow [access enrollment](../../docs/access.md#https-registration).
+Grant TCP 8452 to the intended administrator devices only. Run
+`./pi access enroll syncthing`, check `./pi access plan syncthing`, then run
+`./pi access apply syncthing`. Test allowed and denied clients.
+Save **Sync settings** in the owner's private bookmarks. Open
 the actual documents on a paired computer. GUI access and sync transport are
 different permissions. The HTTPS route does not carry file synchronization.
 

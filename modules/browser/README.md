@@ -1,8 +1,17 @@
 # Optional private browser
 
-This module pairs Webtop with Gluetun using Mullvad WireGuard. Select it explicitly after configuring its private key file and completing the cutover checks in [browser VPN operations](../../docs/browser-vpn.md). It preserves the existing `./webtop/config` mount and UID/GID settings.
+Use this optional desktop to browse inside its own Mullvad WireGuard tunnel.
+You can skip it for [Media](../media/README.md) and Library. If you use both
+VPNs, give each a distinct Mullvad device, key and address. Follow
+[browser VPN operations](../../docs/browser-vpn.md) for manual setup and
+the live tests. This module preserves `./webtop/config` and UID/GID settings.
 
-Webtop shares Gluetun's network namespace. Gluetun publishes only `127.0.0.1:3002` for Webtop's internal HTTPS port 3001; the portal uses the private Tailscale HTTPS listener 8449. The backend self-signed certificate is accepted only for this loopback proxy hop. Webtop requires its own password. Its resolver file points exclusively to Gluetun at 127.0.0.1; Gluetun forwards DNS using TLS through its VPN routing policy.
+Webtop shares Gluetun's network namespace. Gluetun publishes only
+`127.0.0.1:3002` for Webtop's internal HTTPS port 3001. After enrollment,
+Tailscale Serve can offer private HTTPS on 8449. Only the loopback proxy
+hop accepts the backend's self-signed certificate. Webtop requires its own
+password. Its resolver points exclusively to Gluetun at 127.0.0.1.
+Gluetun forwards DNS using TLS through its VPN routing policy.
 
 IPv6 is deliberately disabled inside this namespace. IPv6 VPN egress is unsupported by this configuration. Do not remove that policy without a separate dual-stack configuration and complete IPv4/IPv6/DNS fault testing.
 

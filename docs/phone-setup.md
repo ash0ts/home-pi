@@ -1,21 +1,19 @@
 # Start from a personal phone
 
-**Keep the original card intact.** The Pi connects to the router by Ethernet
-and your phone uses home Wi-Fi. Leave router DNS, forwarding and VPN settings
-unchanged. If anyone relies on the Pi for DNS, arrange an independent
-fallback before any interruption.
+**Leave the original microSD intact.** If the Pi is off, unplug power, label
+the card and put it away. If the Pi is running, [check it first](#check-first).
+Leave router DNS, VPN and port forwarding unchanged. Arrange a fallback before
+interrupting any Pi that others rely on for DNS.
 
-**[Download the v2 phone kit](https://github.com/ash0ts/home-pi/releases/download/phone-kit-v2/homepi.pyz)**
-and its [SHA-256 checksum](https://github.com/ash0ts/home-pi/releases/download/phone-kit-v2/SHA256SUMS).
-Save both to Downloads on your personal phone. Run the kit on the Pi only.
-Already connected by SSH? The [v2 release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v2)
-includes a command to download and verify the kit directly on the Pi.
+| What you have | Where to start |
+| --- | --- |
+| Pi 5, blank spare and personal phone | [Boot the spare](#boot-the-spare) → [verify the kit](#use-the-phone-kit) → [set up Home](#set-up-the-spare-from-the-phone) |
+| Running Home Pi | [Check the installation](setup.md#existing-installations) or [update a phone kit](updates.md#from-a-phone-kit). Never install a new kit over it. |
+| The same spare, partway through setup | [Resume with the matching kit](#set-up-the-spare-from-the-phone). |
+| Working Library | [Watch](../modules/anime/README.md#one-bookmark) · [Read offline](#read-on-the-go) · [Add Chat](#talk-to-your-pi) |
 
-**Already using Home Pi?** [Check the original](#check-first) before
-[transferring the kit](#use-the-phone-kit). Keep the matching kit and
-snapshot for recovery. The [original v1 release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v1)
-remains available. Follow the [update procedure](updates.md) for existing
-installations. Never run a new kit over an existing setup as an upgrade.
+You only need a display for Network Install and the first login check.
+The Pi can stay by the router. Your projector plays over Wi-Fi.
 
 ## Check first
 
@@ -44,147 +42,142 @@ Tailscale state, Pi-hole data, Kuma database and Speedtest encryption key
 together. Do not duplicate a node identity onto another running system.
 Use a separate WireGuard device for Media. Keep credentials out of chat.
 
-## Use the phone kit
+## Boot the spare
 
-For an untouched original, use the no-upload check above or
-[check offline](#inspect-the-original-offline). For a new installation,
-[boot the spare](#boot-the-spare) first.
+Gather the Pi 5, its power supply, **one blank spare**, Ethernet, a USB
+keyboard and mouse, and a temporary display with a micro-HDMI cable.
+Use your personal phone on home Wi-Fi. Choose an SSH app with local
+port forwarding. SFTP is useful if you prefer transferring the kit.
 
-1. Under **Assets** on the [v2 release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v2),
-   choose **homepi.pyz** and **SHA256SUMS**. Skip the source archives.
-2. Use an SSH app with SFTP and local port forwarding. Connect to the Pi's
-   Ethernet address as your regular user. Verify the SSH host key.
-3. In SFTP, upload **homepi.pyz** from Downloads to your home folder on the
-   Pi. Stop if a file already exists there. You can also use the download
-   command on the release page directly in the Pi's SSH session.
-4. In the Pi's SSH session, compare the full output hash with the SHA-256
-   in your matching checksum file or on the corresponding release page.
-   If it differs, stop before running the kit.
+1. **Prepare the phone.** Generate a personal Ed25519 key in the SSH app.
+   Find its **public** key. The private key stays on the phone. Keep a
+   second way to log in, such as the local console.
+2. **Start [Network Install](https://www.raspberrypi.com/documentation/computers/imager.html#launch-network-install).**
+   With power disconnected and the original removed, attach only the spare,
+   Ethernet to the router, keyboard, mouse and display. Hold **Shift** while
+   powering on until Network Install starts. If it never appears, check the
+   bootloader requirements before trying another method.
+3. **Write the spare.** Choose **Pi 5 → Raspberry Pi OS Lite (64-bit)** in
+   Imager. Set a hostname, a new username and a strong local password.
+   Enable SSH with public key authentication and enter the phone's full
+   public key. Check the target capacity before approving the erase. Let
+   Imager verify the write and boot the spare.
+4. **Verify the Pi.** Sign in on the display with your new local account.
+   Run the two commands below. Match the Ethernet address with your router
+   and compare the **ED25519** fingerprint to the one in the phone's SSH
+   app. Stop on a mismatch. Connect as the same regular user. Keep the
+   display available until you know the phone can reconnect.
 
 ```sh
-sha256sum ~/homepi.pyz
+hostname -I
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-The release contains one snapshot of the public source. Keep the file
-and its snapshot ID for recovery. Its ID differs from the source commit
-because the snapshot omits the original commit history.
+Other options include the [Imager preset](../config/Home%20Pi%205.rpi-imager-manifest)
+on a personal computer with Imager v2, or [raw USB preparation](#optional-automated-usb-preparation)
+on an already trusted, running Pi. Neither is required for Network Install.
 
-Choose just the operation you need. Running the kit without an option
-checks known paths on the **currently booted** system. It reads file
-metadata, never the private settings. It does not call Docker, restart
-services, log in, write an image or decide that a drive is blank.
+## Use the phone kit
+
+Run commands in the phone's **SSH session on the Pi**. Stop if `~/homepi.pyz`
+already exists until you identify which kit it is. Choose one transfer method.
+
+- **Direct on the Pi** — use the download and verification command on the
+  [public v3 release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v3).
+- **Through the phone** — download [homepi.pyz](https://github.com/ash0ts/home-pi/releases/download/phone-kit-v3/homepi.pyz)
+  and [SHA256SUMS](https://github.com/ash0ts/home-pi/releases/download/phone-kit-v3/SHA256SUMS)
+  to your phone. Use SFTP to put `homepi.pyz` in your Pi user's home folder.
+  Skip the GitHub source archives.
+
+Run `sha256sum ~/homepi.pyz`. Compare all 64 characters with the matching
+release checksum. **Stop if they differ.** Keep the kit and its checksum
+for recovery. [v1](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v1)
+and [v2](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v2) remain
+available for their original installations.
+
+On a fresh spare, run the read-only check first.
 
 ```sh
 python3 -I -B ~/homepi.pyz
 ```
 
-If the check finds old data, stop before setup. Save the original storage
-and follow [existing installations](setup.md#existing-installations) and
-[recovery](recovery.md). Back up and prove a restore before any migration.
-Newer checkouts also include the standalone
-[inspection script](../scripts/lib/prior_install.py). Run it with
-`python3 -I -B scripts/lib/prior_install.py --summary` from a trusted checkout.
-
-## Boot the spare
-
-**For a spare microSD or a factory-formatted USB drive**, use
-[Raspberry Pi Network Install](https://www.raspberrypi.com/documentation/computers/imager.html#launch-network-install).
-You need a compatible bootloader, Ethernet with internet, a USB keyboard
-and a temporary display. A Pi 5 micro-HDMI cable to the projector works.
-
-1. With the Pi off and the original safely removed, attach **only the spare**.
-   Connect Ethernet, keyboard and display. Hold **Shift** while powering on.
-2. In Imager choose **Pi 5 → Raspberry Pi OS Lite (64-bit)**. Check the spare’s
-   capacity. Writing erases the entire selected drive. Set hostname `homepi`,
-   save a new user and strong local password, and enable SSH with your
-   personal phone’s public key. Keep the private key on your phone.
-3. Verify and reboot. Check the Pi’s address again. Verify the new SSH
-   fingerprint directly on the console before trusting a changed host key.
-   The projector can return to Wi-Fi after setup.
-
-On an authorized personal computer or Pi desktop, open the
-[Imager preset](../config/Home%20Pi%205.rpi-imager-manifest) with Imager v2.
-It limits the choices to Pi 5 and the reviewed Lite 64-bit image. You
-still select the spare, customize SSH and approve the write.
-
-### Optional automated USB preparation
-
-Use this only on an **already running, trusted Pi 5** booted from its
-onboard microSD, with a current system-installed Raspberry Pi Imager CLI.
-Leave USB storage disconnected until prompted. If the old system is
-untrusted or offline, use Network Install instead.
-
-```sh
-python3 -I -B ~/homepi.pyz --prepare-spare
-```
-
-The kit asks for a new username, an OpenSSH Ed25519 **public** key and
-a hidden local password. It prepares `homepi` with key-only SSH. Imager
-uses the reviewed Lite image, its extracted SHA-256 and write verification.
-Protect the resulting drive because first-boot settings contain the password hash.
-
-Only one newly inserted, identifiable, removable **raw USB** drive from
-16 GB to 2 TB is eligible. A drive with a partition or detected signature,
-even an empty formatted one, is refused. Absence of signatures cannot
-prove emptiness. Check the device, serial ending and capacity before
-typing the requested erase phrase. Keep devices connected throughout.
-The kit never selects the onboard microSD or disables Imager’s system
-drive protection. Interrupted writes require inspection. Do not retry
-blindly. Confirm USB boot support before a planned, clean shutdown.
-Disconnect power before removing and storing the original card.
-
-## Inspect the original offline
-
-Boot **the spare** into trusted 64-bit Raspberry Pi OS Lite. Leave the old
-card out. Confirm automatic mounting is off. Use only your own, undamaged
-card and a removable USB reader connected to the Pi. A hardware write
-blocker offers stronger protection against other software.
-
-```sh
-python3 -I -B ~/homepi.pyz --old-card
-```
-
-Enter the old username and connect the reader **only when asked**. The
-checker requires a nominal 256 GB USB card, an unmounted FAT boot partition,
-an unmounted ext4 root and a kernel media-change counter. After your
-confirmation it uses sudo for fixed, read-only [debugfs](https://manpages.debian.org/trixie/e2fsprogs/debugfs.8.en.html)
-metadata checks. It never mounts the card, replays its journal or executes
-its code. Stop if the layout is unexpected, mounted, or the check fails.
-Shut the spare down normally before removing the reader. The report is
-neither a backup nor a migration.
+It checks known paths on the **booted system** without reading credentials
+or calling Docker. **Possible prior setup** means stop, preserve the drive
+and use [inventory](setup.md#existing-installations) and [recovery](recovery.md).
+Even if the check finds nothing, another account, directory or disk may
+hold data. To check the
+card you put away, use the [separate offline procedure](#inspect-the-original-offline).
 
 ## Set up the spare from the phone
 
-After the original is safely put away, use this on the fresh spare.
-Reopen the same kit to resume its verified installation.
+Have a password manager, a second way into the Pi and a destination for
+[backups](recovery.md) ready. With the original safely put away, run
+this command on the fresh spare. Use the **same file and command** to resume.
 
 ```sh
 python3 -I -B ~/homepi.pyz --setup
 ```
 
-Confirm **SPARE** only after verifying which drive booted. The guide
-keeps software installation, startup and sign-in separate. A different
-checkout, previous setup or incomplete check needs review. With this
-exact checkout already installed, the equivalent guide command is
-`./pi guide --from-phone`.
+1. **Install.** On first use, confirm `SPARE` only after checking which drive
+   booted. Approve packages, configuration, image downloads and startup
+   separately. Save the new Pi-hole password you enter at the hidden prompt.
+2. **Sign in.** On the phone use your personal Tailscale account with MFA.
+   Enable MagicDNS and HTTPS. For a new Pi only, create a [single-use key](https://login.tailscale.com/admin/settings/keys)
+   with **Reusable** and **Ephemeral** off. Paste it only at the hidden
+   prompt. Verify the Pi's name in Machines before saving it.
+3. **Check both logins.** In the SSH app add the two temporary **local**
+   forwards below. Bind both ends to `127.0.0.1`. Open the links on the phone,
+   create or verify the Kuma account and test Pi-hole. Follow the guide's
+   [DNS test](diagnostics.md#functional-dns-probes) using a harmless name you
+   control. Sign out, close both forwards and verify both links stop working.
 
-- In your phone’s SSH app use temporary **local** forwards bound only to
-  `127.0.0.1`. Forward phone port 13001 to Pi `127.0.0.1:3001` and
-  18081 to Pi `127.0.0.1:8081`. Verify Kuma and Pi-hole, complete the
-  DNS check, sign out and close both forwards. Do not expose these on LAN.
-- Back up and review your Tailscale policy. Adapt the
-  [phone-only example](../config/tailscale-phone-policy.example.json)
-  with real Tailscale IPv4 addresses and your account. Tag only this Pi.
-  Start with phone → Home on 443. Omit projector rules until pairing and
-  move unopened ports from accept to deny in tests. Remove overlapping
-  broad grants. Keep admin ports 8443 and 8444 closed. LAN SSH still
-  grants powerful administrative access. Lock the phone and protect its key.
-- Confirm denied devices and a restore drill. Add phone queue 8453, projector
-  playback 8454 and phone Library 8455 one at a time. Test each boundary
-  before the next grant. Follow the [playback checks](../modules/media/README.md#before-regular-use)
-  and pin [Library](../modules/anime/README.md#one-bookmark) using the verified
-  private address. On a phone-only install the guide performs the login
-  checks on the Pi. Skip the separate Mac instructions.
+| Phone browser | Forward to on the Pi |
+| --- | --- |
+| Kuma · `http://127.0.0.1:13001/` | `127.0.0.1:3001` |
+| Pi-hole · `http://127.0.0.1:18081/admin/` | `127.0.0.1:8081` |
+
+4. **Allow Home only.** Save a private copy of your Tailscale policy. The
+   [phone policy](../config/tailscale-phone-policy.example.json) shows the
+   **finished** setup. Use your account and real Tailscale IPv4 addresses.
+   Tag only this Pi. Start with phone → **443**. Omit the projector until
+   pairing, move unopened ports from accept to deny in the tests and remove
+   overlapping broad grants. Keep **8443 and 8444** closed for every device.
+   Run the policy tests before approving the link.
+5. **Pause at Optional Media.** Save the Home link, press Return at the
+   yes/no prompt and end the LAN SSH session before turning Wi-Fi off.
+   Open Home over cellular with Tailscale on. Verify another device is
+   denied and both admin pages stay closed. Rejoin home Wi-Fi and check
+   that you can reconnect over SSH. You can stop here. Complete an
+   [off-Pi restore drill](recovery.md#prove-application-recovery-and-prepare-cutover)
+   before adding apps.
+
+### Add playback and Library
+
+First [check Kodi and Tailscale on the projector](../modules/media/README.md#1-check-the-projector).
+[Prepare a separate Mullvad device and two passwords](../modules/media/README.md#2-prepare-two-logins-on-the-pi).
+Resume with `python3 -I -B ~/homepi.pyz --setup` on the Pi. The guide runs
+the login checks. Skip the Mac commands. Approve each grant only after its
+policy tests pass.
+
+| Step | Allow | Check before continuing |
+| --- | --- | --- |
+| Queue | Phone → **8453** | Sign in as `owner`. Keep this login off the projector. |
+| [Kodi](../modules/media/README.md#5-connect-kodi-over-wi-fi) | Projector → **8454** only | Pair Tailscale, use `player` in Kodi and complete the [tunnel, denial and playback tests](../modules/media/README.md#before-regular-use). |
+| [Library](../modules/anime/README.md#one-bookmark) | Phone → **8455** | Use `owner`, pin Library and verify the projector cannot open it. |
+
+### Resume or find a missing link
+
+In a new SSH session, enter the kit's checkout to find the verified
+addresses and Kodi fields.
+
+```sh
+cd "$HOME/home-pi" && ./pi access bookmarks
+```
+
+Use `./pi doctor --summary` for a problem. See [Docker access](setup.md#requirements)
+if the new terminal lacks permission. On the same verified build,
+`./pi guide --from-phone` reopens phone setup. Plain `./pi guide` assumes a
+Mac and offers admin routes. Never repeat `./pi start` to fix sign-in.
 
 ## Read on the go
 
@@ -193,8 +186,8 @@ HTTPS address ending in `:8455/#read` to your home screen. Use your owner
 login. Keep the projector on its separate playback login.
 
 1. **At home** download a CBZ from a creator or store that offers one.
-   Try **Read → Shortcuts** for sources. Choose **Import comic** and select
-   the file. Use **Right to left** for manga or **Vertical scroll** for long
+   **Read → Shortcuts** lists sources. In **Read**, choose **Import comic**
+   and select the file. Use **Right to left** for manga or **Vertical scroll** for long
    strips. Tap **Save on Pi**, then the title. Wait for **Saved on Pi**
    before switching devices.
 2. **Before the flight** tap **Save offline → Prepare flight PDF → Download
@@ -214,19 +207,22 @@ cover the difference between a series link and a file.
 
 ## Talk to your Pi
 
-With Library already tested, run **`./pi guide --from-phone --add chat`**
-in the Pi checkout from your phone’s SSH app. Review the model download
-and activation prompts. Reload **Library → Chat**. Closing the chat clears
-its history. Chat works away from home with an internet connection and
+With Library already tested, use your phone’s SSH app on home Wi-Fi.
+
+```sh
+cd "$HOME/home-pi" && ./pi guide --from-phone --add chat
+```
+
+Review the model download and activation prompts. Reload Library and tap
+**Chat**. Closing the chat clears its history. Chat works away from home with an internet connection and
 Tailscale. It cannot answer offline on the plane. See [privacy, limits and
 recovery](../modules/chat/README.md).
 
 ## Add one optional app from your phone
 
-On a reviewed build that includes these options, finish Home on 443 and verify
-device denials, capacity and an off-Pi restore first. The original v1 kit
-predates these options. For an existing installation follow the [update
-procedure](updates.md). Keep your original kit and the matching backup.
+Finish Home on 443 and verify device denials, capacity and an off-Pi restore
+first. If you have v1, [review the upgrade](updates.md#from-a-phone-kit)
+before using these options.
 
 Choose one command in the Pi checkout over LAN SSH. Append `--dry-run` for
 an offline preview. Neither app requires Media or Library.
@@ -256,14 +252,67 @@ an offline preview. Neither app requires Media or Library.
    article or the Home Assistant dashboard and WebSocket connection. Follow
    the chosen module's backup and restoration checks before relying on it.
 
-**Different revisions after an update?** The guide checks every installed
-service against the same reviewed build. A scoped Library update can leave
-other services on prior revisions. Preserve their deployment records.
+**Guide stopped on a custom selection or mixed revisions?** Phone setup
+supports the standard installation with Media, Library, Chat, FreshRSS
+and Home Assistant. Other selections need the manual procedure. The guide
+checks every installed service against the same reviewed build. A scoped
+Library update can leave other services on prior revisions. Preserve their
+deployment records.
 Use the app's manual plan, pull and enable steps from the Pi checkout,
 then the same loopback forward and sign-in checks above. After reviewing
 the policy use `./pi access enroll SERVICE`, `./pi access plan SERVICE`
 and `./pi access apply SERVICE` with just `freshrss` or `home-assistant`.
 Leave working DNS and remote access in place.
+
+## Optional automated USB preparation
+
+Use this only on an **already running, trusted Pi 5** booted from its
+onboard microSD, with a current system-installed Raspberry Pi Imager CLI.
+[Transfer and verify the kit](#use-the-phone-kit) on that Pi. Leave USB
+storage disconnected until prompted. If the old system is untrusted or
+offline, use [Network Install](#boot-the-spare) instead.
+
+```sh
+python3 -I -B ~/homepi.pyz --prepare-spare
+```
+
+The kit asks for a new username, an OpenSSH Ed25519 **public** key and
+a hidden local password. It prepares `homepi` with key-only SSH. Imager
+uses the reviewed Lite image, its extracted SHA-256 and write verification.
+Protect the resulting drive because first-boot settings contain the password hash.
+
+Only one newly inserted, identifiable, removable **raw USB** drive from
+16 GB to 2 TB is eligible. A drive with a partition or detected signature,
+even an empty formatted one, is refused. Absence of signatures cannot
+prove emptiness. Check the device, serial ending and capacity before
+typing the requested erase phrase. Keep devices connected throughout.
+The kit never selects the onboard microSD or disables Imager’s system
+drive protection. Interrupted writes require inspection. Do not retry
+blindly. Confirm USB boot support before a planned, clean shutdown.
+Disconnect power before removing and storing the original card. After
+booting the spare, verify its new SSH fingerprint at the console, then
+[transfer the kit to that drive](#use-the-phone-kit).
+
+## Inspect the original offline
+
+Boot **the spare** into trusted 64-bit Raspberry Pi OS Lite. Leave the old
+card out. Confirm automatic mounting is off. Use only your own, undamaged
+card and a removable USB reader connected to the Pi. A hardware write
+blocker offers stronger protection against other software.
+
+```sh
+python3 -I -B ~/homepi.pyz --old-card
+```
+
+Enter the old username and connect the reader **only when asked**. The
+checker requires a nominal 256 GB USB card, an unmounted FAT boot partition,
+an unmounted ext4 root and a kernel media-change counter. After your
+confirmation it uses sudo for fixed, read-only [debugfs](https://manpages.debian.org/trixie/e2fsprogs/debugfs.8.en.html)
+metadata checks. It never mounts the card, replays its journal or executes
+its code. Stop if the layout is unexpected, mounted, or the check fails.
+Shut the spare down normally before removing the reader. The report is
+an inventory only. Preserve the card and [plan recovery](recovery.md) if
+you find an earlier installation.
 
 ## Build a private kit
 

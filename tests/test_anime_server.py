@@ -57,6 +57,18 @@ class AnimeServerFixture(unittest.TestCase):
 
 
 class AnimeServerTests(AnimeServerFixture):
+    def test_page_assets_can_arrive_together_before_first_accept(self):
+        # Reproduce a cold reload while the owner is briefly busy. No request
+        # handlers run until serve_forever, so the listen queue must fit the burst.
+        with ExitStack() as stack:
+            path = str(Path(self.socket).with_name('burst.sock'))
+            stack.enter_context(server.Server(self.app, path))
+            for asset in server.ASSETS:
+                if asset != '/':
+                    client = stack.enter_context(socket.socket(socket.AF_UNIX))
+                    client.settimeout(1)
+                    client.connect(path)
+
     def test_history_readback_only_checks_a_previous_send_and_cannot_replay_it(self):
         headers = {'Content-Type': 'application/json', 'X-Home-Pi': self.http.nonce}
         body = {'hash': SEND['hash']}

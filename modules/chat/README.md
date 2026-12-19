@@ -1,9 +1,13 @@
 # Private chat on your Pi
 
-After setup, tap **Chat** in your private Library on a phone or tablet. Type a
-short question. **Clear chat** or close the window to start fresh. Each device
-has its own conversation. Reading progress follows you between devices, chat
-history stays in the open window. You need a connection to the Pi.
+With Tailscale connected, open your [Library bookmark](../anime/README.md#one-bookmark)
+on an approved device. Tap **Chat**, type a short question in **Message** and
+tap **Send**. Try “Give me a three-item packing list for a flight.” No extra
+account or app is needed. The phone needs a connection to the Pi.
+
+The conversation stays in this open chat on this device. **Clear chat** or
+close it to start fresh. Switching apps can leave the chat open. Close it
+before handing someone your phone. Reading progress syncs separately.
 
 ## Add it from a phone
 
@@ -11,10 +15,12 @@ history stays in the open window. You need a connection to the Pi.
    **8455**. Save the verified HTTPS bookmark. Keep only your personal devices
    on that grant. Verify the projector can play on 8454 and cannot open 8455.
    Test a denied client and an off-Pi restore first.
-2. In the phone SSH session on the Pi, from the reviewed Home Pi directory, run
-   `./pi guide --from-phone --add chat`. Append `--dry-run` to preview.
-   Approve the model download and then the image and service. Keep this
-   session open. Rerun the same command after an interruption.
+2. In your phone's SSH session on the Pi, from the reviewed Home Pi
+   directory, run `./pi guide --from-phone --add chat`. Append `--dry-run`
+   to preview. Review the **491 MB** model download, image pull and
+   activation separately. Keep the session open. Rerun the same command
+   after an interruption. If it reports a different build, see
+   [maintenance and recovery](#maintenance-and-recovery).
 3. Reload Library. Ask a short test question, close Chat, reopen and confirm
    the conversation is empty. Check DNS and projector playback during a reply.
    If resources get tight, run `./pi disable chat` on the Pi. Test that
@@ -23,10 +29,11 @@ history stays in the open window. You need a connection to the Pi.
 The model is [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf)
 (Apache 2.0). It is small enough to try on a Pi 5. It can make mistakes.
 Check important answers. It has no current web data and cannot manage the Pi.
-Replies are limited to 256 tokens. The browser sends the question and up to
-two recent exchanges that fit in 1,300 UTF-8 bytes. Longer conversations can
-lose earlier context. Closing while a reply is running may leave the Pi busy
-briefly. There is no automated retry or cloud fallback.
+Replies are limited to 256 tokens. The message box accepts up to 1,000
+characters. The question and up to two recent exchanges must fit in 1,300
+UTF-8 bytes. A short message can reach that limit with emoji or non-Latin
+text. Check **Used … previous exchanges** below a reply to see how much
+context was included. There is no automated retry or cloud fallback.
 
 ## What stays private
 
@@ -57,11 +64,17 @@ briefly. There is no automated retry or cloud fallback.
 
 ## Maintenance and recovery
 
-Use `./pi doctor --services private-chat anime anime-gateway --summary`.
-Test over mobile data with Tailscale, then with it off. The latter should
-fail. Recheck the projector and all other denied clients after policy changes.
-If the model is stopped or still loading, refresh Library after it is healthy.
-Leave the raw model API unpublished.
+- **Chat is missing.** The button appears when the model answers its health
+  check. Run `./pi doctor --services private-chat anime anime-gateway --summary`
+  on the Pi. Reload Library after the services are healthy. Leave the raw
+  model API unpublished.
+- **The Pi is busy.** Only one reply can run at a time. Closing Chat clears
+  the window while an existing reply can still be running on the Pi. Wait
+  for it to finish, then retry with a shorter message.
+- **Check remote access.** Reload Library over mobile data with Tailscale,
+  then turn Tailscale off and try a fresh request. The second request
+  should fail. Reconnect and recheck the projector and all other denied
+  clients after policy changes.
 
 For a restored selection or an existing reviewed install with mixed service
 revisions, use `./pi prepare-chat --download` to prepare or verify the file

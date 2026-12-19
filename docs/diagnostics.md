@@ -15,7 +15,28 @@ review does not prevent individual apps from running.
 | Several devices lost internet | Compare wired access, the router's upstream status and a normal lookup with a directed Pi-hole lookup. | If the router is online and DNS fails, follow [DNS recovery](home-security.md#client-dns-coverage-and-outage-recovery). |
 | Apps work at home but fail away | Compare Tailscale enrollment, the registered private URL and a signed-in browser on an authorized client. | Check [route conflicts](access.md#review-unexpected-access). Remote DNS is optional. |
 | Only one app fails | Compare `./pi doctor --services SERVICE` with its private HTTPS page and application login. | Fix the failing layer. If the app is healthy, check client permissions and the saved link. |
+| Library opens but a release, book or Chat is missing | Check the owner bookmark and the affected feature first. | Use the [Media, Library and Chat checks](#media-library-and-chat). |
 | Everything slows down or the Pi disappears | Compare the [external heartbeat](monitoring.md) with local power, storage, temperature and free memory. | Use alternate access. Check [capacity](operations.md#retention-and-capacity) before adding load or scheduling another backup. |
+
+## Media, Library and Chat
+
+On the Pi, run `./pi access bookmarks` privately. Compare the device,
+address, port and login. Then check just the enabled services involved.
+
+| Symptom | What to check |
+| --- | --- |
+| The projector cannot play | Run `./pi doctor --services media-vpn torrserver media-gateway --summary`. Check the projector's Tailscale connection and [Kodi WebDAV setup](../modules/media/README.md#5-connect-kodi-over-wi-fi) on 8454 with the player login. Keep the owner login off the projector. |
+| The queue works but Library fails | Run `./pi doctor --services anime-bridge anime anime-gateway --summary`. The owner uses 8453 for the queue and 8455 for Library. Check the separate grant and enrollment for each. |
+| Library works but releases are stale | Review **Sources** and [missing episodes](../modules/anime/README.md#if-the-episode-is-missing). A `providers.anime` failure is advisory. Wait for a successful poll before approving a match. |
+| A book is missing on the plane | Open the exported file in the phone's local reader. The [Library bookmark](../modules/anime/README.md#reading-on-a-phone) needs a connection to the Pi. Test the file in airplane mode before leaving. |
+| Chat is missing or busy | If [Chat](../modules/chat/README.md) is enabled, run `./pi doctor --services private-chat anime anime-gateway --summary`. Wait for the model to load or finish a reply, then refresh Library. Chat uses the same owner URL. Keep the model server unpublished. |
+
+If `release.*` fails, preserve the running files and check the
+[installed revision](release-snapshots.md). For unexpected listeners,
+mounts or network access, stop using the affected app and review the
+[Media emergency procedure](../modules/media/README.md#emergency-stop)
+or disable Chat. A passing local check cannot establish VPN behavior or
+access denial from another device.
 
 ## Detailed checks
 
@@ -77,7 +98,12 @@ HTTP client tools exist inside the image.
 - Tailscale `BackendState` distinguishes pending enrollment from failure without
   dumping peer data. Identity persistence and denied-client tests remain live
   acceptance checks.
-- Speedtest, Webtop and Syncthing mount-directory ownership matches declared PUID/PGID.
+- Speedtest, Webtop, Syncthing, TorrServer, Library and Chat use the expected
+  mount-directory owner. The latter three require private directories.
+- Media and Library checks compare running release files to the checkout
+  pins and check gateway, credential and network boundaries. Chat checks
+  its network isolation and host mounts. Try playback and a short reply
+  separately to verify the full client path.
 - Writable state filesystems meet the proposed 20% free threshold. Unreadable
   named volumes require a separate capacity check. Check `storage.mounts` for
   expected mount points and any configured device identities in `local/storage.json`.
@@ -120,15 +146,17 @@ the specified clients, with both address families and direct/proxy endpoints.
 
 ## Private manual observations
 
-Use `./pi review` to inspect the 10 baseline checks, `./pi review --record ID ...`
-after completing a check, and `./pi review --renew` during the four-week review
-to refresh timestamps on re-verified `PASS` entries:
+Use `./pi review` to inspect the 10 baseline checks. Record only the IDs
+you checked. For example, after confirming account recovery and device
+access, run `./pi review --record accounts endpoints`. The default is
+`PASS`. For an unresolved check, use `--status FAIL` or
+`--status NEEDS_CONFIGURATION` with `--record`.
 
-```sh
-./pi review
-./pi review --record router_support router_access accounts endpoints
-./pi review --renew
-```
+**`./pi review --renew` refreshes every eligible manual PASS**, including
+expired entries that now appear as `NEEDS_CONFIGURATION`. It updates dates
+without running any tests. Use it only after repeating every one of those
+checks and confirming they still pass. For a partial review, use `--record`
+with the specific IDs. Never schedule automatic renewal.
 
 Observations live in ignored `local/home-evidence.json`, mode 0600, and are
 included in encrypted backups. This file

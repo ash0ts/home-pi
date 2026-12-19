@@ -203,7 +203,7 @@ def publish(model, services, policy, *, from_phone=False, app_route=None, gatewa
     else:
         require('Device policy tests passed and app logins verified? Publish only the listed links?')
     with command_lock():
-        live = verified(from_phone=from_phone, require_home=app_route is not None)
+        live = verified(from_phone=from_phone, require_home=from_phone and 'homer' not in services)
         current = [r for r in access.desired_routes(live, load_env()) if r['service'] in missing]
         if current != routes or pending_routes(live, services, from_phone=from_phone) != missing:
             raise ConfigError('Route plan changed. Review again before publishing.')
@@ -299,7 +299,7 @@ def add_module(name, prompt, *, from_phone=False):
     require('Pull these pinned images and enable this module?')
     run('pull', name)
     print('Starting the new services and checking readiness.')
-    if name in PHONE_APPS or name == 'chat':
+    if from_phone:
         # The image pull can take minutes. Check the running core again before enablement.
         with command_lock():
             model = verified(from_phone=True, require_home=True)
@@ -307,7 +307,7 @@ def add_module(name, prompt, *, from_phone=False):
                 check_library(model)
     modules.change(enable=name, require_unenrolled=True)
     with command_lock():
-        return verified(from_phone=from_phone, require_home=name in PHONE_APPS or name == 'chat')
+        return verified(from_phone=from_phone, require_home=from_phone)
 
 
 def media(model, *, from_phone=False):
@@ -470,7 +470,8 @@ def main(argv=None):
         return 0
     except (Paused, EOFError, KeyboardInterrupt):
         extra = f' --add {options.add}' if options.add else ''
-        resume = f'Run ./pi guide --from-phone{extra} again' if options.from_phone else 'Reopen the launcher'
+        flags = f' --from-phone{extra}' if options.from_phone else ''
+        resume = 'Reopen the launcher' if options.from_mac else f'From the Pi checkout, run ./pi guide{flags} again'
         print(f'\nPaused. {resume} to check current progress. Do not repeat a manual start.')
         return 0
     except ConfigError as exc:

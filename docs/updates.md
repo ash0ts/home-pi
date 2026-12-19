@@ -5,36 +5,136 @@ monitors, logins or integrations. It lists the remaining package findings.
 For an existing Media or Anime installation, follow the [release migration
 and recovery instructions](release-snapshots.md) **before changing commits**.
 
-An update applies a reviewed, committed checkout to explicitly selected running services. It does not check out a branch, choose a new release, change router/firewall/VPN policy, or infer that an image downgrade can safely read a newer database. Review release notes and the actual ARM64 manifest for every pinned release/digest change.
+An update applies a reviewed checkout to a group of running services. You
+choose the release and check out the code. Home Pi verifies it, takes a
+rollback snapshot, then replaces that group. Review release notes and the
+ARM64 manifest for every changed image.
 
-Before the first migration, retain the installed project/container inventory, previous source revision, bind paths, named-volume identities, image IDs/digests, and a tested recovery procedure. Do not substitute the candidate checkout revision for the code that was deployed. Keep old images until the recovery window closes; avoid prune commands. If the old source revision cannot be established, review and document that migration gap before using the managed updater.
+## Before changing the checkout
 
-Retire the exact project Watchtower explicitly. The command verifies both Compose ownership labels, records the container identity, disables its restart policy, stops only that container, and verifies it stayed stopped. Deleting Watchtower from YAML alone does not retire the running updater.
+1. Keep a private copy of `./pi inventory`, the installed commits, deployment
+   records and matching images. Check the project, bind paths and volume
+   identities. Stop if the installed revision is unknown or a previous
+   [update is pending](#recover-an-interrupted-update).
+2. Verify a [full off-device backup and isolated restore](recovery.md).
+   Keep the old code and images through the recovery window. Arrange
+   independent access and DNS continuity before pausing core services.
+3. If the project still runs Watchtower, retire it explicitly. Removing its
+   YAML leaves the running updater active. The command verifies project and
+   service labels, records the container ID, disables its restart policy
+   and checks that this container stayed stopped.
 
 ```bash
 ./pi update --retire-watchtower --dry-run
 ./pi update --retire-watchtower
 ```
 
-Choose and review the candidate checkout yourself. The updater requires a full commit matching current HEAD and a clean code tree, including untracked code. Private ignored runtime files are expected. `--candidate` is an alias for `--revision`.
+## From a phone kit
 
-```bash
-# Replace both values with actual reviewed full 40-character commit IDs.
-./pi update --revision CANDIDATE_FULL_COMMIT --previous-revision INSTALLED_FULL_COMMIT \
-  --module health --dry-run
-./pi update --revision CANDIDATE_FULL_COMMIT --previous-revision INSTALLED_FULL_COMMIT \
-  --module health
+**Already on v3?** Skip this example. The [phone kit](phone-setup.md)
+installs one snapshot. Its Git remote points to a local bundle, so `git pull`
+cannot fetch a new release. Keep the original kit, checksum, branch and
+bundle. Never run a newer kit's `--setup` over an existing install.
+
+For **v1 or v2 to v3**, complete the checks above, then use your phone's SSH
+session as the Pi owner. In `~/home-pi`, run `git status --porcelain --untracked-files=all`.
+Stop on any output or error. Check `git rev-parse HEAD` against your saved
+installed snapshot and deployment records. Fetch the public release without
+changing the working files or replacing the original remote.
+
+```sh
+git fetch --no-tags --depth=1 https://github.com/ash0ts/home-pi.git \
+  refs/tags/phone-kit-v3:refs/tags/phone-kit-v3
+candidate=$(git rev-parse --verify 'refs/tags/phone-kit-v3^{commit}')
+echo "$candidate"
+git diff --stat HEAD "$candidate"
 ```
 
-`--previous-revision` is required only for legacy services without a recorded deployment marker (`./pi start` and `./pi enable` record clean initial commits automatically). Later updates preserve a separate source revision and exact image identity for each service, so an optional-service update does not falsely relabel core services as updated. If you only changed `.env` settings and image pins are unchanged, use `./pi recreate <module-or-service>` (`--allow-dns-interruption` for `pihole`).
+Stop if any command fails. Match all 40 characters to the **source commit**
+in the [v3 release notes](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v3)
+and review the changes. The installed snapshot ID differs even when the
+files match. Once approved, switch in place. Use the same SSH session for
+the commands below. If you reconnect, set and verify `candidate` again.
 
-The update validates shell/Compose configuration, selected module metadata, access, application keys, ownership, and storage. All affected images require immutable `@sha256:` references. Mutable tags and local build directives are refused. It then inventories actual mounted state, creates and verifies an off-device encrypted snapshot of the exact scope, pulls selected images, rechecks the reviewed checkout plus private configuration/active secret contents and the rendered model, and recreates only those services with `--no-deps --force-recreate`. A local restic fixture cannot satisfy this update gate. Editing `.env`, the selection, or an active Compose secret during a long backup/pull aborts recreation; fingerprints stay in memory and never appear in records.
+```sh
+git switch --no-overwrite-ignore --detach "$candidate"
+```
 
-Core DNS/remote access/portal and optional services require separate operations. Use explicit `--services pihole`, for example, when changing one core service. A Pi-hole backup/update requires `--allow-dns-interruption` after arranging the household continuity procedure. Tailscale changes require an independently tested management session and local recovery access. The command does not reset Tailscale enrollment or identity.
+**Only if Library is already enabled**, pause submissions and playback. The next
+update replaces **Library and Media together**. Keep the previous deployment
+markers intact. They identify the installed snapshot automatically.
 
-Services sharing a network namespace are updated together: selecting either the browser or its VPN namespace includes both. This prevents a recreated VPN container from leaving a browser attached to an obsolete namespace. The expanded service scope is recorded. Stopped or missing selected containers are refused before backup/pull so the updater cannot silently start disabled applications. Deliberately reconcile or enable those services first.
+```sh
+./pi update --module anime --revision "$candidate" --dry-run
+./pi update --module anime --revision "$candidate"
+```
 
-Readiness has two checks: Compose waits for the selected containers and their defined health checks, then doctor probes the affected service scope. `--wait-seconds` defaults to 300 and permits 1–21600 for a documented long migration window. For major Uptime Kuma/database changes, read the release-specific migration guidance and allow the necessary time; an early timeout is a failure report, not a reason to kill a still-working migration blindly. Doctor retries for at most 300 additional seconds.
+Test Library as owner on the phone and playback as player on the projector.
+Recheck denied devices. If Library was never enabled, use its
+[first activation steps](../modules/anime/README.md#turn-it-on) instead.
+This update leaves Chat's selection unchanged. If enabled, verify a short
+reply after reopening Library.
+
+Continue from the updated checkout with `./pi`. The phone guide expects
+every selected service to match the same commit. After a scoped update
+use the manual [app steps](phone-setup.md#add-one-optional-app-from-your-phone)
+or [Chat steps](../modules/chat/README.md#maintenance-and-recovery).
+Leave working DNS and remote access on their recorded revisions until
+their own maintenance window.
+
+## Choose an update scope
+
+The updater requires the full commit at HEAD and a clean checkout, including
+untracked code. Private ignored runtime files are expected. A dry run shows
+the request only. It skips live checks, backups and scope expansion.
+
+| Request | What the live update or recreation includes |
+| --- | --- |
+| `--services pihole` | Pi-hole only. Arrange fallback first and add `--allow-dns-interruption`. |
+| `--module health` | Uptime Kuma. |
+| Webtop or its VPN | Both Webtop and Gluetun. |
+| Any Media or Library service | All selected Media and Library services, including the shared Media VPN. |
+| `--module chat` | Chat and its Library and Media dependencies. |
+| `--services private-chat` | Only the model service. Verify the [matching model](../modules/chat/README.md#maintenance-and-recovery) first. |
+
+For a running Health module, replace `CANDIDATE_FULL_COMMIT` with the
+reviewed 40-character commit.
+
+```bash
+./pi update --revision CANDIDATE_FULL_COMMIT --module health --dry-run
+./pi update --revision CANDIDATE_FULL_COMMIT --module health
+```
+
+Only legacy services missing deployment records need
+`--previous-revision INSTALLED_FULL_COMMIT`. Use the actual installed commit
+from your retained records, available locally. Each service keeps its own revision and
+image identity. For settings-only changes with unchanged image and release
+pins, take a backup first, then use `./pi recreate MODULE_OR_SERVICE`.
+Recreation skips the updater's automatic rollback backup.
+
+## What happens during an update
+
+Update core services separately from optional apps. Before changing
+Tailscale, test independent management and local recovery access. The
+updater preserves enrollment and identity.
+
+The updater records the expanded group and refuses stopped or missing
+containers before backup or pull. Reconcile the installation first. Only
+the [legacy Media migration](release-snapshots.md#one-time-migration-from-direct-checkout-mounts)
+accepts stopped predecessors.
+
+1. Validate shell and Compose configuration, modules, access, keys, ownership,
+   storage and actual mounts. Images need immutable `@sha256:` references.
+2. Create and verify an encrypted network snapshot of that group, then
+   pull the selected images. A local test repository cannot satisfy this
+   check. Confirm that the destination is physically independent.
+3. Recheck the checkout, settings, selection, active Compose secrets and
+   rendered model before recreating the group with `--no-deps --force-recreate`.
+   Changes during the backup or pull can abort recreation.
+4. Wait for Compose health checks and run doctor on that group.
+   `--wait-seconds` defaults to 300 and accepts 1–21600. Doctor can retry
+   for up to 300 additional seconds. For database changes, allow time for
+   migrations and inspect progress before intervening after a timeout.
 
 The encrypted pre-update manifest retains the installed source revision for
 each affected service separately from the candidate checkout revision. Keep

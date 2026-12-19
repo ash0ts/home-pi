@@ -8,6 +8,12 @@ Make one task easy enough to do from a phone with one hand. Keep a paper
 alternative for anything you need during an outage. You can prepare the guest
 card and handbook before the Pi exists.
 
+**Which Home?** The shared **Home** bookmark opens Homer on port 443 for
+help and household links. **Library → Home** on 8455 holds the owner's
+[private list](../modules/anime/README.md#one-bookmark). Keep Library,
+Media queue and admin addresses in your personal bookmarks. No one needs
+the owner password to use Homer.
+
 Copy these examples before filling them in. Keep household details and filled
 copies out of Git. Nothing here enables a service, grants access, pairs a
 device or sends a message. Before using an app, complete the
@@ -21,26 +27,28 @@ from the saved file with Wi-Fi and mobile data off. Try it on a second device.
 If a site stops loading, compare the two devices. Keep the printed
 [help sheet](household/offline-help.md) nearby for private contacts.
 
-Once Homer is running, first startup seeds an empty `homer/assets` directory with
-`config.yml`, `home-help.pdf`, and `guide.html` so the standard installation
-offers offline help immediately without optional apps. For an existing Homer
-directory, back up `homer/assets` and copy only the generic
+First startup seeds an empty `homer/assets` directory with
+`config.yml`, `home-help.pdf` and `guide.html`. Download the PDF while
+connected. If an existing Homer setup lacks the PDF, back up
+`homer/assets` and copy only the generic
 [household PDF](guide/household.pdf) to `homer/assets/home-help.pdf` on the Pi.
 Never put a filled help sheet or guest code there.
 
 1. **On the phone**, save the verified private Homer address as **Home**.
-   **On the laptop**, bookmark the same page. Aim for one tap to open Home and
+   If a second personal device has a grant for 443, bookmark the same page
+   there. Aim for one tap to open Home and
    another to reach a task after signing in. Pin a frequently used Home Assistant
    view directly if you want the second tap to operate a light.
-2. Merge the **Sites won’t open** card from the [Homer example](household/homer.example.yml)
-   into the existing `homer/assets/config.yml`. Check it on both devices.
+2. If **Sites won’t open** is missing, merge just that card from the
+   [Homer example](household/homer.example.yml) into the existing
+   `homer/assets/config.yml`. Open it on an authorized device.
    Some viewers open the first page. Go to page 7 for Wi-Fi help.
    Save a copy before relying on it, since Home itself needs a connection.
    For optional cards, replace each placeholder with the **tested** private URL
    from [operations](operations.md#keep-homer-useful) before uncommenting.
    Use one column, large cards and short names. Check labels at your usual text size.
-   For example, open **Reading** on the phone, star a story, then open the same
-   [FreshRSS account](../modules/reading/README.md) on the laptop to finish it.
+   For example, **Reading** opens [FreshRSS articles](../modules/reading/README.md).
+   For offline comics, use **Library → Read** on your phone.
 3. **Keep administration in the owner's private bookmarks.** Include DNS,
    monitoring and **Sync settings** there. Homer serves its
    [configuration](https://github.com/homer-dashboard/homer/blob/main/docs/customservices.md)
@@ -63,13 +71,14 @@ First verify [guest isolation](network.md#guests-and-smart-devices) on the
 actual router. Keep guests off the primary network and the private dashboard.
 
 1. Open the [guest card](household/guest-card.html) locally in a browser.
-   Enter the **guest** network name and guest password to generate a crisp vector
-   QR code directly in browser memory—100% offline, with no screenshots saved to
-   phone storage or photo sync. (You can also leave the password blank to attach
-   a paper code or choose an existing PNG/JPEG image.)
-2. Print the card on a trusted printer, then click **Clear** (closing the tab
-   also wipes the inputs). Treat the printed card as a password: keep it indoors,
-   out of Git, Homer and the handbook, and replace old copies after password changes.
+   Enter the exact **guest** network name and guest password. The page
+   generates the code locally. If you already have a guest code, leave
+   the password blank and attach it on paper or choose a PNG/JPEG file.
+   The page cannot check which network an uploaded image joins.
+2. Choose **Print card** on a trusted printer with headers and footers off,
+   then click **Clear**. Keep the card and any saved image as private as
+   the password. Clear does not delete source images or print jobs. Keep
+   copies out of Git, Homer and the handbook. Replace them after a password change.
 3. Test the printed code on a personal device without private VPN access or
    a mobile data connection. Check the joined network, internet access and denial of
    primary devices and Pi administration. If isolation fails, withdraw the card.

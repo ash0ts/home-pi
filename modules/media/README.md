@@ -7,10 +7,24 @@ plays the file directly over a private Tailscale connection. Your phone
 can disconnect. No casting, HDMI cable or Kodi installation on the Pi is
 needed for this setup.
 
-**First time with Home Pi?** Start with the [one-owner checklist](../../docs/personal-setup.md).
-For a running Pi, first confirm core health, [recovery](../../docs/recovery.md)
-and independent management. Leave router DNS unchanged. This optional module
-starts disabled. It does not install Kodi, pair devices or change network rules.
+**Using a personal phone?** Follow the [phone guide](../../docs/phone-setup.md)
+through **Optional Media**. Read steps 1 and 2 below to prepare your apps
+and credentials. The guide runs the setup and login checks on the Pi.
+Skip the manual commands in steps 2–4. At pairing, follow [step 5](#5-connect-kodi-over-wi-fi)
+with the [phone-only policy](../../config/tailscale-phone-policy.example.json).
+Let the guide publish each approved route once. Complete the
+[playback checks](#before-regular-use) before adding Library.
+
+| Device | Login | Allowed media destination |
+| --- | --- | --- |
+| Personal phone | `owner` | Media queue on **8453**, optional Library on **8455** |
+| Projector | `player` | Kodi playback on **8454** only |
+
+For a trusted personal Mac, use the [one-owner checklist](../../docs/personal-setup.md)
+and manual steps below. On a running Pi, first confirm core health,
+[recovery](../../docs/recovery.md) and independent management. Leave router
+DNS unchanged. Media starts disabled. You install Kodi, pair devices and
+review network rules yourself.
 
 ## 1. Check the projector
 
@@ -33,15 +47,17 @@ An existing queue enrollment leaves the TV route off.
 
 ## 2. Prepare two logins on the Pi
 
-On the laptop, use your password manager to make **two different passwords**
-of 16–128 printable ASCII characters. Use a long, easy-to-type passphrase for
-the player. Generate a **new** [Mullvad WireGuard device](https://mullvad.net/en/help/why-wireguard)
+Use your password manager to make **two different passwords** of 16–128
+printable ASCII characters with no leading or trailing spaces.
+Use a long, easy-to-type passphrase for the player. Generate a **new**
+[Mullvad WireGuard device](https://mullvad.net/en/help/why-wireguard)
 in your active account. Keep the existing browser device. From the new config,
 use the interface private key and only its IPv4 address ending in `/32`.
 Do not use the server public key, the DNS address or the entire config file.
 
-In a private, interactive SSH session as the checkout owner, run these from
-the project directory. Have the password manager ready. The prompts hide input.
+**Manual setup.** In a private, interactive SSH session as the checkout owner,
+run these from the project directory. Have the password manager ready.
+The prompts hide input.
 
 ```sh
 python3 -B modules/media/setup.py --dry-run
@@ -81,16 +97,18 @@ ssh -N -L 127.0.0.1:18090:127.0.0.1:8090 -L 127.0.0.1:18091:127.0.0.1:8091 USER@
 Visit `http://127.0.0.1:18090/` on the laptop. Expect a login prompt before
 the queue. Use **owner** and its password. In a fresh private window,
 **player** must be denied here. In a second Mac terminal run the following.
-Enter the player password privately when prompted.
+Enter the password for the indicated login privately when prompted.
 
 ```sh
 curl --user player -sS -o /dev/null -w '%{http_code}\n' -X PROPFIND -H 'Depth: 1' http://127.0.0.1:18091/dav/
+curl --user owner -sS -o /dev/null -w '%{http_code}\n' -X PROPFIND -H 'Depth: 1' http://127.0.0.1:18091/dav/
 curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18091/
 curl --user player -sS -o /dev/null -w '%{http_code}\n' -X PROPFIND -H 'Depth: 1' http://127.0.0.1:18090/dav/
 ```
 
-Expect **207** for the folder, **404** for the queue on the playback port
-and **404** for the folder on the owner port even with the player password.
+Expect **207** for the player folder, **401** for the owner on that folder,
+**404** for the queue on the playback port and **404** for the folder on
+the owner port even with the player password.
 Stop if any result differs. Close the tunnel with Ctrl+C. Keep the queue empty
 until the VPN checks below.
 
@@ -109,27 +127,31 @@ review the plan before applying it.
 
 With Tailscale on, open **Media queue** on the phone. Reject certificate
 warnings. Sign in as **owner** and save the bookmark privately beside
-**Home**. The shared Homer page omits both media endpoints.
+**Home**. If a link from another site returns **403**, open the verified
+address directly in your browser. The shared Homer page omits both media
+endpoints.
 
 ## 5. Connect Kodi over Wi-Fi
 
-1. **Mac.** Before pairing, check the effective Tailscale rules. A broad
-   account grant could give a newly paired TV admin access. Use the
-   [per-device example](../../config/tailscale-personal-policy.example.json)
-   for just the Mac and phone first. Preserve your LAN SSH session.
+1. **Phone or personal Mac.** Before pairing, check the effective Tailscale
+   rules. A broad account grant could give a newly paired TV admin access.
+   Use the [phone-only example](../../config/tailscale-phone-policy.example.json)
+   or the [Mac and phone example](../../config/tailscale-personal-policy.example.json).
+   Leave the projector rules out until paired. Preserve your LAN SSH session.
 2. **Projector.** Open Tailscale, allow its VPN connection and choose **Log in**.
    Scan the [QR code](https://tailscale.com/docs/features/access-control/device-management/how-to/set-up-qr-code)
    with your trusted phone. Alternatively enter the displayed code on your Mac
    under **Machines → Add device → Client device → Android → Input code**.
    Confirm the device privately. Leave exit nodes off.
-3. **Mac.** Find the new device in Machines. Add the example's `projector`
+3. **Phone or personal Mac.** Find the new device in Machines. Add the example's `projector`
    alias using its actual [Tailscale IP](https://tailscale.com/docs/reference/syntax/policy-file#hosts),
    along with the projector grant and tests. Allow only **TCP 8454** to
    this Pi. Check that the queue, Home, SSH and admin ports are denied.
    Tailscale rules do not restrict ordinary LAN traffic.
-4. **Pi SSH session.** Publish the tested playback listener separately.
-   The service name `torrserver` selects the gateway's read-only WebDAV
-   port. The raw application stays inside the VPN namespace.
+4. **Pi SSH session.** In the phone guide, approve only the tested playback
+   route and use the printed bookmarks. For manual setup, run the commands
+   below. The service name `torrserver` selects the gateway's read-only
+   WebDAV port. The raw application stays inside the VPN namespace.
 
 ```sh
 ./pi access enroll torrserver
@@ -140,7 +162,7 @@ warnings. Sign in as **owner** and save the bookmark privately beside
 
 5. **Kodi.** Choose **Videos → Files → Add videos → Browse → Add network
    location**. Select the protocol first, then copy the **Kodi playback**
-   fields shown by the last command. Enter the password separately.
+   fields from the private bookmarks. Enter the password separately.
 
 | Field | Value |
 | --- | --- |
@@ -200,13 +222,15 @@ configuration off the projector.
 
 ## Optional phone library
 
-After one manual playback works, add [Library](../anime/README.md) for anime
-schedules, movie and TV charts, and a private watchlist. Turn on **Automatic
-releases** to find movie and TV torrents for review. Library uses the same
-owner login on **8455** and the same Kodi source. Movies go to `movie`,
-anime and TV to `tv`. Existing queue entries keep their original category.
-Disable the `anime` module before disabling Media. Use `./pi backup anime`
-to cover both when the library is selected.
+After the checks above, add [Library](../anime/README.md) on **8455** with
+the same owner login. Follow anime or save a movie or TV show and turn on
+**Automatic releases**. Review a match and tap **Send to queue**. Refresh
+the same Kodi favourite. Movies go to `movie`, anime and TV to `tv`.
+Existing queue entries keep their original category.
+
+The same bookmark also opens [Read and Home](../anime/README.md#one-bookmark)
+and optional [Chat](../chat/README.md). Keep these on personal devices.
+Use `./pi backup anime` to cover Media and Library together.
 
 ## How the boundary works
 
@@ -246,7 +270,9 @@ tests, revoke the TV in Tailscale and delete the saved source and credentials
 in Kodi. Recheck the phone queue. If a device is lost, revoke access immediately
 and review the [recovery procedure](../../docs/recovery.md#when-a-phone-or-the-pi-is-lost).
 
-**Remove the module.** Close Kodi, then run `./pi disable media`. This removes
+**Remove the module.** Close Kodi. Disable selected modules in dependency
+order with `./pi disable chat`, `./pi disable anime`, then `./pi disable media`.
+Skip any module you never enabled. Disabling Media removes
 both owned routes and stops only the module. Keep its state and secrets for return.
 For retirement remove the bookmark and Kodi source, then retire only the
 dedicated media device after confirming the recovery plan.
@@ -288,7 +314,9 @@ If a credential file has unsafe permissions or the normal disable command
 cannot validate the configuration, run `./pi stop-media`. It checks the local
 project, checkout and service identities before stopping Anime, the queue,
 playback and their dedicated VPN. Use `./pi stop-media --anime-only` to leave
-the queue and playback running. This requires a readable project name and
+the queue and playback running. Both stop the whole owner Library, including
+Read, Home and the Chat interface. A separate Chat model process can remain
+running. This requires a readable project name and
 Docker access. Check for a successful stop. A missing match cannot prove
 the intended project stopped. The command leaves data, module choices,
 private routes, DNS and Tailscale in place. It does not revoke device access.
@@ -296,9 +324,11 @@ private routes, DNS and Tailscale in place. It does not revoke device access.
 Restore safe permissions and the original configuration at the deployed
 revision. If a device was lost, revoke it first. If an update was interrupted,
 follow [release recovery](../../docs/release-snapshots.md#recovery) first.
-Otherwise run `./pi disable anime` if selected, then `./pi disable media`
-if you stopped Media. Re-enable the modules you stopped in reverse order,
-starting with Media. Keep the existing keys, matching images and data.
+Otherwise disable selected Chat first with `./pi disable chat`, then
+`./pi disable anime` if selected. Run `./pi disable media` only if you
+stopped Media. [Re-enable](../../docs/access.md#return-a-disabled-app-to-service)
+the modules you disabled in reverse order. Keep the existing keys, matching
+images and data.
 Check doctor, bookmarks, both logins and denied devices before use.
 
 ## Optional HDMI fallback

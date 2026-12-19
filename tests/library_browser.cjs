@@ -166,6 +166,8 @@ async function exercisePersonal(page, requests) {
   await click('Check chapters');
   await page.getByRole('link', {name: 'The Seventh ↗'}).waitFor();
   await page.keyboard.press('Escape');
+  const search = page.getByLabel('Search saved titles and notes');
+  await search.fill('Moonlight');
   await click('Import comic');
   await page.locator('input[type=file]').setInputFiles(comic);
   assert.equal(await page.getByLabel('Book title').inputValue(), 'Flight');
@@ -182,7 +184,24 @@ async function exercisePersonal(page, requests) {
   await click('Save on Pi');
   const book = page.locator('.book-title');
   await book.waitFor();
+  assert.equal(await search.inputValue(), '');
+  await search.fill('Flight');
+  assert(await book.isVisible());
+  assert.equal(await page.locator('#personalCount').textContent(), '1 of 3 in Reading');
+  assert.equal(await page.locator('#items .empty').count(), 0);
+  await search.fill('offline');
+  assert(!await book.isVisible());
+  await page.getByText('No results').waitFor();
+  await search.fill('');
   await shot('books');
+  // Saving outside the current view returns to Reading, including its books.
+  await click('Research');
+  await open(query);
+  await click('Edit place & notes');
+  await page.locator('dialog select').selectOption('manga');
+  await save();
+  await book.waitFor();
+  assert.equal(new URL(page.url()).hash, '#read/open');
   await book.click();
   const reader = page.locator('dialog.reader');
   await reader.locator('img').evaluate(img => img.decode());

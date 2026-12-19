@@ -26,14 +26,18 @@ require earlier checks. Manual evidence expires after 30 days.
 
 ## Keep Homer useful
 
+Home on port 443 is the Homer dashboard. **Home inside Library** is the
+owner's private list. Keep Library, Media queue and administration in
+personal bookmarks. On the projector save only the Kodi playback source.
+
 First startup seeds an empty `homer/assets` directory with `config.yml`,
-`home-help.pdf`, and `guide.html`. Back up and edit `homer/assets/config.yml`;
-preserve personal links and styling. Run `./pi access homer --yaml` (or
-`./pi access plan`) to generate the real private HTTPS cards for enabled
-household apps, then verify the routes were applied and open
-them from an allowed client. Add only enabled services and remove links when a
-module is disabled. Use short names
-such as Room controls or Reading. Never put tokens, passwords,
+`home-help.pdf` and `guide.html`. If you already have a configuration,
+review your saved help files separately after an update. Setup leaves
+them in place. Back up `homer/assets/config.yml` before
+editing. Run `./pi access homer --yaml` for suggested household cards.
+Compare them with `./pi access bookmarks` and test the links from an allowed
+client. Add only the cards that work for everyone using this dashboard.
+Remove links when a module is disabled. Never put tokens, passwords,
 private document titles, or token-bearing query strings in dashboard links.
 For a shared page, follow the [household layout](household.md#put-everyday-actions-first)
 and keep administration in owner-only bookmarks. Check login and denied-client
@@ -41,7 +45,10 @@ behavior separately using [access](access.md).
 
 ## Register native monitors and notifications
 
-Complete Uptime Kuma's first-admin enrollment through the private access path.
+Create or verify Uptime Kuma's admin login privately. With
+[phone setup](phone-setup.md#set-up-the-spare-from-the-phone), reopen the
+temporary SSH forward from phone loopback 13001 to Pi loopback 3001.
+Sign out and close it when done. Keep admin ports 8443 and 8444 unpublished.
 The [reviewed slim image](image-review.md) omits Chromium. If an existing
 Real Browser monitor needs the bundled browser, resolve that dependency
 before updating. The monitors below and [Push](monitoring.md) work without it.
@@ -135,13 +142,19 @@ On the actual Pi, record model/OS, image digests, UTC time and workload alongsid
 Measure bounded UDP/TCP DNS queries from the same owned client to the declared
 resolver, using a fixed permitted name and consistent cache conditions.
 
-Compare idle, normal browser use, one speed test, and one backup separately;
-include a Home Assistant workload or Syncthing indexing/transfer when selected.
+Check idle use first, then try one workload at a time. For Media and Library,
+try a stream with subtitles, a book import and a full backup. With Chat
+enabled, test a short reply. Include browser use, a speed test, a Home
+Assistant workload or Syncthing indexing when selected.
 Only combine loads after individual results pass. Record DNS failures/latency,
 available RAM, swap activity, filesystem free space, temperature and throttling.
 Proposed headroom is 25% available RAM and 20% free space on each data filesystem;
 these are targets to validate, not measured guarantees. Protect DNS and remote
-management first; retain resource limits only after before/after measurements.
+management first. On a 256 GB microSD, check free space again **during**
+backup. Uncompressed archives share the checkout filesystem until upload
+finishes. Retest DNS, playback and SSH together during a Chat reply before
+relying on them. If Chat interferes, use `./pi disable chat` and verify
+Library still opens.
 
 Review supported OS/router firmware and security updates regularly. Raspberry
 Pi OS uses its [supported APT maintenance procedure](https://www.raspberrypi.com/documentation/computers/os.html#manage-software-and-firmware-updates);

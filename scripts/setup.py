@@ -101,7 +101,7 @@ def install_deps(*, with_docker=False):
 def main(argv=None, *, command=None):
     stages = {
         "configure": "Prepare private configuration without starting services.",
-        "validate": "Check the selected services and their settings before startup.",
+        "validate": "Check the repository and Compose models with dummy settings.",
         "start": "Start the selected services using images already on this Pi.",
         "install-deps": "Install host dependencies and check Docker access.",
     }

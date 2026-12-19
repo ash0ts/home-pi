@@ -1,14 +1,11 @@
 # Architecture and capability boundaries
 
-The project uses Docker Compose and a small command layer. Pi-hole supplies DNS
-to explicitly configured clients; Tailscale supplies private management access;
-Homer links enabled services. Optional applications share one documented access,
-health, backup, and update contract. Services on this Pi share its host, disk,
-power, and network failure boundary.
-
-This document states the implementation contract. Consult
-[implementation status](implementation-status.md) for evidence and pending gates;
-repository work alone establishes no live network or recovery guarantees.
+The router provides Wi-Fi, DHCP and internet access. A single Pi runs the
+Compose project. Pi-hole filters DNS for the clients you select. Tailscale
+carries private connections. Homer displays the links you choose. A power,
+disk or network failure can affect every service on the Pi. See
+[delivery and validation](implementation-status.md) for checks still needed
+on your devices.
 
 | Capability | Boundary and required evidence |
 | --- | --- |
@@ -16,6 +13,8 @@ repository work alone establishes no live network or recovery guarantees.
 | Remote DNS over Tailscale | Opt-in [network setup](network.md#use-pi-hole-while-away): reviewed DNS grants, listener acknowledgment and client resolver/loss tests. Does not change browser egress. |
 | Private management | Selected HTTPS proxy listeners plus explicit tailnet permissions and application auth. Direct backends and host-network Pi-hole need separate checks. |
 | Optional browser VPN | Webtop shares Gluetun's network namespace; UI publishes through that owner. Enabled only after explicit configuration and failure testing. |
+| Personal media | A dedicated Media tunnel carries torrent traffic and Library provider requests. Test playback permissions, device denials and tunnel failure separately. |
+| Private Chat | A local model answers through the owner Library. The model download and image pull need internet access during setup. |
 | Subnet router or exit node | Not configured by this repository; requires separate topology, authorization, routing and client egress tests. |
 | Whole-home commercial VPN | A separate router/gateway project. Setting router DNS to Pi-hole does not route application traffic through a VPN. |
 | Monitoring | On-Pi checks report service problems while available. A full-host outage needs a tested off-Pi observer. |
@@ -51,13 +50,13 @@ dependencies, access intent, essential/history/cache state, consistency adapter,
 required secret names, and operational expectations. No arbitrary shell hooks,
 database, scheduler, or network management daemon belong in this contract.
 
-One ignored desired selection drives profiles/modules. New modules are disabled
-by default. The new-install standard selects core plus Uptime Kuma; diagnostics,
-privileged administration, browser, reading, home, and files are opt-in. Migration first inventories
-and preserves all currently enabled services. Adding a module must not require a
-service-specific installer branch. Disabling one stops only its owned services,
-removes owned routes, preserves data, and must not restart
-DNS/Tailscale or disable a required dependency.
+The private selection in `local/selection.json` determines the active
+modules. A standard installation starts the three core services and Uptime
+Kuma. Other apps are opt-in. A migration inventories and preserves the existing
+selection first. Disable dependent apps before their dependencies. Disabling
+an app removes its owned routes, stops its services and retains its data.
+Core DNS and Tailscale remain running.
+
 Dashboard links and native monitor entries are maintained by the owner.
 When re-enabling an app, check retained containers, image pins, writable
 mounts and existing listeners before starting it. Route rollback touches
@@ -71,23 +70,35 @@ identities, and Tailscale state before contemplating any data migration.
 
 ## Access and privilege
 
-Administrative backends default to loopback and require an implemented private
-HTTPS forwarding path. Loopback binding by itself does not expose a service on
-the Tailscale IP. One route owner must preserve unrelated Serve entries and
-check collisions. Distinct HTTPS listener ports avoid assuming every application
-supports URL subpaths. LAN aliases under `home.arpa` do not automatically receive
-tailnet HTTPS certificates. Public Funnel and router forwarding are not defaults.
+Administrative backends default to loopback. [Phone setup](phone-setup.md)
+reaches Pi-hole and Kuma through temporary SSH forwards and leaves **8443**
+and **8444** unpublished. The [personal Mac setup](personal-setup.md) can
+publish those ports for the Mac. Tailscale Serve gives each approved service
+a separate HTTPS port. Device grants and application logins control who can
+use it. Verify both with the [access checklist](access.md). Leave public
+Funnel and router forwarding off.
 
 Pi-hole remains host-networked during the initial migration, so its web/DNS
 listeners require independent policy. Host and forwarded container firewall
 paths differ; test both IPv4 and IPv6 from allowed and denied clients. See the
 [H0 matrix](home-security.md#access-acceptance-matrix).
 
-Portainer's Docker socket gives privileged management access. A socket mounted
-`:ro` does not restrict Docker API methods. Dozzle's needs and any socket proxy
-must be validated separately; no blanket privilege reduction should silently
-break collectors or initialization. General coding agents and heavy inference,
-OCR, firmware builds, or indexing belong elsewhere if they degrade DNS.
+[Portainer](../modules/administration/README.md) has privileged access
+through the Docker socket. Mounting a socket read-only does not restrict
+Docker API methods. Keep the module off unless that access is intentional.
+
+## Personal Library and playback
+
+| Selected module | Connection | Data and permissions |
+| --- | --- | --- |
+| [Media](../modules/media/README.md) | Phone → queue on **8453**. Kodi → WebDAV on **8454**. | The owner manages the queue. The projector uses a separate playback login. TorrServer shares the dedicated `media-vpn` network. |
+| [Library](../modules/anime/README.md) (`anime`) | Phone → owner gateway on **8455**. Requires Media. | Watch, Read and the private Home list share one owner login. The app has no external network. Its bridge uses the Media tunnel for provider requests and connects to the queue. |
+| [Chat](../modules/chat/README.md) | Library → local Unix socket. Requires Library. | All Library owners can use Chat. The model container has no external network, additional listener port or Library data mount. |
+
+Library's **Read** stores comics on the Pi. A [flight PDF](phone-setup.md#read-on-the-go)
+is a separate copy on the reader's device. [FreshRSS](../modules/reading/README.md)
+is an independent feed reader. The private **Home** list is separate from both
+the Homer dashboard on 443 and the optional Home Assistant service.
 
 ## State, maintenance, and browser isolation
 
@@ -99,8 +110,11 @@ insufficient. A restored Tailscale identity or production DNS must never be
 started alongside the original during a drill.
 
 A routine run requires the complete desired selection and verified storage.
-Capture each writer separately and check its return before pausing another.
-Keep full, scoped and rollback snapshots in separate retention groups.
+The backup pauses one writer at a time, except that Library and TorrServer
+pause together when both are in scope. This keeps pending approvals paired
+with queue state. Verify recovery of each group before pausing the next.
+Keep full, scoped and rollback snapshots in separate retention groups. Retain
+the matching [runtime files](release-snapshots.md) for each deployment.
 An [automatic check](diagnostics.md) covers runtime, backup, storage and
 private routes. [Independent heartbeats](monitoring.md) cover loss of contact
 with the Pi. The monthly owner review checks real devices and permissions.

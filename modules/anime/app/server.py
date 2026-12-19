@@ -161,6 +161,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ipc.PrivateServer):
+    # A cold page requests nine assets together. Queue that burst at the
+    # gateway socket without raising the 12-handler limit in PrivateServer.
+    request_queue_size = 12
+
     def __init__(self, library, path=ipc.WEB):
         super().__init__(path, Handler)
         self.started = time.monotonic()

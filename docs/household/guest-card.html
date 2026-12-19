@@ -350,9 +350,9 @@
     pass.disabled = auth.value === 'nopass'
     if (auth.value === 'nopass') pass.value = ''
     if (file.files && file.files.length > 0) return
-    const network = ssid.value.trim()
+    const network = ssid.value
     const secret = pass.value
-    if (!network || (auth.value === 'WPA' && !secret)) {
+    if (!network.trim() || (auth.value === 'WPA' && !secret)) {
       resetPreview()
       return
     }

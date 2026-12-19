@@ -11,6 +11,12 @@ authorize test messages before sending anything.
 | Pi check-in | [Heartbeat service](monitoring/home-pi-heartbeat.service) every [5 minutes](monitoring/home-pi-heartbeat.timer), independent of Docker | Existing Kuma **outside** the home's power and internet connection, 900 seconds |
 | Operational checks | [Checks service](monitoring/home-pi-checks.service) every [30 minutes](monitoring/home-pi-checks.timer), only after automatic checks pass | Existing private Kuma on the Pi or the independent receiver, 5,400 seconds |
 
+With [phone setup](phone-setup.md#set-up-the-spare-from-the-phone), keep
+Kuma's admin route closed. A temporary phone SSH forward ends when you
+disconnect. Use an existing reachable HTTPS receiver or keep the
+[manual routine](operations.md#a-maintenance-routine) until one is available.
+For fewer alerts, notify only on missed intervals and recovery.
+
 In [Kuma's editor](https://github.com/louislam/uptime-kuma/blob/2.5.13/src/pages/EditMonitor.vue)
 start with zero retries. The intervals already allow missed runs. A
 [missing heartbeat](https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/monitor.js)
@@ -34,8 +40,9 @@ independent of home. Without one, leave full outage detection unverified.
   redacted `./pi doctor --operations --summary` pre-check to `journalctl -u home-pi-checks.service`
   with `curl` kept completely silent. Keep URLs out of shell arguments, logs, Git,
   unit files and notification text. Keep TLS verification enabled.
-- Leave extra disk headroom above 20% so temporary `local/backup-stage` archives
-  do not trip `disk.0` during long off-device uploads.
+- Leave extra disk headroom above 20% for temporary `local/backup-stage`
+  archives during long off-device uploads. A numbered `disk.*` check can
+  refer to any inspected state path.
 - For checks, replace `CHECKOUT_OWNER` and the absolute checkout path in a
   private unit copy. Use the normal non-root owner and their existing Docker
   access. If already configured for noninteractive Docker sudo, set
@@ -69,7 +76,9 @@ independent of home. Without one, leave full outage detection unverified.
 Run `./pi doctor --home-baseline --summary` every four weeks and after relevant
 changes. Keep [owner evidence](diagnostics.md#private-manual-observations)
 current. An overdue account review stays visible there while backup and disk
-alerts continue to work. A successful push says nothing about client permissions.
+alerts continue to work. **Library source failures are advisory**. A check-in
+can still arrive while a feed is stale. Review [Sources](diagnostics.md#media-library-and-chat)
+when a release is missing. Check client permissions separately.
 
 ## Enable only the chosen timers
 

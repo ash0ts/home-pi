@@ -78,6 +78,7 @@ const personal = (() => {
       if (!keepView && change.action === 'save' && !fits(change.item)) {
         view = change.item.done ? 'done' : 'open';
         history.replaceState(null, '', '#' + area + '/' + view);
+        if (area === 'read' && view === 'open' && $('#books').hidden) readerUI.visit();
       }
       if (!keepView) $('#findPersonal').value = '';
       display();
@@ -295,10 +296,16 @@ const personal = (() => {
 
   function display() {
     if (!list) return;
-    readerUI.filter($('#findPersonal').value);
+    const normalize = value => value.normalize('NFKC').toLowerCase();
+    const query = normalize($('#findPersonal').value).trim().split(/\s+/);
+    const matches = value => {
+      const text = normalize(value);
+      return query.every(word => text.includes(word));
+    };
+    const books = readerUI.filter(matches);
     const root = $('#items');
     root.replaceChildren();
-    $('#personalTools').hidden = !list.items.length && !readerUI.hasBooks();
+    $('#personalTools').hidden = view === 'open' && !list.items.length && !books.total;
     const views = $('#views');
     views.replaceChildren();
     for (const [key, name] of Object.entries(tabs[area])) {
@@ -306,19 +313,16 @@ const personal = (() => {
       if (key === view) a.setAttribute('aria-current', 'page');
       views.append(a);
     }
-    const normalize = value => value.normalize('NFKC').toLowerCase();
-    const query = normalize($('#findPersonal').value).trim().split(/\s+/);
     const group = list.items.filter(fits);
-    const items = group.filter(item => {
-      const text = normalize([item.title, description(item), item.notes].join(' '));
-      return query.every(word => text.includes(word));
-    });
-    $('#personalCount').textContent = group.length ? items.length + ' of ' + group.length + ' in ' + tabs[area][view] : '';
-    if (!items.length) {
+    const items = group.filter(item => matches([item.title, description(item), item.notes].join(' ')));
+    const total = group.length + books.total;
+    const visible = items.length + books.visible;
+    $('#personalCount').textContent = total ? visible + ' of ' + total + ' in ' + tabs[area][view] : '';
+    if (!visible) {
       const box = el('div', null, 'empty');
-      if (list.items.length || view !== 'open') {
-        box.append(el('h2', group.length ? 'No results' : 'Nothing here yet'),
-          el('p', group.length ? 'Try another title or a word from your notes.' : 'Choose a different view or add an item.', 'muted'));
+      if (total || list.items.length || view !== 'open') {
+        box.append(el('h2', total ? 'No results' : 'Nothing here yet'),
+          el('p', total ? 'Try another title or a word from your notes.' : 'Choose a different view or add an item.', 'muted'));
       } else {
         const reading = area === 'read';
         box.append(el('h2', reading ? 'Keep your place' : 'What needs doing?'),
@@ -438,5 +442,5 @@ const personal = (() => {
     openDialog('Shortcuts', ...parts);
   }
 
-  return {visit, leave};
+  return {visit, leave, display};
 })();

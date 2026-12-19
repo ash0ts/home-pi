@@ -4,9 +4,9 @@
 [original-card check and phone setup](phone-setup.md). This path needs
 no laptop and leaves both admin routes unpublished.
 
-**Once setup is complete, start in Library on your phone.** Pick a release,
-then use the projector remote. The Pi stays by the router and your phone can
-go back in your pocket. Keep admin logins on the Mac.
+**This page covers a trusted personal Mac plus a phone.** The Mac handles
+administration. Once Media and Library are ready, choose a release on your
+phone, then use the projector remote. The Pi stays by the router.
 
 | What you want to do | Where to go |
 | --- | --- |
@@ -41,11 +41,14 @@ monitor, HDMI cable or keyboard.
 
 ### Guided setup from your Mac
 
-In Finder, double-click **Set up Home Pi.command** in the project folder.
-Use the clean `codex/media` checkout with its matching `local/home-pi-media.bundle`.
+**Have a public GitHub checkout?** [Start on the Pi](#2-start-home-pi-once).
+The Finder launcher requires a clean `codex/media` checkout with its matching
+private `local/home-pi-media.bundle`. GitHub source archives omit that bundle.
+
+With both in place, double-click **Set up Home Pi.command** in Finder.
 The Mac needs Python 3.9+, Git, OpenSSH and the private key matching Imager
 in a default SSH location or loaded in the SSH agent. The launcher ignores
-SSH aliases. Without this bundle, use [manual setup](#2-start-home-pi-once).
+SSH aliases.
 
 1. **Connect.** Enter your Pi username and private IPv4 address. Verify the
    SSH fingerprint. Approve the code transfer to `~/home-pi`, any missing
@@ -76,37 +79,23 @@ before continuing. Never repeat first startup to fix a sign-in.
 
 ## 2. Start Home Pi once
 
-**Manual setup.** Connect with `ssh USER@PI` using the confirmed login and
-address. Check that `uname -m` says `aarch64`. Keep this LAN login working
-independently of Tailscale. Install Git if missing with `sudo apt update` followed by
-`sudo apt install git`. Follow the [prerequisites](setup.md#requirements)
-for Docker Engine 28+, Compose 2.24+ and explicit Docker access.
+Connect from the Mac with `ssh USER@PI`. Use the verified login and address
+from [first boot](setup.md#if-your-pi-is-not-set-up-yet). Keep this LAN
+connection available independently of Tailscale.
 
-**Using the local media bundle?** Open a second Terminal window on your Mac
-in this checkout. Replace `USER@PI` with the same login and address you used
-for SSH. This copies the code. Your personal settings stay on the Pi.
+For a public checkout, follow [New installations](setup.md#new-installations)
+**through the Git status check only**. Choose one way to finish.
 
-```sh
-scp local/home-pi-media.bundle USER@PI:~/
-```
+- **Guided.** Run `./pi guide` in the Pi checkout. Open the
+  [SSH tunnels](access.md#https-registration) from a second Mac terminal when
+  asked. Follow the [sign-in prompts](#guided-setup-from-your-mac), including
+  the policy review below. Resume with `./pi guide` from the same checkout.
+- **Manual.** Continue with [dependencies and configuration](setup.md#new-installations)
+  through `./pi start`. If the services started and enrollment is pending,
+  continue below. Keep them running.
 
-Back in the SSH window, run the following from your Pi home directory. If the target
-directory already exists, stop and check it first. For a published checkout
-that already contains media, skip the clone and enter that checkout instead.
-
-```sh
-git clone -b codex/media ~/home-pi-media.bundle home-pi
-cd home-pi
-./pi install-deps
-./pi configure --project-name home-pi
-./pi validate
-./pi pull
-./pi start
-```
-
-The bundle is a local snapshot. Its Git remote points to the bundle.
-Use [reviewed updates](updates.md) for later revisions. If services started
-but enrollment is pending, continue below. Do not repeat startup.
+For an installation from a bundle, keep it for recovery. Its Git remote
+points to that file. Follow [reviewed updates](updates.md) for later revisions.
 
 ## 3. Sign in on your own devices
 
@@ -126,9 +115,10 @@ in Terminal handles enrollment and publishing after you confirm the logins.
    addresses. Apply `tag:home-pi` only to this Pi. Preserve unrelated rules
    and recovery access. Before pairing the TV, resolve any broad default,
    user or group rules that grant more access. [Grants add together](https://tailscale.com/docs/reference/syntax/grants).
-   Check the policy tests before publishing any links. Leave 8455 out of
-   owner grants and move it from accept to deny until you add Library. Keep
-   the projector and other devices denied on every owner and admin port.
+   Start with Home on 443 for both devices and 8443 and 8444 only for the
+   Mac. Remove 8453 and 8455 from grants and move them from accept to deny
+   until you add each app. Test the policy before publishing any links.
+   Keep the projector and other devices denied on every owner and admin port.
 3. **Laptop.** Use the [temporary SSH tunnel](access.md#https-registration)
    to create your **Uptime Kuma** admin login and check **Pi-hole** with its
    generated password from your private configuration. Keep passwords in
@@ -154,7 +144,7 @@ before adding optional apps.
 ## 4. Add the projector
 
 Follow [Watch over Wi-Fi](../modules/media/README.md) for the exact commands.
-Prepare a separate Mullvad device and two passwords. Test both through SSH.
+Prepare a separate Mullvad device and two passwords. Test both through SSH.\nAdd 8453 only to the owner grants and matching policy tests for the queue.
 Pair the TV from your phone, grant that device only playback on port 8454
 and enter the fields printed by `./pi access bookmarks` in Kodi.
 
@@ -183,9 +173,9 @@ On a build with [Watch, Read and Home](../modules/anime/README.md#one-bookmark),
 open **Watch → Discover**. The Home tab here is the owner's private list.
 Keep the shared Homer page on 443 separate.
 
-- **Anime**. Under **Discover → Anime**, follow a series for automatic
+- **Anime** — Under **Discover → Anime**, follow a series for automatic
   episode suggestions. Optional sub estimates need an AnimeSchedule token.
-- **Movies and TV**. Under **Discover**, choose **Movies** or **TV shows**.
+- **Movies and TV** — Under **Discover**, choose **Movies** or **TV shows**.
   Save a title from the optional charts or enter its name and year. Use the
   premiere year for a series. Turn on **Watchlist → Automatic releases** once.
   The Pi checks recent movies every 10 minutes and episodes every 30 minutes

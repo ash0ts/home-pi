@@ -1,27 +1,36 @@
 # Home Pi Library
 
-Open **Library** on your phone for anime, movies and TV shows. The existing
-`anime` module, private address on **8455**, owner login, queue and Kodi
-connection serve all three. A bookmark named **Anime** still works if it
-ends in `:8455/`. Replace an old `/anime/` path with the Library address
-from `./pi access bookmarks`.
+Use one private bookmark on your phone for **Watch**, **Read**, **Home**
+and optional [Chat](../chat/README.md). The module name in Pi commands is
+`anime`. [Set it up](#turn-it-on) after testing Media and Kodi.
 
-Follow anime for automatic episode suggestions. For [movies and TV](#movies-and-tv-shows),
-save a title and turn on **Automatic releases**. **Only Send to queue starts a
-torrent through this app.** Choose releases you have permission to share.
-BitTorrent can upload too.
+| I want to… | Start here |
+| --- | --- |
+| Find a new episode | [Watch → Discover → Anime → + Follow](#try-one-episode) |
+| Track movies or TV | [Save a title, then Watchlist → Automatic releases](#movies-and-tv-shows) |
+| Read on a flight | [Read → Import comic → Save on Pi](#reading-on-a-phone), then **Save offline** |
+| Save a chapter link or research note | **Read → + Add** |
+| Remember a warranty date | **Home → Shortcuts → Warranty reminder** |
+
+Automatic checks suggest releases. You choose each one with **Send to queue**.
+Choose releases you have permission to share. BitTorrent can upload too.
 
 ## One bookmark
 
-On a build with these tabs, pin **Library** on your phone. This is the
-optional owner app on **8455**. **Home** inside Library is private. Keep
-the shared Homer page on **443** free of personal links and titles. The
-projector needs only the player login on **8454**. Never add it to the
-owner grant.
+Connect Tailscale, open **Library** from `./pi access bookmarks` and sign
+in as **owner**. Pin the verified HTTPS address ending in `:8455/` for
+Watch or `:8455/#read` for Read. An old **Anime** bookmark ending in
+`:8455/` still works. Replace an old `/anime/` path. If tabs are missing
+after a reload, check the [installed release](../../docs/release-snapshots.md).
 
-- **Watch → Tonight** gives one action per title. A saved place comes first,
-  then a previous send, then matches to review or holds. Use **History** to
-  mark an episode watched. **Check queue entry** reads the current list for
+Anyone with this address, network access and the owner login has access to
+every tab. **Home** inside Library is private. Keep the shared Homer page
+on **443** free of personal links and titles. Give the projector only
+the player login on **8454**.
+
+- **Watch → Tonight** shows one entry per title. A saved place comes first,
+  then a previous send, then matches to review or holds. In **History**,
+  tap **Mark watched** when you finish. **Check queue entry** checks for
   a previous send without opening the file or resending it. A listed hash
   can still be waiting for peers. Confirm playback in Kodi.
 - **Read → + Add** saves a manga, manhwa, paper, article or talk. Give it
@@ -38,8 +47,9 @@ owner grant.
   still need a [configured automation](../../docs/household.md#try-one-useful-automation).
   Keep the [guest QR card](../../docs/household.md#hand-a-guest-one-card) offline.
 
-Tap a title to see its notes, edit it or move it to Finished or Done.
-Search runs on the current list on your device. **Summarize notes** extracts
+Tap a saved item to see its notes, edit it or move it to Finished or Done.
+Search filters the current view on your device. In Reading and Comics it
+includes imported book titles. **Summarize notes** extracts
 up to two sentences from that one Read entry. On a compatible browser you
 can separately opt into its [built-in AI](https://developer.chrome.com/docs/ai/summarizer-api).
 Library checks for an already available model. Check the result against
@@ -48,15 +58,16 @@ is required.
 
 **Shortcuts** offers publisher links and optional Pi services. Verify each
 Pi address against `./pi access bookmarks` first. For chapter updates, save a
-public WEBTOON series list link ending in `/list?title_no=…`. Tap the saved
-title and **Check chapters** to request recent titles through the Media VPN.
+public WEBTOON series list link ending in `/list?title_no=…` as **Manga**
+or **Manhwa**. Tap the saved title and **Check chapters** to request recent
+titles through the Media VPN.
 The publisher sees the requested series. Results can be ten minutes old.
 Episode links open on your device. A title can include spoilers. Saving a
 place remains a separate choice.
 
 For periodic checks, under **Read → Shortcuts → Choose feeds for FreshRSS**,
-select individual series or arXiv subjects. Import the OPML file through
-[FreshRSS](../reading/README.md). It contains selected public feed addresses
+select unfinished WEBTOON series or arXiv subjects. Tap **Save OPML file**
+and import it through [FreshRSS](../reading/README.md). It contains selected public feed addresses
 and labels only. Keep it private. FreshRSS requests those feeds directly
 from publishers, independently of the Media VPN. A feed can be empty,
 unavailable or point to a chapter that requires a separate publisher login.
@@ -65,7 +76,7 @@ unlocks stay with that publisher.
 
 Read and Home use the same Library deployment and login as Watch. They
 remain usable during a feed outage while Library is running. Stopping
-Library takes the three tabs offline. Keep essential information and
+Library takes all tabs and the Chat interface offline. Keep essential information and
 recovery instructions available separately.
 
 ## Reading on a phone
@@ -73,8 +84,9 @@ recovery instructions available separately.
 1. Get an unencrypted CBZ or ZIP of page images you have permission to keep.
    A creator may offer both paged and vertical versions, as in
    [ARENOPIA #1](https://arenopia.itch.io/noan-01). Save the file to your device.
-2. Choose **Read → Import comic**, pick the file and confirm the title and
-   direction. Choose **Vertical scroll** for manhwa strips. Tap **Save on Pi**.
+2. Open **Read** in the **Reading** or **Comics** view. Choose **Import
+   comic**, pick the file and confirm the title and direction. Choose
+   **Vertical scroll** for manhwa strips. Tap **Save on Pi**.
    If the connection drops, check the shelf before retrying. A duplicate
    file is rejected.
 3. Tap a book title. Swipe between pages, use arrow keys or scroll. The
@@ -82,15 +94,19 @@ recovery instructions available separately.
    it from another approved device. An open tab with an older version
    cannot overwrite a newer saved position. Note the page, then reopen
    if there is a conflict.
-4. Use **Save offline** for the original CBZ or a PDF for the built-in phone
-   viewer. Follow [the flight checklist](../../docs/phone-setup.md#read-on-the-go).
-   Your phone needs a connection to the Pi until the download finishes.
-   The PDF is a new image copy with one page per source image. Some viewers
-   ignore its starting page. After the trip, **Back from a trip?** sets the
-   Pi position to the top of your chosen page. **Remove from Pi** removes
-   the original and progress from the active shelf. Copies elsewhere remain.
+4. Tap **Save offline → Prepare flight PDF → Download PDF**. Keep the
+   window open and stay connected to the Pi until the file finishes.
+   Save it locally and open it in airplane mode [before leaving](../../docs/phone-setup.md#read-on-the-go).
+   The PDF has one page per source image. Some viewers ignore its starting
+   page. For a comic reader, choose **Download original CBZ** instead.
+5. Offline progress stays in your viewer. Reconnect and choose **Save
+   offline → Back from a trip?**. Enter the page you reached and tap
+   **Update my place** to resume at the top of that page on the Pi.
+   **Remove from Pi** deletes the active copy and its progress. Files on
+   your phone and earlier backups remain readable.
 
-The Pi accepts up to 100 books and 2 GiB total. Each file may contain
+The Pi accepts up to 100 books and 2 GiB total. Imports also need room
+to keep at least 20% and 2 GiB free on the Pi. Each file may contain
 512 naturally sorted still JPEG, PNG or WebP pages at most, 96 MiB packed,
 256 MiB expanded, 8 MiB per page, 16,384 pixels per edge and 30 megapixels
 per page. Use numbered filenames. Split large volumes into chapters.
@@ -160,9 +176,10 @@ can still open. Check **Sources** before sending anything.
 
 ## Movies and TV shows
 
-1. Under **Discover**, choose **Movies** or **TV shows**. Save a title
-   from the optional charts, or tap **Add movie** or **Add TV show** and
-   enter the title and year yourself. Use the premiere year for a series.
+1. Under **Watch → Discover**, choose **Movies** or **TV shows**. Tap
+   **+ Save** on a chart title, or tap **+ Add movie** or **+ Add TV show**,
+   enter the title and year and choose **Save to watchlist**. Use the
+   premiere year for a series.
 2. Turn on **Watchlist → Automatic releases** once. You can also find the
    switch under **Sources**. It starts off. The Pi checks recent YTS movies
    about every 10 minutes while you have a saved movie and recent showRSS
@@ -371,7 +388,7 @@ memory, temperature and DNS latency during actual playback.
   a household record and check that the player cannot access either list. A Media-only backup omits
   Anime. Keep the [matching release and snapshot](../../docs/release-snapshots.md)
   for rollback. Updates cover both modules when both are selected.
-- **Stop discovery.** Disable optional Chat first with `./pi disable chat`
+- **Stop the whole Library.** Disable optional Chat first with `./pi disable chat`
   if selected. Run `./pi disable anime`. Verify the Library address
   closes and the queue, Kodi, DNS and private access still work. Files and
   existing torrents remain. Re-enable using the retained version and data.

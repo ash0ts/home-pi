@@ -9,6 +9,9 @@ OS. It keeps the existing Pi operating system, DNS and Tailscale. Container does
 not include Home Assistant's OS app manager. MQTT, ESPHome, Zigbee and cameras
 are not installed automatically.
 
+**Looking for your personal list?** Open [Library → Home](../anime/README.md#one-bookmark).
+That tab and the shared Homer dashboard work without Home Assistant.
+
 ## Prepare and enable
 
 Complete the baseline [TODO](../../docs/TODO.md), off-device backup/restore and
@@ -17,6 +20,12 @@ enablement. Verify ARM64 Linux, actual RAM/storage and a working recovery path.
 If this is already installed outside the module, inventory and review its exact
 mount/project/ownership migration first; do not create a replacement identity.
 
+**From a phone**, run `./pi guide --from-phone --add home` over LAN SSH on
+the [supported phone setup](../../docs/phone-setup.md#add-one-optional-app-from-your-phone).
+The guide handles startup and route publication. When prompted, use the
+login and proxy steps below in a second SSH session, then return to the guide.
+
+**For manual setup**, run the following from the Pi checkout.
 As the checkout owner, create the new private state directory only if it is not
 already present (`install -d -m 0700 home-assistant/config` on Debian). Retain the
 permissions and ownership of existing state. Review expected external disks in
@@ -37,17 +46,21 @@ after resolving the cause. It never restarts core services to retry this app.
 
 ## Private enrollment and access
 
-1. Open a temporary SSH tunnel from your own computer:
-   `ssh -N -L 8123:127.0.0.1:8123 USER@PI`. Replace USER/PI with the confirmed
-   connection, then open `http://127.0.0.1:8123` on that computer. If its local
-   port is occupied, use a different local port without changing the backend.
-2. Complete the owner-account wizard with a unique password. Keep credentials,
-   device keys and tokens in private app settings, not the repository.
+1. Set a temporary local SSH forward from `127.0.0.1:18123` on your phone
+   to `127.0.0.1:8123` on the Pi. On a personal computer, the equivalent is
+   `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18123:127.0.0.1:8123 USER@PI`.
+   Use the verified SSH login and address. On that device, open
+   `http://127.0.0.1:18123/`.
+2. For a new installation, complete the owner-account wizard with a unique
+   password. If an existing account is missing, pause and check the mounted
+   state. Keep credentials, device keys and tokens private.
 3. Configure reverse-proxy trust in `home-assistant/config/configuration.yaml`
    (Home Assistant Container configures reverse proxies in YAML, not in the
-   `Settings > System > Network` UI). Inspect the exact `home` bridge gateway IP
-   observed on this Docker host (`docker network inspect PROJECT_home --format '{{(index .IPAM.Config 0).Gateway}}'`),
-   then add only that peer under `http:`:
+   `Settings > System > Network` UI). Use the exact `home` bridge gateway IP
+   shown by the phone guide. For manual setup, replace `PROJECT` with
+   the verified Compose project name and run
+   `docker network inspect PROJECT_home --format '{{(index .IPAM.Config 0).Gateway}}'`.
+   Back up the file and merge the settings under a single `http:` key.
 
    ```yaml
    http:
@@ -56,14 +69,19 @@ after resolving the cause. It never restarts core services to retry this app.
        - 172.19.0.1  # Replace with the exact observed PROJECT_home gateway IP
    ```
 
-   Do not guess a broad subnet or trust all addresses. Restart Home Assistant
-   (`docker restart CONTAINER_ID` or `./pi recreate home`) and confirm through
-   the tunnel. Re-verify the gateway IP if the Docker network is ever recreated.
-4. Follow [access enrollment](../../docs/access.md#https-registration): run
-   `./pi access enroll home-assistant` after account and proxy setup. Review a
-   narrow tailnet grant for TCP8451, then run `./pi access apply home-assistant` and test login
-   plus denied-client behavior. Add its verified HTTPS URL to Homer (`./pi access homer --yaml`).
-   Never enable public Funnel or a router port forward.
+   Trust only the observed peer. If you edited the file, restart just Home
+   Assistant using `./pi recreate home` with unchanged image pins. Confirm
+   login through the forward again. Recheck the gateway if the Docker network
+   is recreated.
+4. Verify that a signed-out browser cannot see the dashboard. Sign out and
+   close the forward. Confirm the local URL stops working. **In the phone
+   guide**, resume at its verification prompts. **For manual setup**, review
+   the device grant for TCP 8451, run `./pi access enroll home-assistant`,
+   inspect `./pi access plan home-assistant`, then run
+   `./pi access apply home-assistant`.
+5. Test the private [bookmark](../../docs/access.md#who-can-open-what)
+   and denied devices. Only add a Homer card if you intend to share the
+   link. Never enable public Funnel or a router port forward.
 
 The local healthcheck is HTTP liveness only. It does not verify enrollment,
 WebSocket use, proxy trust, device discovery, automation or notifications. Check
