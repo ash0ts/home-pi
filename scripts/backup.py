@@ -16,7 +16,7 @@ import sys
 import time
 
 from lib.config import (ROOT, PROJECT_RE, ConfigError, atomic_write, command_lock, docker,
-                        docker_stream, load_env, reject_root, run_compose)
+                        docker_stream, load_env, parse_compose_model, reject_root, run_compose)
 from lib.deployment import pending_updates, recovery_marker
 from lib.recovery import (FULL_BACKUP_MARKER, SERVICE_RE, SNAPSHOT_RE, WRITER_MARKER,
                           archive_members, digest, now, repository_environment, restic,
@@ -38,7 +38,7 @@ INSPECT = ('{"id":{{json .Id}},"running":{{json .State.Running}},'
 
 
 def compose_model():
-    return json.loads(run_compose('config', '--format', 'json').stdout)
+    return parse_compose_model(run_compose('config', '--format', 'json').stdout)
 
 
 def state_policy():

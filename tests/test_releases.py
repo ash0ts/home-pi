@@ -15,7 +15,7 @@ import modules
 import releases
 import service_config
 import update
-from lib.config import ConfigError, atomic_write
+from lib.config import ConfigError, atomic_write, parse_compose_model
 
 IMAGE = 'fixture:v1@sha256:' + '1' * 64
 A, B = 'a' * 40, 'b' * 40
@@ -130,6 +130,34 @@ class ReleaseTests(unittest.TestCase):
         inventory = stack.enter_context(patch.object(update, 'inventory', return_value=records))
         with stack:
             yield compose, capture, inventory
+
+    def test_empty_bind_is_safe_only_when_compose_v2_omits_false(self):
+        volume = self.model['services']['anime']['volumes'][0]
+        volume['bind'] = {}
+        with patch('lib.config.docker') as cli:
+            cli.return_value.stdout = '2.38.2\n'
+            rendered = parse_compose_model(json.dumps(self.model))
+            cli.assert_called_once_with('compose', 'version', '--short')
+            releases.validate_model(self.root, rendered['services'])
+            for version in ('5.5.0', 'unknown', ''):
+                with self.subTest(version=version), self.assertRaises(ConfigError):
+                    cli.return_value.stdout = version
+                    rendered = parse_compose_model(json.dumps(self.model))
+                    releases.validate_model(self.root, rendered['services'])
+
+    def test_explicit_or_missing_bind_options_are_never_reinterpreted(self):
+        volume = self.model['services']['anime']['volumes'][0]
+        with patch('lib.config.docker', side_effect=AssertionError('Unexpected version probe')):
+            rendered = parse_compose_model(json.dumps(self.model))
+            releases.validate_model(self.root, rendered['services'])
+            for override in ({'bind': {'create_host_path': True}}, {'bind': {'create_host_path': 0}},
+                             {'bind': {}, 'read_only': False}, {'bind': {}, 'type': 'volume'}):
+                with self.subTest(override=override), patch.dict(volume, override), self.assertRaises(ConfigError):
+                    rendered = parse_compose_model(json.dumps(self.model))
+                    releases.validate_model(self.root, rendered['services'])
+            del volume['bind']
+            with self.assertRaises(ConfigError):
+                releases.validate_model(self.root, parse_compose_model(json.dumps(self.model))['services'])
 
     def test_staging_rejects_mutable_mount_symlinks_partial_or_altered_content(self):
         app = self.root / 'modules/anime/app'

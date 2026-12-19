@@ -15,7 +15,8 @@ import sys
 
 sys.dont_write_bytecode = True
 import releases
-from lib.config import ConfigError, ROOT, atomic_write, command_lock, compose_args, docker, load_env, reject_root, run_compose
+from lib.config import (ConfigError, ROOT, atomic_write, command_lock, compose_args, docker, load_env,
+                        parse_compose_model, reject_root, run_compose)
 
 CORE = ["pihole", "tailscale", "homer"]
 ID = re.compile(r"^[a-z][a-z0-9-]{0,47}$")
@@ -156,7 +157,7 @@ def _model(files, consistency=True):
     if not consistency:
         args.extend(["--no-consistency", "--no-env-resolution"])
     try:
-        return json.loads(run_compose(*args, files=files).stdout)
+        return parse_compose_model(run_compose(*args, files=files).stdout)
     except ValueError as exc:
         raise ConfigError("Compose returned an invalid model; private output was suppressed.") from exc
 
