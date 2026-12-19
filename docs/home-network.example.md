@@ -47,10 +47,17 @@ firewall backend and rule inspection date.
 
 Keep one row per intended device. Use a short alias. Exclude credentials,
 QR codes and browsing history. Review access when a device is lost or retired.
+List the phone and projector separately even if they share a sign-in.
+Record approved HTTPS ports and the separate LAN SSH recovery path.
 
 | Alias and purpose | Network and access needed | Update owner | Expiry or next check | Manual fallback and removal steps |
 | --- | --- | --- | --- | --- |
 | UNKNOWN | NEEDS_CONFIGURATION | UNKNOWN | UNKNOWN | UNKNOWN |
+
+### Manual observations
+
+Use these rows for private notes. To update doctor after an actual review,
+follow [the evidence instructions](home-security.md#evidence-contract).
 
 | Check ID | Required observation | Status | Observed at / method / evidence / next action |
 | --- | --- | --- | --- |

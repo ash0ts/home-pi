@@ -4,8 +4,9 @@ Leave this module off unless you need a private Docker console or log viewer.
 Portainer and Dozzle both receive the Docker socket. Treat both as privileged.
 Restrict them to the owner and keep them off the household dashboard. Review
 [access](../../docs/access.md) and [recovery](../../docs/recovery.md) first.
-With private HTTPS configured, Dozzle can be published during enablement and
-relies on tailnet policy. Verify the grants before proceeding.
+With private HTTPS configured, Dozzle can be published on **8448** during
+enablement and relies on tailnet policy. Verify the grants before proceeding.
+The [phone setup](../../docs/phone-setup.md) needs neither tool.
 
 ```sh
 ./pi plan --enable administration
@@ -15,10 +16,11 @@ relies on tailnet policy. Verify the grants before proceeding.
 ```
 
 Use the [private tunnel](../../docs/access.md#https-registration) to Portainer's
-HTTPS backend on loopback port 9443 to create the owner account. Check the
-backend certificate privately. Confirm login before recording enrollment.
-Keep Dozzle's HTTP backend on loopback port 8888. Check each HTTPS route as
-the owner, then verify denied clients cannot reach either route or backend.
+HTTPS backend on loopback port 9443 to create or verify the owner account.
+Check the backend certificate privately. If you need private HTTPS on 8447,
+confirm login first, then enroll, plan and apply only `portainer`.
+Keep Dozzle's HTTP backend on loopback port 8888. Test each published route
+as owner, then verify denied clients cannot reach either route or backend.
 Keep service changes in the reviewed Compose workflow and treat logs as private.
 
 Run `./pi backup administration`. Verify Portainer settings in quarantine

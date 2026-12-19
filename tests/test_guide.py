@@ -166,6 +166,13 @@ class GuideTests(unittest.TestCase):
         for step in (self.commands, self.engine, self.hidden, self.ask):
             step.assert_not_called()
 
+    def test_pausing_manual_setup_resumes_without_a_launcher(self):
+        self.ask.return_value = ''
+        self.assertEqual(guide.main([]), 0)
+        self.assertIn('run ./pi guide again', self.output.getvalue())
+        self.assertNotIn('launcher', self.output.getvalue())
+        self.commands.assert_not_called()
+
     def test_phone_setup_stages_and_reopens_without_publishing_admin_routes(self):
         self.ask.side_effect = ['y', 'y', 'y', 'y', 'y', 'blocked.test', '', 'y', 'y', '']
         self.assertEqual(guide.main(['--from-phone']), 0, self.output.getvalue())
@@ -175,6 +182,7 @@ class GuideTests(unittest.TestCase):
         self.assertIn('127.0.0.1:18081 → Pi 127.0.0.1:8081', self.output.getvalue())
         self.assertIn('tailscale-phone-policy.example.json', self.output.getvalue())
         self.ask.side_effect = None
+        self.probes.return_value = []  # Enrollment and DNS are now complete.
         self.assertEqual(guide.main(['--from-phone']), 0, self.output.getvalue())
         self.assertEqual(self.published, [443, 8453, 8454, 8455])
         self.assertEqual(access.enrolled_services(), {'media-gateway', 'torrserver', 'anime-gateway'})
@@ -213,6 +221,7 @@ class GuideTests(unittest.TestCase):
             self.assertEqual(self.published, [port])
         self.ask.assert_not_called()
         self.published = [443]
+        self.probes.return_value = []
         self.ask.side_effect = lambda prompt: self.published.append(8443) or 'y'
         modules._write_selection(['health', 'media'])
         self.deploy()
@@ -328,6 +337,21 @@ class GuideTests(unittest.TestCase):
 
         self.commands.side_effect = pull
         self.assertEqual(guide.main(['--from-phone', '--add', 'reading']), 1)
+        self.change.assert_not_called()
+        self.apply.assert_not_called()
+
+    def test_phone_media_stops_if_home_disappears_during_download(self):
+        self.phone_core()
+        config.append_missing(config.load_env(), {'MEDIA_DEVICE': 'test'})
+
+        def pull(argv, **kwargs):
+            self.assertEqual(argv[1:], ['pull', 'media'])
+            self.published.remove(443)
+            return subprocess.CompletedProcess(argv, 0)
+
+        self.commands.side_effect = pull
+        self.assertEqual(guide.main(['--from-phone']), 1)
+        self.assertIn('Complete Home access', self.output.getvalue())
         self.change.assert_not_called()
         self.apply.assert_not_called()
 

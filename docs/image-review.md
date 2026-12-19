@@ -9,7 +9,10 @@ versions. An older binary may damage a migrated database.
 
 ## Follow-up for the personal installation
 
-The 19 December recheck matched all 16 ARM64 pins to their upstream tags.
+The v2 [image lock](../config/images.lock.json) lists 20 services using
+17 distinct image digests. The 19 December recheck matched the 16 images
+in the original scan to their upstream tags. The additional [Chat
+image](#before-updating) has ARM64 manifest evidence only.
 New layer scans of the eight images used by the standard preset with Media
 and Library reproduced **14 distinct Critical and 238 distinct High**
 advisories, with no exact ID match in the 18 December CISA catalog. These

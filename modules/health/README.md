@@ -12,10 +12,15 @@ before fetching the pinned image and enabling monitoring.
 ./pi doctor --services uptime-kuma --summary
 ```
 
-Create the owner account through the [private tunnel](../../docs/access.md#https-registration)
-to loopback port 3001. Confirm login before recording enrollment and publishing
-the route. Test an allowed and a denied client. Add one useful [monitor](../../docs/operations.md#register-native-monitors-and-notifications)
+**Phone setup** uses a temporary SSH forward from phone `127.0.0.1:13001`
+to Pi `127.0.0.1:3001`. Open `http://127.0.0.1:13001/` to create or verify
+the owner login. Add one useful [monitor](../../docs/operations.md#register-native-monitors-and-notifications)
 and verify both failure and recovery on the chosen phone with permission.
+Sign out and close the forward. Keep port 8444 unpublished.
+
+For a separate [admin policy](../../docs/access.md#https-registration)
+with private HTTPS, verify the login first. Enroll, plan and apply only
+`uptime-kuma`. Test an allowed and a denied client.
 
 The container keeps the existing data directory and a 64 MiB temporary
 filesystem. Its root filesystem is read-only. It drops Linux capabilities

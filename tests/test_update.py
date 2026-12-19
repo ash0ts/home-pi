@@ -28,6 +28,14 @@ def row(service='reader', running=True, candidate=False):
 
 
 class UpdateTests(unittest.TestCase):
+    def test_clean_commit_requires_successful_status_even_with_empty_output(self):
+        head = SimpleNamespace(returncode=0, stdout=CANDIDATE + '\n')
+        for code, output, expected in [(1, '', None), (0, '?? untracked\n', None), (0, '', CANDIDATE)]:
+            status = SimpleNamespace(returncode=code, stdout=output)
+            with self.subTest(code=code, output=output), \
+                    patch.object(update.subprocess, 'run', side_effect=[head, status]):
+                self.assertEqual(update.clean_commit(), expected)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)

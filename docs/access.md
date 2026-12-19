@@ -1,5 +1,10 @@
 # Private service access
 
+**Using just your phone?** Follow [the phone setup](phone-setup.md#set-up-the-spare-from-the-phone).
+Start with **Home** on 443. Use temporary loopback forwards over LAN SSH
+for administration. Keep 8443 and 8444 unpublished. The table lists
+available routes, including optional ones you can leave closed.
+
 All web backends default to `127.0.0.1`. One Tailscale Serve owner provides
 private HTTPS. Loopback alone is not a route through the Pi's Tailscale IP.
 Keep SSH/console access while replacing old URLs. Serve registration is distinct
@@ -18,8 +23,8 @@ from application login and allowed/denied client verification.
 | FreshRSS | Loopback HTTP8082 | 8450 | Granted users + enrolled app login |
 | Home Assistant | Loopback HTTP8123 | 8451 | Granted users + enrolled app login and exact proxy trust |
 | Syncthing GUI | Loopback HTTP8384 | 8452 | Granted admins + enrolled GUI login; sync transport separate |
-| [Media queue](../modules/media/README.md) | Loopback HTTP8090 | 8453 | Mac and phone with the owner login. |
-| [Library](../modules/anime/README.md) | Loopback HTTP8092 | 8455 `/` | Approved personal devices with the owner login. Includes books and optional Chat. Enroll separately as `anime-gateway`. |
+| [Media queue](../modules/media/README.md) | Loopback HTTP8090 | 8453 | Approved personal devices with the owner login. Enroll as `media-gateway`. |
+| [Library](../modules/anime/README.md) | Loopback HTTP8092 | 8455 `/` | Approved personal devices with the owner login. Includes Watch, Read, private Home and optional Chat. Enroll separately as `anime-gateway`. |
 | [Kodi playback](../modules/media/README.md#5-connect-kodi-over-wi-fi) | Loopback HTTP8091 | 8454 `/dav/` | Projector only, with the read-only player login. Enroll separately as `torrserver`. |
 | Webtop | Loopback HTTPS3002 | 8449 | Granted users + Webtop password; browser privacy is a separate gate |
 
@@ -30,11 +35,21 @@ created. `home.arpa` names do not acquire tailnet certificates.
 
 ## Who can open what
 
-For one person with a Wi-Fi projector, use the [personal setup](personal-setup.md)
-and [device-specific example](../config/tailscale-personal-policy.example.json).
-Use each device's actual Tailscale IP. Check for existing user-wide grants
-before pairing. Revisit aliases when removing or replacing devices. These
-rules govern Tailscale traffic only. Test ordinary LAN access separately.
+Choose one starting policy. Back up the current policy privately and keep
+unrelated entries. Replace the sample identities and IPs before saving.
+
+| Setup | Starting policy | What to allow |
+| --- | --- | --- |
+| Personal phone and Wi-Fi projector | [Phone example](../config/tailscale-phone-policy.example.json) | Phone on 443. Add the queue on 8453 and Library on 8455 when ready. Pair the projector on 8454 only. |
+| Personal Mac as administrator | [Personal example](../config/tailscale-personal-policy.example.json) and [setup](personal-setup.md) | The Mac also gets admin access on 8443 and 8444. Keep work devices out. |
+| Separate household accounts | [Household example](../config/tailscale-policy.example.json) | Follow the roles below. Review all devices signed in to each account. |
+
+On a personal setup, use each device's actual Tailscale IPv4 address.
+Omit unused grants and move unopened ports from `accept` to `deny` in the
+matching tests. Adding a grant for your whole account or group can give
+the projector access too. Check [overlapping permissions](https://tailscale.com/docs/reference/syntax/policy-file)
+and retest when removing or replacing devices. Test ordinary LAN access separately.
+
 Run `./pi access bookmarks` on the Pi to list matching, registered private
 links and Kodi connection fields. It reads Tailscale Serve and local enrollment
 and checks each media listener locally. A failed listener check hides its
@@ -43,7 +58,8 @@ each address separately. Keep the output private.
 
 ![In this example the resident can reach Home. Tailscale blocks a direct link to Pi-hole administration.](guide/art/access-2.svg)
 
-Start from the [standard example](../config/tailscale-policy.example.json).
+### Household accounts
+
 Use separate identities. Keep owner bookmarks private. Anyone allowed to
 open Homer can read its configuration. Test direct URLs even for hidden links.
 
@@ -61,9 +77,8 @@ services individually. Keep [DNS](network.md#use-pi-hole-while-away) opt-in.
 If a DNS user also has a household role, update that identity's port 53 test
 to match the intended policy and test both transports.
 
-These are fragments. Save the current policy privately, preserve unrelated
-entries and check for broad grants. Use an existing denied identity for the
-negative [policy tests](https://tailscale.com/docs/reference/syntax/policy-file).
+Use an existing denied identity for the negative
+[policy tests](https://tailscale.com/docs/reference/syntax/policy-file).
 The `deny` assertions test the combined rules. They do not revoke access.
 Test guests on guest Wi-Fi with Tailscale off. No visitor account is needed.
 
@@ -99,6 +114,12 @@ administration, browser, reading, home, files, media, anime and chat modules are
 commands apply the selection and preserve the recorded project name.
 
 Each selected module contributes one ordered Compose file. Inactive modules are omitted entirely, so they need no credentials.
+
+The phone guide supports the standard installation plus Media, Library,
+Chat, FreshRSS and Home Assistant. With other modules enabled or services
+on different revisions, keep them in place and use the [manual setup](setup.md)
+and the module instructions. Removing a working service to resume the guide
+can interrupt other users.
 
 For migration, run `./pi init --existing` after inventory and private
 configuration. It checks known service groups, including stopped containers,
@@ -136,9 +157,9 @@ image pin and writable mounts before creating directories or starting services.
   directory needs review. Check the disk and original state first. Even a
   legitimately empty extensions directory needs fresh confirmation because the
   generic check cannot identify which directory contains the account. For a
-  verified empty directory or deliberate replacement, keep the original backup
-  and remove **only that service** from
-  the private enrollment file before first startup. Reconfirm login in a tunnel
+  verified empty directory or deliberate replacement, keep the original backup,
+  confirm the route is removed and run `./pi access unenroll SERVICE` for
+  **only that service** before startup. Reconfirm login in a tunnel
   and add it back only after setup. Existence checks cannot verify the actual
   account or detect every replacement of a database or volume.
 
@@ -149,6 +170,11 @@ image pin and writable mounts before creating directories or starting services.
 commands reject `--dry-run`. For an offline preview of a change, use
 `./pi access apply SERVICE --dry-run`. It shows the requested scope only.
 Review the actual plan before publishing.
+
+**Phone only** — run `./pi guide --from-phone` on a supported Pi
+installation. Use the [phone forwards](phone-setup.md#set-up-the-spare-from-the-phone)
+when prompted. The guide handles registration after confirmation. Use the
+manual steps below if you are managing routes yourself.
 
 The [Mac launcher](personal-setup.md#guided-setup-from-your-mac) can handle
 first sign-in with a [single-use key](https://tailscale.com/docs/features/access-control/auth-keys)
@@ -177,17 +203,19 @@ step 1 below and reopen the launcher after enrollment.
    narrow grants does not revoke broad ones. Test an explicitly denied identity
    in the policy editor and from a real client. SSH and remote DNS need separate
    intentional grants; preserve existing management until replacements work.
-3. On your personal computer, open a temporary SSH tunnel. For the standard
-   selection, replace `USER@PI` with the working login and address and run
-   `ssh -N -L 127.0.0.1:13001:127.0.0.1:3001 -L 127.0.0.1:18081:127.0.0.1:8081 USER@PI`.
+3. Use the temporary local forwards above in your phone's SSH app.
+   On a personal computer, replace `USER@PI` with the working login and
+   address and run
+   `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:13001:127.0.0.1:3001 -L 127.0.0.1:18081:127.0.0.1:8081 USER@PI`.
    Keep it open while you visit `http://127.0.0.1:13001/` for the Kuma owner
    account and `http://127.0.0.1:18081/admin/` for Pi-hole. Use the Pi-hole
-   password from your private configuration. Close the tunnel with Ctrl+C
-   when finished. Omit the first forwarding option for a core-only install.
+   password from your private configuration. Sign out and close both
+   forwards when finished. Omit the first forward for a core-only install.
    For another app use its documented backend port in a separate tunnel.
    Log in, replace any upstream default account credentials, and retain auth.
-   Record completed services with `./pi access enroll SERVICE` (for example,
-   `./pi access enroll uptime-kuma`), which updates mode-0600
+   For optional services requiring a login, record completed setup with
+   `./pi access enroll SERVICE` (for example, `./pi access enroll uptime-kuma`).
+   Homer and Pi-hole have no enrollment step. The command updates mode-0600
    `local/access-enrollment.json` atomically while preserving existing entries.
    Use `./pi access unenroll SERVICE` after removing a route if an account is
    reset. This is owner confirmation, not an automated login test.
@@ -197,9 +225,10 @@ step 1 below and reopen the launcher after enrollment.
    apply refuses to add another port. Name the new service explicitly.
    For phone-only setup publish just `homer` first.
    Use `./pi access homer --yaml` to print ready-to-paste Homer cards for
-   enabled household apps. Pending enrollment prevents a route
-   from being published. Apply compares every Docker binding on the container
-   that publishes the ports with the selected Compose model. For example,
+   enabled household apps. This includes selected apps even while their
+   routes are unpublished. Add only links you tested and intend to share.
+   Pending enrollment prevents publication. Apply compares every Docker
+   binding on the publishing container with the selected Compose model. For example,
    publishing playback checks both the queue and playback bindings on Media's
    VPN container. The owner records each applied route in
    `local/routes-owned.json`, checks actual Serve state, and refuses collisions,
@@ -225,10 +254,14 @@ Netdata retains its existing collector privileges pending collector-specific
 host validation. Browser seccomp and VPN cutover are handled in its separate
 layer; this access policy makes no browser egress guarantee.
 
-Removing a route uses `./pi access remove --services NAME` and
-only removes unchanged recorded ownership. If an operation reports partial
-application, inspect private Serve and ownership state before retrying. Keep
-old private configuration and the prior access path until acceptance passes.
+Use `./pi access remove SERVICE` to remove an unchanged owned route.
+Removing a route or disabling a module retains enrollment. Re-enabling
+the module with a configured hostname can publish enrolled routes again.
+To require a fresh login check for an enrolled service, remove its route, run
+`./pi access unenroll SERVICE` and review the device grants.
+If a change applied only in part, inspect private Serve and ownership state
+before retrying. Keep the old private configuration and the prior access
+path until acceptance passes.
 
 ## Review unexpected access
 

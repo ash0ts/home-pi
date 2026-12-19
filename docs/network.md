@@ -6,11 +6,17 @@ The repository does not apply router, firewall, or tailnet policy automatically.
 Keep dated observations in private `local/home-network.md` and use the existing
 [acceptance matrix](home-security.md#access-acceptance-matrix).
 
+**Only setting up Library and the projector?** Keep the router's existing DNS
+and DHCP settings. Complete the Pi's own [DNS check](diagnostics.md#functional-dns-probes)
+and [phone setup](phone-setup.md#set-up-the-spare-from-the-phone). Using
+Pi-hole for your other devices is a separate choice.
+
 ## Get one personal device working first
 
 1. Find the Pi and identify the router model and internet connection type.
-   Record the Pi's actual address, login,
-   installed project, storage, and recovery connection using [TODO](TODO.md).
+   Record the Pi's address, login method, installed project, storage and
+   recovery connection in the [private inventory](home-security.md#start-with-a-private-inventory).
+   Leave household details out of the public checklist.
 2. Give the Pi a stable address using a reservation in the router. Use short
    names such as `kitchen-lamp` in the router's device list. Keep each device's
    purpose, access, update owner and removal steps in the private inventory.
@@ -75,22 +81,28 @@ Keep the Pi's `--accept-dns=false` setting to avoid a resolver loop.
 
 1. First verify Tailscale enrollment, private access and recovery using
    [access](access.md). Save the current tailnet DNS/policy and Pi-hole settings.
-2. Adapt [the DNS grant example](../config/tailscale-dns-policy.example.json)
-   into the existing policy for the chosen personal identities. It is a policy
-   fragment, not a replacement file. Preserve management grants, review broad
-   pre-existing rules, and test allowed and denied identities. Authorize both
-   TCP and UDP53 to the Pi; keep admin access separate.
+2. The [DNS grant example](../config/tailscale-dns-policy.example.json)
+   grants an account group access. If your phone and projector share a login,
+   use the [phone policy's device alias](../config/tailscale-phone-policy.example.json)
+   as the source instead. Add `tcp:53` and `udp:53` for `owner-phone` only.
+   Move `tag:home-pi:53` from `deny` to `accept` in **both** of that phone's
+   tests. Keep the projector and other devices denied on both transports.
+   Preserve management grants, review broader rules and run the
+   [policy tests](access.md#who-can-open-what).
 3. Pi-hole's default `local` mode can reject remote tailnet clients. Before using
    `all`, review the actual host/router IPv4 and IPv6 firewall: allow DNS only
    from intended LAN clients and authorized tailnet clients, deny WAN and other
    unintended paths, and verify there is no port53 forward. This guide installs
    no firewall rules. Implement and test the actual policy with the recovery
    connection available; unknown boundaries remain pending.
-4. Only after that review, privately set `PIHOLE_LISTENING_MODE=all` and
-   `ACK_REMOTE_DNS=yes` in `.env`. Managed validation refuses an unacknowledged
-   `all` mode. The acknowledgment is not evidence of a working firewall. Apply
-   only Pi-hole through the [backed-up scoped update](updates.md) procedure at
-   the exact reviewed revision, preserving project, mounts and the admin listener.
+4. Arrange [DNS continuity](home-security.md#client-dns-coverage-and-outage-recovery)
+   for both the backup and restart. Before editing settings, run
+   `./pi backup --services pihole --allow-dns-interruption` and verify the
+   off-device snapshot. Only after the firewall review, privately set
+   `PIHOLE_LISTENING_MODE=all` and `ACK_REMOTE_DNS=yes` in `.env`. With the
+   same image pin, run `./pi recreate pihole --allow-dns-interruption`.
+   This command applies the settings without taking its own backup. Use
+   the [backed-up update](updates.md) instead for a changed image.
 5. From one allowed personal device away from home, test UDP and TCP queries to
    the Pi's actual Tailscale address and the chosen blocking fixture. Verify that
    a denied tailnet identity cannot resolve through it and direct WAN access is
@@ -107,8 +119,8 @@ Keep the Pi's `--accept-dns=false` setting to avoid a resolver loop.
    for the actual client platforms. Verify normal browsing, blocking, reconnection, and
    behavior when the Pi or home internet is unavailable.
 
-Rollback: restore the saved tailnet DNS settings so clients can resolve without
-the Pi, restore the previous narrow DNS grant, then set the Pi back to `local`
+To roll back, restore the saved tailnet DNS settings so clients can resolve
+without the Pi. Restore the prior grants and tests. Set the Pi back to `local`
 and `ACK_REMOTE_DNS=no` through a scoped Pi-hole recreation. Verify original LAN
 DNS and remote management still work. Do not reset Serve or Tailscale state.
 

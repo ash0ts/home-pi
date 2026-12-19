@@ -21,9 +21,12 @@ The phone's LAN SSH key works independently of Tailscale. From a trusted
 console or a different verified session, confirm replacement access first.
 Identify the missing phone's key by fingerprint and remove only that key
 from the Pi user's [authorized keys](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT).
-End its remaining sessions and forwards. Review cached owner logins and
-any exported calendars and feed files. On the replacement, sign in as the
-intended user and recheck both allowed and denied access.
+End its remaining sessions and forwards. Review cached owner logins,
+exported calendars and feed files, and [offline books](../modules/anime/README.md#reading-on-a-phone).
+Removing a device cannot recall a downloaded file. If the Library login
+may be exposed, [change the owner password](../modules/media/README.md#change-a-media-password)
+from a trusted device. On the replacement, sign in as the intended user
+and recheck both allowed and denied access.
 
 **Pi offline or disk failing.** Check power and wired connectivity before
 changing settings. If DNS depends on the Pi, use the saved
@@ -36,8 +39,17 @@ private access, denied clients, DNS, files, schedules and alerts after cutover.
 
 ## What a backup captures
 
+| Command | Included service state |
+| --- | --- |
+| `./pi backup media` | Queue and Media settings. Library data is outside this backup. |
+| `./pi backup anime` | Library and Media together. Use this for books, notes, watchlists and the queue. |
+| `./pi backup chat` | Chat and its Library and Media dependencies. Keep the model separately. |
+| `./pi backup --services uptime-kuma homer` | Exactly those two services. Dependencies are omitted unless listed. |
+| `./pi backup --allow-dns-interruption` | The full selected installation. Arrange DNS fallback and independent access first. |
+
 With no service list, the backup requires exactly one installed container for
-every service in the desired selection. Use `--services` for a deliberate subset.
+every service in the desired selection. A full backup omits retained data
+from disabled modules. Capture and verify that data **before** disabling.
 Before any pause, it checks that scope's project labels, images, bind sources,
 expected filesystems, named-volume identities and writable mount policies.
 Declare external mounts in [private storage settings](adding-a-service.md#module-contract).
@@ -101,10 +113,8 @@ The maintenance scripts deliberately never initialize a repository automatically
 
 ## Run and schedule backups
 
-Use `./pi backup MODULE` to include a module and its dependencies. In
-particular, `./pi backup anime` covers Library and Media together. Use
-`--services` instead for an explicit list of services. Mixing those
-forms is rejected. Run `./pi backup --help` to check syntax before setup.
+Choose [one scope](#what-a-backup-captures). Mixing a module name with
+`--services` is rejected. Run `./pi backup --help` to check syntax.
 
 Keep private settings, credential files and deployment records unchanged during
 a backup. A changed configuration or stale running secret mount stops capture.
@@ -125,12 +135,32 @@ window, and `snapshots` to list available snapshots without sourcing
 The private directory `local/backup-stage` (0700) holds mode 0600 files until
 upload or handled failure. A fresh job refuses leftover staging.
 
-The encrypted snapshot contains `manifest.json`, per-mount tar files, `.env`, and present regular private configuration files declared by `PRIVATE_CONFIG` in `scripts/backup.py`, including selection, route ownership, enrollment, storage, manual baseline evidence, deployment/update markers, and backup settings. External credential files are intentionally not the sole contents of this backup; keep their independent recovery copies. Manifest source paths, private configuration, and archives are encrypted together. The redacted completion marker is `local/last-backup.json`.
+Even a scoped snapshot is sensitive. It includes `manifest.json`, per-mount
+tar files, the whole `.env` and the available private files listed in
+[`PRIVATE_CONFIG`](../scripts/backup.py), including backup settings.
+The selected services' file secrets go under `config/compose-secrets/`.
+Use the encrypted manifest to match each numbered file to its original
+source. Keep unencrypted staging and restored files private.
+
+### Keep these off the Pi
+
+- Keep the repository address, restic password, provider credentials,
+  recovery keys and connection settings where you can retrieve them with
+  the Pi offline. You need those details **before** opening the snapshot.
+- Preserve the [original phone kit](updates.md#from-a-phone-kit), checksum
+  and Git snapshot ID if installed that way. Retain each deployed revision,
+  image, [mounted release](release-snapshots.md) and private update history.
+  The backup does not archive the checkout, images or `local/releases/`.
+- Record the **64-character restic ID** for a verified full backup and each
+  rollback point. The **40-character Git ID** identifies code. Keep both
+  with the project and mount inventory.
+
+### Check coverage
 
 The manifest and restore report distinguish the checkout's `source_commit`
 from each service's `installed_source_commits`. A pre-update snapshot includes
 the previous revisions verified by the updater. Routine captures include only
-known revisions whose recorded image ID matches inventory. Missing entries,
+known revisions whose image ID and mounted releases match inventory. Missing entries,
 including those in older snapshots, remain unknown. A checkout may already
 contain the candidate revision. Match the installed version to the data before
 attempting rollback.
@@ -215,7 +245,14 @@ test. See [restic backup](https://restic.readthedocs.io/en/stable/040_backup.htm
 
 ![Illustrative recovery of a dishwasher manual from the full backup into a separate folder. The more recent backup only covers monitoring.](guide/art/backup-2.svg)
 
-Select an exact 64-character snapshot ID from a verified backup marker or `restic snapshots --json`. The restore script refuses `latest`, shortened IDs, existing destinations, symlink ancestors, and production paths within the checkout.
+On a replacement host, prepare a trusted copy of the recovery code and
+restic first. Recreate [only the backup access settings](#configure-the-destination)
+from your independent copy. Use the existing repository. **Skip initialization
+and first startup.** As the regular checkout owner, run `./pi backup snapshots`
+to find the exact full or rollback ID. Check its scope against your records.
+Allow space outside the checkout for both archives and extracted files.
+The restore script refuses `latest`, shortened IDs, existing destinations,
+symlink ancestors and production paths within the checkout.
 
 ```bash
 ./pi restore EXACT_64_CHARACTER_SNAPSHOT_ID \
@@ -228,12 +265,19 @@ Extracted data appears under `state/<service>/<mount-index>`. Ordinary file mode
 
 ## Prove application recovery and prepare cutover
 
-1. Compare the manifest to the preserved deployment inventory: exact Compose project name, image ID/digests, each original bind path or named-volume identity, and configuration commit. Use the recorded image with its matching data. Reverting only the image can corrupt or fail against a migrated database.
-2. Create an isolated test container with a unique name, fresh storage, bridge networking, no host Docker socket, no host network, and no production port mappings. Initialize empty test state from `archives/<service>-<index>.tar` via `docker cp` so numeric UID/GID ownership inside the tar is preserved (for example: `docker create --name restore-drill-freshrss --network none PINNED_IMAGE` followed by `docker cp /absolute/new/recovery-directory/archives/freshrss-0.tar - | docker cp - restore-drill-freshrss:/var/www/FreshRSS/data` or extracting with `tar --numeric-owner -xf archives/freshrss-0.tar -C FRESH_MOUNT`); do not recursively chown all services to one UID.
+1. Compare each service's installed commit, release, image ID, project and mount identity with the preserved inventory. A pre-update snapshot may list the new checkout alongside the previous installed revisions. Match each service to its own data before testing.
+2. Create a uniquely named, stopped test container from the matching image on an isolated host. Use fresh storage, networking disabled, no Docker socket and no production ports. Use the manifest to pair each verified archive with its empty destination. For example, if `freshrss-0.tar` maps to the existing directory `/var/www/FreshRSS/data`, use [Docker's archive input](https://docs.docker.com/reference/cli/docker/container/cp/) from the quarantine directory. Verify ownership and modes before starting the test copy.
+
+   ```sh
+   docker cp -a - restore-drill-freshrss:/var/www/FreshRSS/data < archives/freshrss-0.tar
+   ```
+
+   Never pipe private archives to a production container or assign one UID to all services. For client tests use an isolated test network with no access to real devices or notification endpoints.
 3. Pi-hole: verify configuration/database integrity in isolation, then permitted and fixture-blocked DNS answers over UDP and TCP from an intended test client. Keep production DNS working through the continuity plan. Local native health alone is insufficient.
 4. Tailscale: inspect the preserved state and ensure recovery access exists. Keep restored identity quarantined; do not start a duplicate enrolled device alongside the original. Perform an explicit identity cutover only on the chosen replacement host and verify allowed/denied tailnet paths.
 5. Uptime Kuma: verify monitors and notification settings against the matching version. Speedtest: preserve its APP_KEY and confirm history is readable. Portainer: confirm its `/data` state without granting an isolated test access to the production Docker socket. Homer: confirm user links/config. Netdata: confirm configuration/library recovery; cache history was deliberately excluded. Webtop: check the desktop profile with private access and the separately validated VPN namespace.
 6. Optional module state: follow each selected module's restore procedure. For [reading](../modules/reading/README.md), verify refresh, subscriptions, read/star state, export and authentication; OPML alone is not a complete backup. For [Home Assistant](../modules/home/README.md#retention-backup-and-recovery), verify owner login and configuration while isolated from real devices. For [Syncthing](../modules/files/README.md#backup-restore-and-disable), isolate the restored device identity from peers and verify files independently of sync.
-7. Record the actual result, time, image references, checks performed, and remaining gaps. Only after the application drill passes, arrange a service-by-service production cutover with a current backup and a way back to the previous image **and matching data**. Never use `down -v` or a broad prune to recover state.
+7. For [Library and Media](../modules/anime/README.md#recovery-and-removal), verify an imported book, saved page, private note, watchlist and queue together. Keep live VPN credentials and automatic fetching inactive during the drill. Confirm owner and player separation before reopening routes. If Chat was selected, [verify the model separately](../modules/chat/README.md#maintenance-and-recovery).
+8. Record the actual result, time, image references, checks performed, and remaining gaps. Only after the application drill passes, arrange a service-by-service production cutover with a current backup and a way back to the previous image **and matching data**. Never use `down -v` or a broad prune to recover state.
 
 The local fixture test covers an encrypted restic repository, exact-volume inventory, archive ownership metadata, safe extraction, failed-copy/upload service restart, and checksum/path rejection. Live application recovery, a replacement Pi/disk, off-device endpoint ownership, router restoration, and household DNS/tailnet checks remain deployment evidence to collect.

@@ -110,6 +110,19 @@ network is still a failure of a policy requiring that network to be blocked.
 | Deliberately denied tailnet device | Denied unless explicit DNS-only permission | Denied | Denied |
 | External connection, tunnels off | Denied | Denied | No public administration; tailnet-only hostname must not provide access |
 
+For the [phone policy](access.md#who-can-open-what), test these boundaries
+on top of the network checks. Include only the routes you intentionally enabled.
+
+- **Phone** opens Home on 443 and, when selected, the queue on 8453 and
+  Library on 8455. Playback on 8454 and the admin pages on 8443 and 8444
+  stay closed. Temporary SSH forwards work separately on the trusted LAN.
+- **Projector** opens only playback on 8454. It must fail to reach both
+  owner routes and Homer. From an authorized personal device in a fresh
+  session, verify that the player login cannot open the owner services.
+- **Other device** cannot open those routes, even when signed in to the same
+  account. Use fresh network requests for each test. A saved chapter, a
+  downloaded PDF or a cached dashboard can still open offline.
+
 Before probing, set shell variables on each test client from the private
 inventory. `PI_ADDRESS` is the Pi's address for that path; `ADMIN_URL` is the
 specific direct or proxy URL; `PERMITTED_NAME` is a harmless known-resolving
@@ -168,13 +181,27 @@ For an authorized maintenance drill, first verify console/alternate management,
 record current DNS settings, and arrange the selected recovery route. Stop only
 Pi-hole using the verified project invocation (`docker compose ... stop pihole`).
 From normal clients confirm permitted lookup recovery by the selected policy.
-Restart only Pi-hole (`docker compose ... up -d --no-deps pihole`), restore any
+Restart the same stopped container (`docker compose ... start pihole`), restore any
 temporary DHCP/IPv6 resolver settings, renew client leases/reconnect as needed,
 and rerun allowed/blocked queries in both address families. Record interruption
 duration and confirm filtering returned. Do not execute this drill during
 repository validation or leave a public fallback undocumented.
 
 ## Evidence contract
+
+Run `./pi review` on the Pi to see missing and expiring observations. Keep
+the detailed notes in `local/home-network.md`. Editing that file alone leaves
+doctor unchanged. After performing a check, record its actual result with
+`./pi review --record ID --status STATUS` using the short ID from the
+[inventory](home-network.example.md#manual-observations) and `PASS`, `FAIL`
+or `NEEDS_CONFIGURATION`. Use `./pi doctor --home-baseline --summary`
+to check the combined result. A plain runtime check can succeed while the
+household review is incomplete.
+
+Manual observations expire after 30 days. Use `--record` for individual
+updates. Only use `./pi review --renew` after rechecking **every** previously
+passing observation, including expired ones. It refreshes all those timestamps.
+See [manual observations](diagnostics.md#private-manual-observations).
 
 The doctor report is the single machine-readable status surface; do not create a
 security daemon or infer owner controls from local container health. Each check

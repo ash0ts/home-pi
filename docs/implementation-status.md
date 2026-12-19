@@ -3,6 +3,37 @@
 Continue from the [remaining-work checklist](TODO.md). Keep evidence from a
 checkout separate from tests on the actual household network.
 
+## Public kit and current checkout
+
+The [v3 release notes](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v3)
+list the checksum, source commit and installed snapshot ID. Keep all three
+with the matching kit for recovery. Existing installations use the
+[reviewed update procedure](updates.md#from-a-phone-kit).
+
+**Changes in v3** include refusing an unverified Git status, rechecking
+Home before enabling phone apps after an image pull, and keeping newly
+imported comics visible when a search was active. A socket test covers the
+initial burst of Library assets. The guest card preserves spaces in the
+network name.
+
+On 19 December 2026 the checkout passed 608 Python tests, five PDF export
+tests and two Library browser runs (Chromium and WebKit). The guest card
+also passed an offline check in both engines with synthetic names and
+passwords. Static validation used dummy Compose settings and the existing
+ARM64 image records. All 12 illustrated chapters matched their HTML and
+PDF exports. The Pi, projector and home network still need the
+[device checks](TODO.md#ordered-checklist).
+
+### Earlier kit verification
+
+The [v2 release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v2)
+uses the source at [`6faf48b`](https://github.com/ash0ts/home-pi/commit/6faf48b389bb0826d425b9ac3ae13100adff0d97).
+Its download matched the published checksum. A disposable transfer of the
+embedded Git bundle produced snapshot `944a3c5ed0b8df53bbae3881b38096090faaa46b`.
+The snapshot and source commit have the same Git tree. The kit omits the
+source history and points its remote at a local bundle. Keep the installed
+snapshot ID when following [phone kit updates](updates.md#from-a-phone-kit).
+
 ## Personal media
 
 ### Setup and daily use
@@ -30,7 +61,7 @@ options stop before reading private settings or contacting Docker. The
 bookmark and diagnostic commands use the same three local listener checks.
 These checks cannot establish which devices your network lets through.
 
-The [phone workflow](personal-setup.md) starts in Library. Review matches
+The [phone workflow](phone-setup.md#add-playback-and-library) starts in Library. Review matches
 under a saved title to limit results to that title. A confirmed send shows
 the Kodi folder. If the reply is lost, Library reads back the result without
 repeating the add. A pending send can be checked in History. Saving minutes

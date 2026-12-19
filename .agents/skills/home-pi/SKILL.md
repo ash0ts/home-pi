@@ -13,7 +13,7 @@ Read [AGENTS.md](../../../AGENTS.md), [remaining work](../../../docs/TODO.md) an
 
 For a resume request, identify the first unchecked item with available inputs and authorization. Treat a narrower user request as the scope; do not turn a small fix into a full infrastructure audit. Missing Pi access does not block independent repository work. Ask for the specific missing target or decision when it blocks the next live step; do not infer a host from credentials or unrelated local containers.
 
-If the Pi is not set up yet, start with [first boot](../../../docs/setup.md#if-your-pi-is-not-set-up-yet); do not keep asking for an address/login that does not exist. Once it is running, help confirm the device address and chosen login. Do not assume a default account or discover a target from unrelated local containers. New installations use the setup path; migration/import steps apply only to an observed existing deployment.
+If an original card might hold data, start with the [read-only check](../../../docs/phone-setup.md#check-first). For a fresh spare, use [phone setup](../../../docs/phone-setup.md) or [first boot with a personal computer](../../../docs/setup.md#if-your-pi-is-not-set-up-yet). Once it is running, help confirm the device address and chosen login. Do not assume a default account or discover a target from unrelated local containers. New installations use the setup path; migration/import steps apply only to an observed existing deployment.
 
 Repository edits, PRs and CI establish code behavior. They do not establish live deployment or authorize router/firewall/VPN changes, service interruption or notifications. Carry forward explicit authorization already given for the same operation; do not ask again merely because the session resumed. Follow AGENTS.md for secret handling and state preservation.
 
@@ -81,6 +81,8 @@ using the guide's rebuild instructions.
 
 | Work | Read or use |
 | --- | --- |
+| Phone or Mac setup | [Phone guide](../../../docs/phone-setup.md), [personal Mac guide](../../../docs/personal-setup.md), [existing kit updates](../../../docs/updates.md#from-a-phone-kit) |
+| Playback and personal apps | [Media](../../../modules/media/README.md), [Library](../../../modules/anime/README.md) (`anime`), [Chat](../../../modules/chat/README.md), `./pi access bookmarks` |
 | Configure/start/migrate | [setup](../../../docs/setup.md), `./pi --help`, `./pi configure`, `./pi recreate`, `scripts/setup.py` |
 | Diagnose | [diagnostics](../../../docs/diagnostics.md), `./pi doctor --summary` for runtime, `--operations` for scheduled checks, `--home-baseline` and `./pi review` for owner review |
 | Add/change an optional service | [module contract](../../../docs/adding-a-service.md), `modules/<id>/compose.yaml` and `module.json` |

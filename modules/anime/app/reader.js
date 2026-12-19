@@ -47,7 +47,6 @@ const readerUI = (() => {
       if (ticket !== generation) return;
       if (!ok) throw new Error();
       shelf = data;
-      if (data.books.length) $('#personalTools').hidden = false;
       const heading = el('div', null, 'book-heading');
       heading.append(el('h3', data.books.length ? 'On your Pi' : 'Read your own comics'),
         button('Import comic', upload, 'secondary'));
@@ -64,18 +63,21 @@ const readerUI = (() => {
         row.append(read, button('Save offline', () => manage(book), 'secondary'));
         root.append(row);
       }
-      filter($('#findPersonal').value);
     } catch {
-      if (ticket === generation) root.replaceChildren('Books unavailable. ', button('Try again', visit, 'secondary'));
+      if (ticket !== generation) return;
+      root.replaceChildren('Books unavailable. ', button('Try again', visit, 'secondary'));
     }
+    personal.display();
   }
 
-  function filter(value) {
-    const terms = value.normalize('NFKC').trim().toLowerCase().split(/\s+/);
-    for (const row of document.querySelectorAll('#books .book')) {
-      const text = row.textContent.normalize('NFKC').toLowerCase();
-      row.hidden = !terms.every(term => text.includes(term));
+  function filter(matches) {
+    const rows = document.querySelectorAll('#books .book');
+    let visible = 0;
+    for (const row of rows) {
+      row.hidden = !matches(row.querySelector('strong').textContent);
+      if (!row.hidden) visible++;
     }
+    return {total: rows.length, visible};
   }
 
   function upload() {
@@ -113,6 +115,7 @@ const readerUI = (() => {
         if (!form.isConnected || !dialog.open) return;
         if (request.status === 200 && request.response?.id) {
           dialog.close();
+          $('#findPersonal').value = '';
           await visit();
           if (active && !dialog.open) note('Saved on the Pi. Tap the title to read.');
         } else {
@@ -339,5 +342,5 @@ const readerUI = (() => {
     stage.focus();
   }
 
-  return {leave, visit, filter, post, hasBooks: () => Boolean(shelf?.books.length)};
+  return {leave, visit, filter, post};
 })();

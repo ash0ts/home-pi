@@ -4,6 +4,16 @@
 and optional [Anime setup](../modules/anime/README.md). Run commands as the application
 owner configured by `PUID`. Keep the private `local/` directory on persistent storage.
 
+For an existing install, inspect `./pi inventory` privately. Check the
+source path for `/etc/nginx/nginx.conf` on the Media gateway and for
+`/app` on Library if enabled.
+
+| Where those files live | Which procedure applies |
+| --- | --- |
+| `local/releases/<module>/<digest>/` | Use a [reviewed update](updates.md). All three phone kits use these paths. For a [v1 or v2 upgrade to v3](updates.md#from-a-phone-kit), leave the containers running. |
+| `modules/anime/app` or `modules/media/nginx.conf` | Follow the one-time migration below **before** switching commits. |
+| Missing, mixed or unexpected paths | Stop and [reconcile the inventory](setup.md#existing-installations) with the recorded deployment. |
+
 Each Compose fragment pins the SHA-256 digest of its runtime files. The application,
 gateways, resolver settings and disabled media helpers mount private copies under
 `local/releases/<module>/<digest>/` read-only. A checkout change leaves those copies
@@ -19,6 +29,11 @@ then stages the new files before recreation. `./pi recreate` refuses changed pin
 Maintainers changing the runtime files should run `python3 -B scripts/releases.py --write`,
 review both Compose diffs, run `./scripts/validate.sh` and commit the pins with
 the source. This command changes tracked pins only.
+
+Keep an independent copy of each deployed release through the recovery
+window. The [backup](recovery.md#keep-these-off-the-pi) records release
+identities and archives writable data. It omits these read-only files and
+the optional [Chat model](../modules/chat/README.md#maintenance-and-recovery).
 
 ## One-time migration from direct checkout mounts
 

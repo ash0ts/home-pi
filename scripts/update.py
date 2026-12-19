@@ -58,8 +58,7 @@ def clean_commit():
         head = git('rev-parse', '--verify', 'HEAD^{commit}')
         if not REVISION.fullmatch(head):
             return None
-        if subprocess.run(['git', 'status', '--porcelain', '--untracked-files=all'],
-                          cwd=ROOT, capture_output=True, text=True, timeout=30).stdout.strip():
+        if git('status', '--porcelain', '--untracked-files=all'):
             return None
         return head
     except (ConfigError, OSError, subprocess.SubprocessError):

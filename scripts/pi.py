@@ -16,7 +16,8 @@ def main(argv=None):
     if not args or args[0] in ("-h", "--help", "help"):
         print("""Home Pi    ./pi COMMAND [options]    ./pi help COMMAND
 
-Guided setup   ./pi guide --dry-run      Preview the personal installation
+Phone setup    ./pi guide --from-phone --dry-run   Preview without publishing admin pages
+Mac and phone  ./pi guide --dry-run      Preview the Mac and phone installation
 Before setup   ./pi modules --catalog    Browse apps and their guides
 Running Pi     ./pi doctor --summary     Find the next action
 After sign-in  ./pi access bookmarks     Find private links and Kodi settings
@@ -26,8 +27,9 @@ Apps           modules  plan  enable  disable  stop-media  prepare-chat
 Checks         doctor  status  review  inventory  access
 Maintenance    backup  restore  recreate  update
 
-For Library use the module ID anime. See docs/personal-setup.md for the
-phone and projector. Use docs/setup.md for an existing installation.""")
+For Library use the module ID anime. See docs/phone-setup.md for phone setup
+and optional apps, docs/personal-setup.md for a Mac and projector, or
+docs/setup.md for an existing installation.""")
         return 0
     command, rest = args[0], args[1:]
     try:

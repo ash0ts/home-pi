@@ -1,14 +1,11 @@
 # Remaining work
 
-The original implementation and selected extensions merged through
-[`8670510`](https://github.com/ash0ts/home-pi/commit/8670510):
-[network setup (#10)](https://github.com/ash0ts/home-pi/pull/10),
-[Home Assistant (#11)](https://github.com/ash0ts/home-pi/pull/11) and
-[Syncthing (#12)](https://github.com/ash0ts/home-pi/pull/12), following the baseline
-and [agent handoff (#9)](https://github.com/ash0ts/home-pi/pull/9).
-The [documentation follow-up](https://github.com/ash0ts/home-pi/pull/14)
-landed at `025316d`. The connected-household work builds on that revision.
-See [delivery evidence](implementation-status.md) for checks and limits.
+The [phone setup and playback work (#16)](https://github.com/ash0ts/home-pi/pull/16)
+and [owner Library, offline reading and Chat (#17)](https://github.com/ash0ts/home-pi/pull/17)
+are merged. For [phone kit v3](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v3)
+use the [fresh setup](phone-setup.md) or the [existing installation procedure](updates.md#from-a-phone-kit).
+See [delivery evidence](implementation-status.md)
+for the difference between a kit snapshot, source commit and later checkout changes.
 
 **Before deployment**, use a clean reviewed revision for the [updater](updates.md). Start
 the [live checklist](#ordered-checklist) with inventory. Use [first boot](setup.md#if-your-pi-is-not-set-up-yet)
@@ -58,6 +55,9 @@ The live checks above require verification on the intended hardware.
 
 - [x] Add [phone setup](phone-setup.md), earlier-installation checks and
   separate spare preparation. Test device changes and private login boundaries.
+- [x] Separate phone setup, Mac setup and [existing kit updates](updates.md#from-a-phone-kit).
+  Check interrupted phone setup, Library search after a comic import and
+  guest Wi-Fi names with spaces in isolated fixtures.
 - [ ] Test recovery of an earlier installation, including existing accounts
   and a restore from an independent backup.
   Verify Imager, the phone’s SSH forwards and denied admin routes on a spare.
@@ -141,7 +141,7 @@ Use the repository [home-pi skill](../.agents/skills/home-pi/SKILL.md). A new se
 
 > Read AGENTS.md, the home-pi skill and docs/TODO.md. Verify the current branch/PR and delivery evidence, then continue the first unchecked item whose inputs and authorization are available. Keep the change small and use existing tools/runbooks. Do not repeat completed implementation or turn repository work into live deployment. Update the checklist with observed evidence and leave a concrete next action.
 
-Current handoff: the last owner hardware report was in October. Treat the
-current deployment as unverified. Browse the catalog offline or use
-`./pi doctor --summary` on a confirmed, configured host. No hardware access is
-needed for the household templates or isolated repository work.
+**Next hardware step.** [Check the original before booting or writing](phone-setup.md#check-first).
+If the Pi is off, keep the original card aside and use only the spare. If
+already running, verify the host before inventory. The installed version,
+accounts, network policy and recovery status remain unknown.
