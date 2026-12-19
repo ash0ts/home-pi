@@ -6,18 +6,19 @@ from datetime import datetime, timedelta, timezone
 import http.client
 import ipaddress
 import json
-import os
 from pathlib import Path
 import re
 import shutil
 import ssl
+import stat
 import subprocess
 import sys
 import time
 
 import access
 import modules
-from service_config import check_engine_version
+import releases
+from service_config import verify_secret_mounts, check_engine_version
 from lib.config import ConfigError, ROOT, atomic_write, command_lock, docker, load_env, reject_root, run_compose
 from lib.recovery import WRITER_MARKER, full_backup_status
 
@@ -147,11 +148,13 @@ def http_endpoint(service, model, routes=None):
     if service not in routes:
         return None
     _, scheme, path, _ = routes[service]
-    owner = modules.network_owner(service, model["services"])
-    ports = model["services"][owner].get("ports", [])
-    if len(ports) != 1 or ports[0].get("protocol", "tcp") != "tcp" or ports[0].get("host_ip") != "127.0.0.1":
+    try:
+        port = modules.route_backend(service, model["services"])
+    except ConfigError:
         return None
-    value = str(ports[0].get("published", ""))
+    if port.get("host_ip") != "127.0.0.1":
+        return None
+    value = str(port.get("published", ""))
     if value.isdigit() and 0 < int(value) <= 65535:
         return int(value), scheme.removesuffix("+insecure"), HEALTH_PATHS.get(service, path)
     return None
@@ -167,12 +170,16 @@ def http_observation(service, endpoint):
         if scheme == "https":
             # These two upstream backends use self-signed certificates. This checks
             # local liveness only; never claim external TLS trust or proxy auth.
-            context = ssl._create_unverified_context() if service in {"webtop", "portainer"} else ssl.create_default_context()
+            local_probe = (service, port, path) in {("webtop", 3002, "/"), ("portainer", 9443, "/api/status")}
+            context = ssl._create_unverified_context() if local_probe else ssl.create_default_context()
             connection = http.client.HTTPSConnection("127.0.0.1", port, timeout=3, context=context)
         else:
             connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
         connection.request("GET", path)
         code = connection.getresponse().status
+        if service in access.MEDIA_LISTENER_PROBES and code != 401:
+            return check("http." + service, "FAIL", "The media endpoint did not require its expected login.",
+                         "Keep the media route private and verify both gateway password files and the gateway configuration.", module=service)
         ready = 200 <= code < 400 or code in {401, 403}
         detail = "Local backend responded; authenticated use and private HTTPS trust are separate checks."
         if code in {401, 403}:
@@ -305,7 +312,8 @@ def disk_observations(mounts):
     return result
 
 
-OWNERSHIP_TARGETS = {"webtop": "/config", "speedtest-tracker": "/config", "syncthing": "/var/syncthing"}
+OWNERSHIP_TARGETS = {"webtop": "/config", "speedtest-tracker": "/config", "syncthing": "/var/syncthing",
+                     "torrserver": "/config", "anime": "/data"}
 
 
 def ownership_observation(service, spec, mounts):
@@ -318,10 +326,21 @@ def ownership_observation(service, spec, mounts):
             uid_str, gid_str = str(spec["user"]).split(":", 1)
             owner = int(uid_str), int(gid_str)
         mount = next(item for item in mounts if item.get("Destination") == target)
-        metadata = Path(mount["Source"]).stat()
-        okay = (metadata.st_uid, metadata.st_gid) == owner
+        path = Path(mount["Source"])
+        metadata = path.lstat()
+        okay = (metadata.st_uid, metadata.st_gid) == owner and stat.S_ISDIR(metadata.st_mode)
+        if service in {"anime", "torrserver"}:
+            okay &= not path.parent.is_symlink() and stat.S_IMODE(metadata.st_mode) == 0o700
+        if service == "anime":
+            try:
+                info = (path / "owner.json").lstat()
+            except FileNotFoundError:
+                pass  # A new library has no persisted owner settings yet.
+            else:
+                okay &= (stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                         and stat.S_IMODE(info.st_mode) == 0o600 and (info.st_uid, info.st_gid) == owner)
         return check("ownership." + service, "PASS" if okay else "FAIL",
-                     "Config mount directory matches declared PUID/PGID." if okay else "Config mount directory does not match declared PUID/PGID.",
+                     "Config mount directory matches declared PUID/PGID." if okay else "Config ownership, file type or private permissions differ from the expected settings.",
                      "" if okay else "Inspect current data ownership before changing it; preserve existing state and use this service's supported migration.", module=service)
     except (KeyError, ValueError, OSError, StopIteration, TypeError):
         return check("ownership." + service, "NEEDS_CONFIGURATION", "Config mount ownership could not be verified on this host.",
@@ -402,17 +421,79 @@ def listener_observation(service, container_id, spec):
     elif spec.get("ports"):
         response = docker("inspect", "--format", "{{json .NetworkSettings.Ports}}", container_id, check=False)
         try:
-            actual = {(port, binding["HostIp"], str(binding["HostPort"]))
-                      for port, bindings in json.loads(response.stdout).items() for binding in (bindings or [])}
-            expected = {(str(port["target"]) + "/" + port.get("protocol", "tcp"), port["host_ip"], str(port["published"])) for port in spec["ports"]}
-            okay = response.returncode == 0 and actual == expected
-        except (ValueError, KeyError, TypeError, AttributeError):
+            okay = response.returncode == 0 and access.bindings_match(spec["ports"], json.loads(response.stdout))
+        except ValueError:
             okay = False
     else:
         return None
     return check("listeners." + service, "PASS" if okay else "FAIL",
                  "Effective listeners match declared access configuration; remote denial remains untested." if okay else "Effective listeners differ from declared access configuration or could not be read.",
                  "" if okay else "Review actual listeners and recreate only this service after validating the access recovery route.", module=service)
+
+
+def media_observations(service, container_id, model, mounts):
+    """Inspect running boundaries separately from HTTP liveness and device policy."""
+    spec = model['services'][service]
+    results = []
+
+    def report(name, okay, evidence, action, *, required=True):
+        results.append(check(name + '.' + service, 'PASS' if okay else 'FAIL',
+                             evidence if okay else 'Could not confirm ' + name + ' for ' + service + '.',
+                             '' if okay else action, module=service, required=required))
+
+    if service in releases.MOUNTS:
+        try:
+            releases.verify_mounts(ROOT, service, mounts, spec)
+            verified = True
+        except (ConfigError, OSError):
+            verified = False
+        report('release', verified, 'Verified running release files against the checkout pins.',
+               'Hold changes and review docs/release-snapshots.md. Keep the deployed files intact.')
+    if service in access.MEDIA_LISTENER_PROBES:
+        try:
+            access.verify_media_listener(service, http_endpoint(service, model)[0])
+            verified = True
+        except (ConfigError, TypeError):
+            verified = False
+        report('gateway', verified, 'Expected login and listener boundaries observed locally.',
+               'Check both owner routes and the playback-only route before granting device access.')
+    if service in {'torrserver', 'media-gateway', 'anime-bridge', 'anime', 'webtop'}:
+        expected = 'none'
+        if service != 'anime':
+            owner = run_compose('ps', '--quiet', 'gluetun' if service == 'webtop' else 'media-vpn').stdout.strip()
+            if not re.fullmatch('[a-f0-9]{64}', owner):
+                raise ConfigError('Cannot identify the active VPN namespace.')
+            expected = 'container:' + owner
+        actual = docker('inspect', '--format', '{{.HostConfig.NetworkMode}}', container_id).stdout.strip()
+        report('namespace', actual == expected, 'Expected container network namespace observed.',
+               'Check the application and its network namespace before using it.')
+    if service == 'anime-gateway':
+        expected = model['networks']['anime-private']
+        actual = docker('inspect', '--format', '{{.HostConfig.NetworkMode}}', container_id).stdout.strip()
+        verified = False
+        if actual and actual == expected.get('name'):
+            template = '[{{json .Driver}},{{json .Options}},{{len .Containers}},{{json .EnableIPv6}}]'
+            driver, options, members, ipv6 = json.loads(docker('network', 'inspect', '--format', template, actual).stdout)
+            verified = (driver == 'bridge' and members == 1 and ipv6 is False and isinstance(options, dict)
+                        and all(options.get('com.docker.network.bridge.' + flag) == 'false'
+                                for flag in ('enable_icc', 'enable_ip_masquerade')))
+        report('namespace', verified, 'The owner gateway uses its dedicated bridge.',
+               'Check the dedicated network, peer isolation and gateway bindings.')
+    if spec.get('secrets'):
+        try:
+            verify_secret_mounts(model, service, mounts, container_id)
+            verified = True
+        except (ConfigError, OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+            verified = False
+        report('secrets', verified, 'Running private mounts match the configured mode-0600 files.',
+               'Check owner, links and mode. Recreate the affected services after a credential change.')
+    if service == 'anime':
+        response = docker('exec', container_id, 'python', '-B', '/app/server.py', '--sources',
+                          check=False, timeout=8)
+        report('providers', response.returncode == 0, 'Every active source has a recent successful check.',
+               'Open Library and review Sources. Wait for a full poll before approving releases.',
+               required=False)
+    return results
 
 
 def collect(env, model, services):
@@ -441,6 +522,8 @@ def collect(env, model, services):
                 results.extend(dns_observations(env))
             if service == "tailscale":
                 results.append(tailscale_observation(container_id))
+            if service in releases.MOUNTS or service in {"media-vpn", "gluetun", "webtop"}:
+                results.extend(media_observations(service, container_id, model, service_mounts))
             if service in OWNERSHIP_TARGETS:
                 results.append(ownership_observation(service, model["services"][service], service_mounts))
         except (ConfigError, OSError, ValueError, TypeError):
@@ -495,11 +578,15 @@ def print_summary(report, operations=False):
         print("No outstanding checks in this report.")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    output = parser.add_mutually_exclusive_group()
-    output.add_argument("--json", action="store_true")
-    output.add_argument("--summary", action="store_true", help="Show issues and the next action in plain language.")
+def main(argv=None, *, status=False):
+    parser = argparse.ArgumentParser(prog="pi status" if status else "pi doctor",
+                                     description="Print the doctor report as JSON." if status else __doc__)
+    if status:
+        parser.add_argument("--json", action="store_true", default=True, help=argparse.SUPPRESS)
+    else:
+        output = parser.add_mutually_exclusive_group()
+        output.add_argument("--json", action="store_true")
+        output.add_argument("--summary", action="store_true", help="Show issues and the next action in plain language.")
     review = parser.add_mutually_exclusive_group()
     review.add_argument("--home-baseline", action="store_true", help="Fail while required owner/network observations remain unverified.")
     review.add_argument("--operations", action="store_true", help="Check all services, storage, Engine, backups and private routes independently of the owner review.")

@@ -132,7 +132,7 @@ core DNS/Tailscale container IDs remain unchanged.
 These checks are NOT RUN on the household setup. Keep dated observations in
 ignored `local/` and update [TODO](../../docs/TODO.md) when they exist.
 
-Sources: [upstream Docker image](https://github.com/syncthing/syncthing/blob/v2.1.5/README-Docker.md),
+Sources: [upstream Docker image](https://github.com/syncthing/syncthing/blob/v2.2.0/README-Docker.md),
 [configuration](https://docs.syncthing.net/users/config.html),
 [command options](https://docs.syncthing.net/users/syncthing.html),
 [relay security](https://docs.syncthing.net/users/relaying.html), and

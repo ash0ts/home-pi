@@ -23,9 +23,14 @@ jobs:
       - name: Static Compose and shell validation (dummy configuration)
         run: ./scripts/validate.sh
       - name: Shell formatting
-        run: shfmt -d -i 2 -ci setup.sh pi scripts/*.sh scripts/lib/*.sh tests/*.sh
+        run: shfmt -d -i 2 -ci setup.sh pi 'Set up Home Pi.command' scripts/*.sh scripts/lib/*.sh tests/*.sh
       - name: YAML lint
         run: yamllint docker-compose.yaml modules .github/workflows .yamllint.yaml docs/household
+      - name: Check Library browser scripts
+        run: |
+          node --check modules/anime/app/app.js
+          node --check modules/anime/app/shelf.js
+          node --check tests/library_browser.cjs
       - name: Check offline guide sources and exports
         run: python3 -B docs/guide/build.py --check
       - name: Immutable image and ARM64 manifest verification

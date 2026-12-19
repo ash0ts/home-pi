@@ -103,7 +103,7 @@ def restore_snapshot(snapshot_id, target, allow_local_repository=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog='pi restore', description=__doc__)
     parser.add_argument('snapshot_id')
     parser.add_argument('target')
     parser.add_argument('--allow-local-repository', action='store_true')

@@ -2,11 +2,13 @@
 """Own explicit private HTTPS listeners without resetting unrelated Tailscale Serve configuration."""
 import argparse
 from contextlib import nullcontext
+import http.client
 import ipaddress
 import json
 import re
 import stat
 import sys
+from urllib.parse import urlsplit
 from lib.config import ROOT, ConfigError, atomic_write, command_lock, docker, load_env, reject_root, run_compose
 
 CORE_ROUTES = {
@@ -58,30 +60,36 @@ def route_definitions(model, entries=None):
 
 
 def desired_routes(model, env):
-    from modules import network_owner
+    from modules import network_owner, route_backend
     hostname = env.get('TAILNET_HOSTNAME', '').rstrip('.')
     if not re.fullmatch(r'[a-z0-9][a-z0-9.-]*\.ts\.net', hostname):
         raise ConfigError('Set TAILNET_HOSTNAME to the actual enrolled node DNS name before planning HTTPS routes.')
     validate_access(model, env)
     routes = []
-    ports = set()
+    ports, backends = set(), set()
     for service, (https_port, scheme, path, enroll) in route_definitions(model).items():
         if service not in model['services']:
             continue
         source_service = network_owner(service, model['services'])
+        binding = {}
         if service == 'pihole':
             backend = 8081
         else:
-            published = model['services'][source_service].get('ports', [])
-            if len(published) != 1 or published[0].get('host_ip') != '127.0.0.1' or published[0].get('protocol', 'tcp') != 'tcp':
+            published = route_backend(service, model['services'])
+            if published.get('host_ip') != '127.0.0.1':
                 raise ConfigError('Serve requires one declared loopback backend; explicit LAN listeners need their own tested HTTPS design.')
-            backend = int(published[0]['published'])
+            backend = int(published['published'])
+            if len(model['services'][source_service]['ports']) > 1:
+                binding['container_port'] = int(published['target'])
         if https_port in ports:
             raise ConfigError('Duplicate private HTTPS port in service metadata.')
+        if backend in backends:
+            raise ConfigError('Private routes must use distinct backends. Check the selected Compose revision.')
         ports.add(https_port)
+        backends.add(backend)
         routes.append({'service': service, 'port': https_port, 'target': f'{scheme}://127.0.0.1:{backend}',
                        'url': f'https://{hostname}' + (f':{https_port}' if https_port != 443 else '') + path,
-                       'hostname': hostname, 'enrollment_required': enroll, 'source_service': source_service})
+                       'hostname': hostname, 'enrollment_required': enroll, 'source_service': source_service, **binding})
     return routes
 
 
@@ -148,6 +156,8 @@ def validate_routes(routes):
         normalized_target(row['target'])
         if 'source_service' in row and (not isinstance(row['source_service'], str) or not re.fullmatch(r'[a-z][a-z0-9-]*', row['source_service'])):
             raise ConfigError('Invalid source service identity.')
+        if 'container_port' in row and (type(row['container_port']) is not int or not 1 <= row['container_port'] <= 65535):
+            raise ConfigError('Invalid private route container port.')
     return routes
 
 
@@ -170,6 +180,69 @@ def _validate_listener_maps(config):
             match = isinstance(key, str) and re.fullmatch(pattern, key)
             if not match or int(match[1]) > 65535 or (field == 'AllowFunnel' and type(value) is not bool):
                 raise ConfigError('Invalid Serve listener entry.')
+
+
+def _local_port(target, bind_ip):
+    """Identify a local Serve destination without resolving any private names."""
+    if not isinstance(target, str) or not target:
+        raise ConfigError('Invalid Serve destination.')
+    if target.startswith('unix:'):
+        return None
+    if any(ch.isspace() for ch in target):
+        raise ConfigError('Invalid Serve destination.')
+    if re.fullmatch(r'[0-9]+', target):
+        target = 'localhost:' + target
+    try:
+        parsed = urlsplit(target if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*://', target) else '//' + target)
+        host = (parsed.hostname or '').rstrip('.')
+        port = parsed.port
+    except ValueError:
+        raise ConfigError('Invalid Serve destination.') from None
+    if port is None:
+        port = {'http': 80, 'https': 443, 'https+insecure': 443}.get(parsed.scheme)
+    if host in ('', 'localhost', bind_ip) or host.endswith('.localhost'):
+        return port
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return None
+    address = getattr(address, 'ipv4_mapped', None) or address
+    return port if address.is_loopback or address.is_unspecified else None
+
+
+def _serve_targets(config, depth=0):
+    """Only a node's top-level root proxy can be an owned Serve route."""
+    _validate_listener_maps(config)
+    for listener in config.get('TCP', {}).values():
+        if not isinstance(listener, dict):
+            raise ConfigError('Invalid Serve TCP listener.')
+        if 'TCPForward' in listener:
+            yield listener['TCPForward'], None
+    for endpoint, web in config.get('Web', {}).items():
+        if not isinstance(web, dict) or not isinstance(web.get('Handlers', {}), dict):
+            raise ConfigError('Invalid Serve web-handler schema.')
+        for path, handler in web.get('Handlers', {}).items():
+            if not isinstance(handler, dict):
+                raise ConfigError('Invalid Serve web handler.')
+            if 'Proxy' in handler:
+                yield handler['Proxy'], endpoint if depth == 0 and path == '/' else None
+    for group in ('Foreground', 'Services'):
+        children = config.get(group, {})
+        if not isinstance(children, dict) or (children and depth >= 2):
+            raise ConfigError('Invalid nested Serve configuration.')
+        for child in children.values():
+            yield from _serve_targets(child, depth + 1)
+
+
+def _check_backend(config, backend, allowed_root=None, bind_ip='127.0.0.1'):
+    for target, root in _serve_targets(config):
+        if _local_port(target, bind_ip) == backend and (not allowed_root or root != allowed_root):
+            raise ConfigError('Another Serve handler points to this backend. Review existing routes before continuing.')
+
+
+def _check_aliases(config, route):
+    backend = int(normalized_target(route['target']).rsplit(':', 1)[1])
+    _check_backend(config, backend, f"{route['hostname']}:{route['port']}")
 
 
 def current_proxy(config, hostname, port):
@@ -201,10 +274,63 @@ def current_proxy(config, hostname, port):
     return normalized_target(handler['Proxy'])
 
 
-def verify_sources(routes):
+MEDIA_LISTENER_PROBES = {
+    'torrserver': [('GET', '/', 404), ('PROPFIND', '/dav/', 401)],
+    'media-gateway': [('GET', '/', 401), ('GET', '/dav', 404), ('PROPFIND', '/dav/', 404),
+                      ('GET', '/anime/', 404)],
+    'anime-gateway': [('GET', '/', 401), ('GET', '/health', 200)],
+}
+
+
+def verify_media_listener(service, port):
+    """Fail closed when ports are swapped, a route leaked, or an old app still answers."""
+    for method, path, expected in MEDIA_LISTENER_PROBES[service]:
+        connection = http.client.HTTPConnection('127.0.0.1', int(port), timeout=3)
+        try:
+            connection.request(method, path, headers={'Depth': '0'})
+            response = connection.getresponse()
+            if response.status != expected or (path == '/health' and response.read(64) != b'{"protocol":2}'):
+                raise ConfigError('Playback, queue or Library returned an unexpected response. Check gateway isolation.')
+        except (OSError, http.client.HTTPException):
+            raise ConfigError('Cannot verify the private media listener. Check the gateway.') from None
+        finally:
+            connection.close()
+
+
+def bindings_match(ports, bindings):
+    """Compare every published mapping, including siblings on a shared namespace."""
+    try:
+        expected = sorted((str(p['target']) + '/' + p.get('protocol', 'tcp'), p['host_ip'], str(p['published']))
+                          for p in ports)
+        actual = []
+        for target, rows in bindings.items():
+            if rows is None:  # Docker reports exposed but unpublished ports as null.
+                continue
+            if not isinstance(rows, list):
+                return False
+            actual.extend((target, b['HostIp'], str(b['HostPort'])) for b in rows)
+        return expected == sorted(actual)
+    except (AttributeError, KeyError, TypeError):
+        return False
+
+
+def verify_sources(routes, model=None):
     """Verify selected running container bindings before publishing private routes."""
+    from modules import network_owner, route_backend
+    if routes and model is None:
+        # Rollback has only a saved route record. Re-read the restored selection
+        # instead of treating a historical binding as the complete declaration.
+        try:
+            model = json.loads(run_compose('config', '--format', 'json').stdout)
+        except ValueError:
+            raise ConfigError('Running source bindings cannot be verified.') from None
+    if routes and (not isinstance(model, dict) or not isinstance(model.get('services'), dict)):
+        raise ConfigError('Running source bindings cannot be verified.')
     for route in routes:
         service = route.get('source_service', route['service'])
+        services = model['services']
+        if route['service'] not in services or service != network_owner(route['service'], services):
+            raise ConfigError('Cannot confirm the current owner of this network namespace.')
         identifiers = run_compose('ps', '--quiet', service).stdout.split()
         if len(identifiers) != 1 or not re.fullmatch(r'[a-f0-9]{12,64}', identifiers[0]):
             raise ConfigError('Expected one running source container; no routes were changed.')
@@ -226,13 +352,13 @@ def verify_sources(routes):
                 raise ConfigError('Running Pi-hole administration differs from its intended loopback listener.')
         else:
             expected_port = normalized_target(route['target']).rsplit(':', 1)[1]
-            bindings = observed.get('ports') or {}
-            if not isinstance(bindings, dict):
-                raise ConfigError('Invalid running source port bindings.')
-            matches = [binding for key, rows in bindings.items() if key.endswith('/tcp') for binding in (rows or [])
-                       if isinstance(binding, dict) and binding.get('HostPort') == expected_port]
-            if not matches or any(binding.get('HostIp') != '127.0.0.1' for binding in matches):
+            backend = route_backend(route['service'], services)
+            if (not bindings_match(services[service]['ports'], observed.get('ports'))
+                    or backend['host_ip'] != '127.0.0.1' or str(backend['published']) != expected_port
+                    or ('container_port' in route and str(backend['target']) != str(route['container_port']))):
                 raise ConfigError('Running source bindings differ from the intended loopback backend; no routes were changed.')
+            if route['service'] in MEDIA_LISTENER_PROBES:
+                verify_media_listener(route['service'], expected_port)
 
 
 def enrolled_services():
@@ -278,6 +404,7 @@ def _check_route(route, owned, enrolled, config):
         raise ConfigError('This service already owns a different port. Review the old listener before changing ports.')
     if current and (not previous or current != normalized_target(previous['target'])):
         raise ConfigError('Serve listener exists outside matching recorded ownership; it was preserved.')
+    _check_aliases(config, route)
     return pending, current
 
 
@@ -286,11 +413,14 @@ def check_unpublished(model, env, added):
     if not env.get('TAILNET_HOSTNAME'):
         # A missing local hostname does not mean Serve is empty. No hostname
         # can be trusted here, so reject handlers for ANY node on these ports.
-        ports = [spec[0] for service, spec in route_definitions(model).items() if service in added]
+        from modules import route_backend
+        ports = {service: spec[0] for service, spec in route_definitions(model).items() if service in added}
         if ports:
             config = _serve_status(ts_container())
-            for port in ports:
+            for service, port in ports.items():
                 current_proxy(config, '', port)
+                backend = route_backend(service, model['services'])
+                _check_backend(config, int(backend['published']), bind_ip=backend['host_ip'])
         return
     routes = [route for route in desired_routes(model, env) if route['service'] in added]
     if not routes:
@@ -299,6 +429,7 @@ def check_unpublished(model, env, added):
     for route in routes:
         if route['hostname'] != hostname or current_proxy(config, hostname, route['port']) is not None:
             raise ConfigError('Verify the enrolled node and clear unexpected listeners using docs/access.md before enabling this module.')
+        _check_aliases(config, route)
 
 
 def audit_routes(model, env):
@@ -373,14 +504,17 @@ def _set_listener(container, route, *, enable):
     args = ('--bg', port, route['target']) if enable else (port, 'off')
     try:
         docker('exec', container, 'tailscale', 'serve', *args)
-        current = current_proxy(_serve_status(container), route['hostname'], route['port'])
+        config = _serve_status(container)
+        current = current_proxy(config, route['hostname'], route['port'])
+        if enable:
+            _check_aliases(config, route)
     except (ConfigError, OSError, UnicodeError):
         raise PartialRouteError('A Serve change was not confirmed. Inspect private status before retrying.') from None
     if current != (normalized_target(route['target']) if enable else None):
         raise PartialRouteError('Serve change was not confirmed. Check the listener and recorded ownership before retrying.')
 
 
-def apply_routes(routes, *, created=None):
+def apply_routes(routes, *, created=None, model=None):
     validate_routes(routes)
     owned, enrolled = _private_routes()
     container, actual_host, config = _serve_snapshot()
@@ -394,13 +528,14 @@ def apply_routes(routes, *, created=None):
             continue
         eligible.append(route)
     # Validate every intended mutation and source before the first Serve write.
-    verify_sources(eligible)
+    verify_sources(eligible, model=model)
     for route in eligible:
         # Recheck this listener for a concurrent owner change after preflight.
         latest = _serve_status(container)
         before = current_proxy(config, actual_host, route['port'])
         if current_proxy(latest, actual_host, route['port']) != before:
             raise ConfigError('Serve ownership changed during preflight; no further routes were changed.')
+        _check_aliases(latest, route)
         _set_listener(container, route, enable=True)
         if created is not None and before is None:
             # Keep proof of this exact write even if saving ownership fails.
@@ -480,6 +615,8 @@ def module_routes(action, module_ids, *, changes=None):
     entries = catalog()
     if action not in {'enable', 'disable'} or not isinstance(module_ids, list) or any(not isinstance(mid, str) or mid not in entries for mid in module_ids):
         raise ConfigError('Unknown module route action or module ID; no routes were changed.')
+    if not any(entries[mid]['access'] for mid in module_ids):
+        return {'status': 'PASS', 'scope': 'route-configuration-only'}
     services = [service for mid in module_ids for service in entries[mid]['services']]
     if action == 'disable':
         return remove_routes(services, removed=changes)
@@ -487,7 +624,7 @@ def module_routes(action, module_ids, *, changes=None):
     if not env.get('TAILNET_HOSTNAME'):
         return {'status': 'NEEDS_CONFIGURATION', 'next_action': 'Configure private HTTPS routes after first-run enrollment.'}
     model = json.loads(run_compose('config', '--format', 'json').stdout)
-    return apply_routes([r for r in desired_routes(model, env) if r['service'] in services], created=changes)
+    return apply_routes([r for r in desired_routes(model, env) if r['service'] in services], created=changes, model=model)
 
 
 def enrollable_services(entries=None):
@@ -507,8 +644,9 @@ def enroll_services(services, dry_run=False):
                 'next_action': 'Dry run only; no enrollment state was read or written.'}
     updated = sorted(enrolled_services() | set(services))
     atomic_write(ROOT / 'local/access-enrollment.json', json.dumps({'services': updated}, indent=2) + '\n')
+    scope = ' '.join(sorted(set(services)))
     return {'schema_version': 1, 'enrolled': updated, 'dry_run': False,
-            'next_action': 'Run ./pi access apply to publish routes for selected enrolled services.'}
+            'next_action': f'Review ./pi access plan {scope} before publishing with ./pi access apply {scope}.'}
 
 
 def unenroll_services(services, dry_run=False):
@@ -525,24 +663,29 @@ def unenroll_services(services, dry_run=False):
     return {'schema_version': 1, 'enrolled': updated, 'dry_run': False}
 
 
-def homer_cards(model, env):
+def _bookmark_titles():
     from modules import catalog
-    entries = catalog()
     titles = {'homer': 'Home', 'pihole': 'Pi-hole admin'}
+    for meta in catalog().values():
+        for item in meta['access']:
+            titles[item['service']] = item['title']
+    return titles
+
+
+def homer_cards(model, env):
+    titles = _bookmark_titles()
     icons = {'home-assistant': 'fas fa-house', 'freshrss': 'fas fa-book', 'webtop': 'fas fa-globe',
+             'media-gateway': 'fas fa-film', 'anime-gateway': 'fas fa-tv',
              'pihole': 'fas fa-shield-halved', 'uptime-kuma': 'fas fa-heart-pulse',
              'speedtest-tracker': 'fas fa-gauge-high', 'netdata': 'fas fa-chart-line',
              'portainer': 'fas fa-cubes', 'dozzle': 'fas fa-file-lines', 'syncthing': 'fas fa-folder-tree'}
     subtitles = {'home-assistant': 'Open Home Assistant', 'freshrss': 'Pick up a saved story',
                  'webtop': 'Open isolated browser'}
-    for meta in entries.values():
-        for item in meta['access']:
-            titles[item['service']] = item['title']
     household_services = {'home-assistant', 'freshrss', 'webtop'}
     household, owner_only = [], []
     for route in desired_routes(model, env):
         service = route['service']
-        if service == 'homer':
+        if service in {'homer', 'torrserver'}:
             continue
         card = {'service': service, 'name': titles.get(service, service),
                 'subtitle': subtitles.get(service, 'Owner bookmark'),
@@ -561,15 +704,51 @@ def homer_cards(model, env):
             'household': household, 'owner_bookmarks': owner_only}
 
 
+def bookmarks(model, env):
+    """Show the owner only links that match both Serve and local enrollment."""
+    status = {service: state for service, state, _, _ in audit_routes(model, env)}
+    if 'routes' in status or 'stale' in status:
+        raise ConfigError('Cannot verify private bookmarks. Check Tailscale enrollment and ./pi doctor --summary.')
+    titles = _bookmark_titles()
+    lines = []
+    for route in desired_routes(model, env):
+        name = route['service']
+        state = status.get(name)
+        if state == 'PASS' and name in MEDIA_LISTENER_PROBES:
+            try:
+                verify_media_listener(name, route['target'].rsplit(':', 1)[1])
+            except ConfigError:
+                state = 'FAIL'
+        if state == 'PASS' and name == 'torrserver':
+            lines.extend([f"{titles[name]}  WebDAV server (HTTPS)",
+                          f"  Server address  {route['hostname']}", f"  Port            {route['port']}",
+                          "  Remote path     dav/", "  Username        player"])
+        elif state == 'PASS':
+            lines.append(f"{titles[name]}  {route['url']}")
+        else:
+            message = 'not published' if state == 'SKIP' else 'check private access'
+            lines.append(f"{titles[name]}  ({message})")
+    return '\n'.join(lines)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['plan', 'apply', 'remove', 'enroll', 'unenroll', 'homer'])
-    parser.add_argument('positional_services', nargs='*', help=argparse.SUPPRESS)
+    parser = argparse.ArgumentParser(prog='pi access', description=__doc__, allow_abbrev=False)
+    parser.add_argument('command', choices=['plan', 'apply', 'remove', 'enroll', 'unenroll', 'homer', 'bookmarks'])
+    parser.add_argument('positional_services', nargs='*', metavar='SERVICE',
+                        help='Scope plan, apply, remove, enroll or unenroll to named services.')
     parser.add_argument('--services', nargs='+')
-    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--dry-run', action='store_true', help='Preview apply, remove, enroll or unenroll without Docker or writes.')
     parser.add_argument('--yaml', action='store_true', help='Print ready-to-paste Homer items YAML for the homer command.')
     args = parser.parse_args(argv)
     requested = list(dict.fromkeys([*(args.positional_services or []), *(args.services or [])]))
+    if args.command == 'bookmarks' and (requested or args.dry_run or args.yaml):
+        parser.error('Run ./pi access bookmarks without options. It reads live private route status.')
+    if args.yaml and args.command != 'homer':
+        parser.error('Only ./pi access homer accepts --yaml.')
+    if args.command == 'homer' and requested:
+        parser.error('Run ./pi access homer [--yaml] without service names.')
+    if args.dry_run and args.command in ('plan', 'homer'):
+        parser.error(f'./pi access {args.command} reads the Compose model and does not support --dry-run.')
     try:
         if args.command in ('enroll', 'unenroll'):
             if not requested:
@@ -582,7 +761,7 @@ def main(argv=None):
                     result = (enroll_services if args.command == 'enroll' else unenroll_services)(requested)
         elif args.command == 'remove':
             if not requested:
-                parser.error('remove requires explicit --services')
+                parser.error('remove requires one or more service names')
             reject_root()
             if args.dry_run:
                 result = {'schema_version': 1, 'dry_run': True, 'services': requested}
@@ -607,6 +786,9 @@ def main(argv=None):
             with command_lock() if args.command == 'apply' else nullcontext():
                 env = load_env()
                 model = json.loads(run_compose('config', '--format', 'json').stdout)
+                if args.command == 'bookmarks':
+                    print(bookmarks(model, env))
+                    return 0
                 if args.command == 'homer':
                     result = homer_cards(model, env)
                     if args.yaml:
@@ -621,7 +803,7 @@ def main(argv=None):
                     if args.command == 'plan':
                         result = {'schema_version': 1, 'routes': routes, 'changes_applied': False}
                     else:
-                        result = apply_routes(routes)
+                        result = apply_routes(routes, model=model)
         print(json.dumps(result, indent=2))
         return 0
     except (ConfigError, OSError, ValueError, KeyError, TypeError) as exc:

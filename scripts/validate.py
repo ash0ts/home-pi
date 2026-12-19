@@ -99,7 +99,8 @@ def validate():
     for name in ("bash", "shellcheck", "docker"):
         if not shutil.which(name):
             raise ConfigError(f"Static validation requires {name}. Install it before retrying.")
-    shells = [ROOT / "pi", ROOT / "setup.sh", *sorted((ROOT / "scripts").rglob("*.sh")), *sorted((ROOT / "tests").rglob("*.sh"))]
+    shells = [ROOT / "pi", ROOT / "setup.sh", ROOT / "Set up Home Pi.command",
+              *sorted((ROOT / "scripts").rglob("*.sh")), *sorted((ROOT / "tests").rglob("*.sh"))]
     for path in shells:
         subprocess.run(["bash", "-n", str(path)], cwd=ROOT, check=True)
     subprocess.run(["shellcheck", "-x", *map(str, shells)], cwd=ROOT, check=True)

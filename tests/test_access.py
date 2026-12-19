@@ -20,6 +20,63 @@ def model():
 
 
 class AccessTests(unittest.TestCase):
+    def test_personal_policy_separates_admin_queue_and_projector_by_device(self):
+        import ipaddress
+
+        private = Path(__file__).resolve().parents[1] / 'config/tailscale-personal-policy.example.json'
+        policy = json.loads(private.read_text())
+        self.assertEqual(policy['tagOwners'], {'tag:home-pi': ['owner@example.com']})
+        allowed = {
+            'owner-mac': {'homer', 'pihole', 'uptime-kuma', 'media-gateway', 'anime-gateway'},
+            'owner-phone': {'homer', 'media-gateway', 'anime-gateway'},
+            'projector': {'torrserver'},
+            'other-device': set(),
+        }
+        self.assertEqual(set(policy['hosts']), set(allowed))
+        addresses = {ipaddress.ip_address(value) for value in policy['hosts'].values()}
+        self.assertEqual(len(addresses), len(allowed))
+        self.assertTrue(all(ip in ipaddress.ip_network('100.64.0.0/10') for ip in addresses))
+
+        apps = set(access.CORE_ROUTES) | {entry['service'] for meta in modules.catalog().values()
+                                           for entry in meta['access']}
+        routes = access.route_definitions({'services': dict.fromkeys(apps)})
+        ports = {app: routes[app][0] for app in apps}
+        grants = {(src, dst, ip) for rule in policy['grants'] for src in rule['src']
+                  for dst in rule['dst'] for ip in rule['ip']}
+        self.assertEqual(grants, {(src, 'tag:home-pi', f'tcp:{ports[app]}')
+                                  for src, names in allowed.items() for app in names})
+        tests = {(row['src'], row['proto']): row for row in policy['tests']}
+        protected = {22, 53, 3001, 8080, 8081, 8090, 8091, 8092}
+        for src, names in allowed.items():
+            tcp = tests[src, 'tcp']
+            denied = protected | {ports[app] for app in apps - names}
+            self.assertEqual(set(tcp.get('accept', [])), {f'tag:home-pi:{ports[app]}' for app in names})
+            self.assertTrue({f'tag:home-pi:{port}' for port in denied} <= set(tcp['deny']))
+            self.assertIn('tag:home-pi:53', tests[src, 'udp']['deny'])
+
+    def test_bookmarks_hide_unpublished_conflicting_and_unverified_destinations(self):
+        current = model()
+        env = {'TAILNET_HOSTNAME': 'fixture.example.ts.net'}
+        current['services']['media-vpn'] = {'ports': [{'host_ip': '127.0.0.1', 'published': '8090'}]}
+        current['services']['media-gateway'] = {'network_mode': 'service:media-vpn'}
+        with patch.object(access, 'audit_routes') as audit, patch.object(access, 'verify_media_listener') as probe:
+            audit.return_value = [('homer', 'PASS', '', ''), ('pihole', 'FAIL', '', ''),
+                                  ('media-gateway', 'SKIP', '', '')]
+            result = access.bookmarks(current, env)
+            self.assertIn('Home  https://fixture.example.ts.net/', result)
+            self.assertIn('Media queue  (not published)', result)
+            self.assertNotIn('8443', result)
+            self.assertNotIn('8453', result)
+            probe.assert_not_called()
+            audit.return_value = [('media-gateway', 'PASS', '', '')]
+            self.assertIn('Media queue  https://fixture.example.ts.net:8453/', access.bookmarks(current, env))
+            probe.assert_called_once_with('media-gateway', '8090')
+            probe.side_effect = ConfigError('stale queue')
+            self.assertNotIn('8453', access.bookmarks(current, env))
+            audit.return_value = [('routes', 'NEEDS_CONFIGURATION', '', '')]
+            with self.assertRaises(ConfigError):
+                access.bookmarks(current, env)
+
     def test_policy_examples_match_private_routes_and_separate_dns(self):
         # Check the example files against the catalog. Live policy evaluation
         # still needs the owner's full policy and real tailnet identities.
@@ -138,6 +195,34 @@ class AccessTests(unittest.TestCase):
                 selection.initialize(existing=True)
             self.assertFalse((Path(directory)/'local/selection.json').exists())
 
+    def test_access_rejects_ignored_arguments_before_private_reads_or_mutations(self):
+        invalid = [[command, '--dry-run'] for command in ('plan', 'homer', 'bookmarks')]
+        invalid += [[command, '--yaml'] for command in ('apply', 'plan', 'remove', 'enroll', 'unenroll', 'bookmarks')]
+        invalid += [[command, *scope] for command in ('homer', 'bookmarks')
+                    for scope in (['homer'], ['--services', 'homer'])]
+        invalid += [['apply', '--serv', 'homer'], ['apply', '--services'], ['plan', 'homer', '--dry-run']]
+        with patch.object(sys, 'stderr'), patch.object(access, 'load_env', side_effect=AssertionError), \
+                patch.object(access, 'run_compose', side_effect=AssertionError), \
+                patch.object(access, 'command_lock', side_effect=AssertionError), \
+                patch.object(access, 'reject_root', side_effect=AssertionError), \
+                patch('service_config.check_docker_versions', side_effect=AssertionError):
+            for args in invalid:
+                with self.subTest(args=args), self.assertRaises(SystemExit) as error:
+                    access.main(args)
+                self.assertEqual(error.exception.code, 2)
+
+    def test_mutating_access_previews_are_offline_and_check_the_account(self):
+        with patch.object(access, 'reject_root') as guard, patch.object(access, 'command_lock', side_effect=AssertionError), \
+                patch.object(access, 'load_env', side_effect=AssertionError), patch.object(access, 'docker', side_effect=AssertionError), \
+                patch.object(access, 'run_compose', side_effect=AssertionError), patch.object(access, 'atomic_write', side_effect=AssertionError), \
+                patch('service_config.check_docker_versions', side_effect=AssertionError), patch('builtins.print') as output:
+            for command in ('enroll', 'unenroll', 'remove', 'apply'):
+                with self.subTest(command=command):
+                    guard.reset_mock()
+                    self.assertEqual(access.main([command, 'uptime-kuma', '--dry-run']), 0)
+                    guard.assert_called_once_with()
+                    self.assertTrue(json.loads(output.call_args.args[0])['dry_run'])
+
     def test_version_gate_blocks_publication_but_allows_planning_and_removal(self):
         with patch('service_config.check_docker_versions', side_effect=ConfigError('private-value')) as versions, \
                 patch.object(access, 'reject_root'), patch.object(access, 'command_lock') as lock, \
@@ -166,7 +251,7 @@ class AccessTests(unittest.TestCase):
                 patch.object(access, 'command_lock') as lock, patch('builtins.print'), \
                 patch.object(access, 'load_env', side_effect=lambda: events.append('env') or {'TAILNET_HOSTNAME': 'pi.fixture.ts.net'}), \
                 patch.object(access, 'run_compose', side_effect=lambda *args: events.append('model') or SimpleNamespace(stdout=json.dumps(model()))), \
-                patch.object(access, 'apply_routes', side_effect=lambda rows: events.append(rows[0]['service'])):
+                patch.object(access, 'apply_routes', side_effect=lambda rows, model: events.append(rows[0]['service'])):
             lock.return_value.__enter__.side_effect = lambda: events.append('enter')
             lock.return_value.__exit__.side_effect = lambda *args: events.append('exit')
             self.assertEqual(access.main(), 0)
@@ -220,6 +305,27 @@ class RouteMutationTests(unittest.TestCase):
     def mutations(self):
         return [call for call in self.calls if '--bg' in call or call[-1] == 'off']
 
+    def test_remove_and_unenroll_projector_preserves_private_queue(self):
+        queue = dict(self.route('media-gateway', 8453, 8090), source_service='media-vpn',
+                     container_port=8080, enrollment_required=True)
+        playback = dict(self.route('torrserver', 8454, 8091), source_service='media-vpn',
+                        container_port=8082, enrollment_required=True)
+        with patch.object(access, 'verify_sources'):
+            access.enroll_services(['media-gateway'])
+            self.assertEqual(access.apply_routes([queue, playback])['pending_enrollment'], ['torrserver'])
+            before = copy.deepcopy(self.config)
+            enrolled = access.enroll_services(['torrserver'])
+            self.assertIn('./pi access plan torrserver', enrolled['next_action'])
+            self.assertIn('./pi access apply torrserver', enrolled['next_action'])
+            self.assertNotIn('media-gateway', enrolled['next_action'])
+            self.assertEqual(access.apply_routes([playback])['status'], 'PASS')
+            self.assertEqual(set(self.config['TCP']), {'8453', '8454'})
+            access.remove_routes(['torrserver'])
+            access.unenroll_services(['torrserver'])
+        self.assertEqual(self.config, before)
+        self.assertEqual(access.enrolled_services(), {'media-gateway'})
+        self.assertEqual(access.owned_routes(self.root / 'local/routes-owned.json'), [queue])
+
     def audit(self, env=None):
         selected = model()
         selected['services'].update({'tailscale': {}, 'uptime-kuma': {'ports': [{'host_ip': '127.0.0.1', 'published': '3001'}]}})
@@ -242,6 +348,90 @@ class RouteMutationTests(unittest.TestCase):
         self.assertEqual(self.audit({}), {'homer': 'SKIP', 'pihole': 'SKIP', 'uptime-kuma': 'SKIP'})
         self.publish(self.route())
         self.assertEqual(self.audit({})['homer'], 'FAIL')  # Lost private records cannot hide a listener.
+
+    def test_backend_alias_blocks_enable_audit_and_apply_without_touching_serve(self):
+        kuma = dict(self.route('uptime-kuma', 8444, 3001), enrollment_required=True)
+        selected = model()
+        selected['services']['uptime-kuma'] = {'ports': [{'host_ip': '127.0.0.1', 'published': '3001', 'target': 3001}]}
+        endpoint = 'private-value.fixture.ts.net:10443'
+        def web(proxy, path='/'):
+            return {'TCP': {'10443': {'HTTPS': True}}, 'Web': {endpoint: {'Handlers': {path: {'Proxy': proxy}}}}}
+        def forward(address):
+            return {'TCP': {'10443': {'TCPForward': address, 'TerminateTLS': 'private-value'}}}
+        for cfg in (web(kuma['target']), web('https+insecure://localhost:3001/section', '/other'),
+                    web('localhost:3001/other?next=https://example.invalid/'), web('http://127.0.0.1:03001'),
+                    dict(web('3001'), AllowFunnel={endpoint: True}), forward('127.0.0.1:3001'),
+                    {'Foreground': {'session': web('localhost:3001')}},
+                    {'Services': {'svc:private-value': web('http://[::1]:3001/')}},
+                    {'Foreground': {'session': {'Services': {'svc:app': forward('[::ffff:127.0.0.1]:3001')}}}}):
+            with self.subTest(config=cfg), patch.object(access, 'verify_sources') as verify:
+                self.config = copy.deepcopy(cfg)
+                for env in ({}, {'TAILNET_HOSTNAME': kuma['hostname']}):
+                    with self.assertRaisesRegex(ConfigError, 'Another Serve handler'):
+                        access.check_unpublished(selected, env, ['uptime-kuma'])
+                    self.assertEqual(self.audit(env)['uptime-kuma'], 'FAIL')
+                with self.assertRaisesRegex(ConfigError, 'Another Serve handler'):
+                    access.apply_routes([self.route(), kuma], model=selected)
+                verify.assert_not_called()
+                self.assertEqual(self.config, cfg)
+                self.assertEqual(self.mutations(), [])
+
+    def test_reenable_checks_alias_on_an_explicit_lan_backend_before_enrollment(self):
+        selected = model()
+        selected['services']['uptime-kuma'] = {'ports': [{'host_ip': '192.0.2.10', 'published': '3001'}]}
+        self.publish(self.route(port=9110), 'http://192.0.2.10:3001')
+        with self.assertRaisesRegex(ConfigError, 'Another Serve handler'):
+            access.check_unpublished(selected, {}, ['uptime-kuma'])
+        self.assertEqual(self.mutations(), [])
+
+    def test_invalid_secondary_listener_blocks_checks_and_redacts_private_status(self):
+        for cfg in ({'Services': {'svc:example': {'TCP': {'9444': {'TCPForward': 'localhost:private-value'}}}}},
+                    {'Foreground': {'session': {'Web': {'other:9444': {'Handlers': {'/': {'Proxy': []}}}}}}},
+                    {'Services': ['private-value']}):
+            with self.subTest(config=cfg), patch.object(access, 'verify_sources') as verify:
+                self.config = cfg
+                self.assertEqual(self.audit()['homer'], 'FAIL')
+                with self.assertRaises(ConfigError) as failure:
+                    access.apply_routes([self.route()])
+                self.assertNotIn('private-value', str(failure.exception))
+                verify.assert_not_called()
+                self.assertEqual(self.mutations(), [])
+
+    def test_alias_blocks_owned_listener_but_preserves_removal(self):
+        row = self.route()
+        self.write_owned([row])
+        self.publish(row)
+        self.publish(self.route('other', 9898, 8080))
+        self.assertEqual(self.audit()['homer'], 'FAIL')
+        with self.assertRaisesRegex(ConfigError, 'Another Serve handler'):
+            access.apply_routes([row])
+        self.assertEqual(self.mutations(), [])
+        access.remove_routes(['homer'])
+        self.assertEqual(self.config['TCP'], {'9898': {'HTTPS': True}})
+        self.assertEqual(self.audit()['homer'], 'FAIL')
+
+    def test_backend_check_preserves_unrelated_services_paths_and_forwards(self):
+        self.config = {
+            'Web': {'other.fixture.ts.net:9191': {'Handlers': {
+                '/': {'Proxy': 'http://other.example:8080/'}, '/info': {'Text': 'private-value'},
+                '/docs': {'Proxy': 'localhost:9001/8080'}, '/static': {'Path': '/example'}}}},
+            'TCP': {'9191': {'HTTPS': True}, '9999': {'TCPForward': 'unix:/example app.sock'}},
+            'Services': {'svc:example': {'TCP': {'443': {'TCPForward': '127.0.0.1:9191'}}}},
+        }
+        before = copy.deepcopy(self.config)
+        self.assertEqual(self.audit()['homer'], 'SKIP')
+        with patch.object(access, 'verify_sources'):
+            access.apply_routes([self.route()])
+        self.assertEqual(self.audit()['homer'], 'PASS')
+        access.remove_routes(['homer'])
+        self.assertEqual(self.config, before)
+
+    def test_alias_created_during_source_verification_blocks_publish(self):
+        def concurrent(*args, **kwargs):
+            self.publish(self.route('private-value', 9898, 8080))
+        with patch.object(access, 'verify_sources', side_effect=concurrent), self.assertRaises(ConfigError):
+            access.apply_routes([self.route()])
+        self.assertEqual(self.mutations(), [])
 
     def test_unrecorded_disabled_listener_requires_review_and_blocks_reenable(self):
         row = self.route('home-assistant', 8451, 8123)
@@ -381,7 +571,7 @@ class RouteMutationTests(unittest.TestCase):
         self.assertEqual(self.audit()['homer'], 'FAIL')
         with patch.object(access, 'verify_sources') as verify:
             self.assertEqual(access.apply_routes([self.route()])['status'], 'PASS')
-        verify.assert_called_once_with([self.route()])
+        verify.assert_called_once_with([self.route()], model=None)
         self.assertEqual(len(self.mutations()), 1)
         self.assertEqual(self.audit()['homer'], 'PASS')
 
@@ -533,8 +723,43 @@ class RouteMutationTests(unittest.TestCase):
         observed = {'running': True, 'network': 'bridge', 'ports': {'80/tcp': [{'HostIp': '0.0.0.0', 'HostPort': '8080'}]}}
         with patch.object(access, 'run_compose', return_value=SimpleNamespace(stdout='b' * 64)), patch.object(access, 'docker', return_value=SimpleNamespace(stdout=json.dumps(observed))):
             with self.assertRaisesRegex(ConfigError, 'Running source bindings'):
-                access.verify_sources([self.route()])
+                access.verify_sources([self.route()], model=model())
         self.assertEqual(self.mutations(), [])
+
+    def test_extra_bindings_block_publication_even_with_the_expected_loopback(self):
+        expected = {'HostIp': '127.0.0.1', 'HostPort': '8080'}
+        bindings = {'8080/tcp': [expected], '4400/tcp': None}
+        def inspect(*args):
+            return SimpleNamespace(stdout=json.dumps(dict(running=True, network='bridge', ports=bindings)))
+        with patch.object(access, 'run_compose', return_value=SimpleNamespace(stdout='a' * 64)), \
+                patch.object(access, 'docker', side_effect=inspect):
+            access.verify_sources([self.route()], model=model())
+            for extra in ({'8080/tcp': [expected, {'HostIp': '192.0.2.10', 'HostPort': '9301'}]},
+                          {'8080/udp': [expected]}, {'8081/tcp': [expected]}, {'8080/tcp': [expected, expected]},
+                          {'8080/tcp': []}, {'8081/tcp': [{'HostIp': '::', 'HostPort': '9999'}]}):
+                with self.subTest(extra=extra), patch.dict(bindings, extra), self.assertRaisesRegex(ConfigError, 'source bindings'):
+                    access.verify_sources([self.route()], model=model())
+        self.assertEqual(self.mutations(), [])
+
+    def test_rollback_reloads_selected_bindings_before_republishing(self):
+        row = self.route()
+        bindings = {'8080/tcp': [{'HostIp': '127.0.0.1', 'HostPort': '8080'}]}
+        def compose(*args):
+            if args == ('config', '--format', 'json'):
+                return SimpleNamespace(stdout=json.dumps(model()))
+            self.assertEqual(args, ('ps', '--quiet', 'homer'))
+            return SimpleNamespace(stdout='a' * 64)
+        def inspect(*args):
+            if args[0] == 'inspect':
+                return SimpleNamespace(stdout=json.dumps(dict(running=True, ports=bindings)))
+            return self.docker(*args)
+        with patch('service_config.check_docker_versions'), patch.object(access, 'run_compose', side_effect=compose), \
+                patch.object(access, 'docker', side_effect=inspect):
+            with patch.dict(bindings, {'8444/tcp': [{'HostIp': '0.0.0.0', 'HostPort': '9301'}]}), self.assertRaises(ConfigError):
+                access.undo_module_routes('disable', [(row, True)])
+            self.assertEqual(self.mutations(), [])
+            access.undo_module_routes('disable', [(row, True)])
+            self.assertEqual(len(self.mutations()), 1)
 
     def test_unknown_module_action_makes_no_external_calls(self):
         fake = SimpleNamespace(catalog=lambda: {'known': {'services': ['homer']}})

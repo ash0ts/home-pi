@@ -19,17 +19,17 @@ review does not prevent individual apps from running.
 
 ## Detailed checks
 
-Run `./scripts/doctor.sh` on the Docker host. It reads the configured project and
+Run `./pi doctor` on the Docker host. It reads the configured project and
 desired services, inspects narrow container fields, and prints controlled,
 redacted observations. It never prints container environments, health logs,
 upstream addresses, raw DNS answers, peer/device details, or owner evidence text.
 Full production Compose output must remain private.
 
 ```sh
-./scripts/doctor.sh --json
-./scripts/doctor.sh --services pihole tailscale homer --wait 90
+./pi doctor --json
+./pi doctor --services pihole tailscale homer --wait 90
 ./pi doctor --operations --summary
-./scripts/doctor.sh --home-baseline --json
+./pi doctor --home-baseline --json
 ```
 
 `--services` limits the runtime scope to explicitly named enabled services;

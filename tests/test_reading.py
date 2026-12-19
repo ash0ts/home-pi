@@ -15,7 +15,7 @@ sys.path.insert(0, str(REPO / 'scripts'))
 import modules
 import doctor
 
-IMAGE = 'freshrss/freshrss:1.30.0@sha256:258b8edfc8a76a61f60d2d6a14d8f8d12495d78abf38646a2137612dfa264a21'
+IMAGE = 'freshrss/freshrss:1.31.0@sha256:31b0acfcb8e11600aa6ce697ff8d9d7ea620c85d766e5e764f487b433d20d066'
 DATA = '/var/www/FreshRSS/data'
 EXTENSIONS = '/var/www/FreshRSS/extensions'
 

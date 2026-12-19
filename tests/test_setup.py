@@ -74,6 +74,13 @@ class SetupTests(unittest.TestCase):
         self.assertTrue((self.root / ".env").read_bytes().startswith(original.encode()))
         self.assertFalse((self.root / "must-not-exist").exists())
 
+    def test_retained_history_alone_prevents_new_configuration(self):
+        (self.root / "local/update-history").mkdir(parents=True)
+        result = self.run_setup("configure", "--project-name", "retained-project")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / ".env").exists())
+        self.assertFalse(self.calls.exists())
+
     def test_invalid_existing_key_never_rotated_or_disclosed(self):
         original = b"SPEEDTEST_APP_KEY=base64:invalid-synthetic-secret\n"
         (self.root / ".env").write_bytes(original)
@@ -108,6 +115,15 @@ class SetupTests(unittest.TestCase):
         self.assertIn("Recover", result.stderr)
         self.assertFalse((self.root / ".env").exists())
         self.assertFalse((self.root / "local/selection.json").exists())
+        self.assertFalse(self.calls.exists())
+
+    def test_retained_media_blocks_fresh_configuration(self):
+        state = self.root / "torrserver/config"
+        state.mkdir(parents=True)
+        (state / "fixture").write_text("retained")
+        result = self.run_setup("configure", "--project-name", "retained-project")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / ".env").exists())
         self.assertFalse(self.calls.exists())
 
     def test_missing_disk_cannot_hide_previously_selected_or_deployed_speedtest(self):
@@ -158,26 +174,200 @@ class SetupTests(unittest.TestCase):
                 setup_module.preflight()
             runner.assert_called_once_with("ps", "--all", "--quiet", "--filter", "label=com.docker.compose.project=retained-project")
 
+    def test_first_start_refuses_retained_data_even_after_all_containers_are_removed(self):
+        self.configure()
+        data = self.root / "uptime-kuma/data"
+        data.mkdir(parents=True)
+        db = data / "kuma.db"
+        db.write_bytes(b"existing")
+        model = {"services": {"uptime-kuma": {"volumes": [
+            {"type": "bind", "source": str(data), "target": "/app/data"}]}}}
+        with patch.object(setup_module, "ROOT", self.root), patch.object(config, "ROOT", self.root), \
+                patch.object(setup_module, "reject_root"), patch.object(setup_module, "command_lock"), \
+                patch.object(setup_module, "platform_check"), patch.object(setup_module.shutil, "which", return_value=True), \
+                patch.object(setup_module, "check_docker_versions"), patch("modules.selected", return_value=["health"]), \
+                patch("modules.validate", return_value=model), patch.object(setup_module, "check_ownership"), \
+                patch.object(setup_module.shutil, "disk_usage", return_value=SimpleNamespace(total=10**10, free=10**10)), \
+                patch.object(setup_module, "docker", return_value=SimpleNamespace(stdout="")) as ps, \
+                patch.object(setup_module, "prepare_bind_directories") as prepare, \
+                patch.object(setup_module.releases, "stage") as stage, patch.object(setup_module, "run_compose") as up, \
+                patch.object(setup_module.subprocess, "run") as run, patch("builtins.print") as output:
+            self.assertEqual(setup_module.main(["start"]), 1)
+            self.assertIn("retained or unverifiable storage for uptime-kuma", str(output.call_args))
+            ps.assert_called_once()
+            for action in (prepare, stage, up, run):
+                action.assert_not_called()
+        self.assertEqual(db.read_bytes(), b"existing")
+
+    def test_first_start_distinguishes_fresh_configuration_from_lifecycle_records(self):
+        self.configure()
+        model = {"services": {"homer": {}}}
+        with patch.object(setup_module, "ROOT", self.root):
+            setup_module.require_fresh_storage(model, "fixture")
+            for name in ("current-deployment.json", "last-update.json", "update-history",
+                         "last-full-backup.json", "access-enrollment.json", "routes-owned.json"):
+                marker = self.root / "local" / name
+                marker.write_bytes(b"retained")
+                with self.subTest(name=name), self.assertRaisesRegex(config.ConfigError, "records already exist"):
+                    setup_module.require_fresh_storage(model, "fixture")
+                self.assertEqual(marker.read_bytes(), b"retained")
+                marker.unlink()
+            marker.symlink_to("missing")
+            with self.assertRaisesRegex(config.ConfigError, "records already exist"):
+                setup_module.require_fresh_storage(model, "fixture")
+
+    def test_first_start_checks_core_binds_and_allows_unchanged_seed_files(self):
+        data = self.root / "tailscale/var-lib"
+        assets = self.root / "homer/assets"
+        model = {"services": {
+            "tailscale": {"volumes": [
+                {"type": "bind", "source": "/dev/net/tun", "target": "/dev/net/tun"},
+                {"type": "bind", "source": str(data), "target": "/var/lib/tailscale"}]},
+            "homer": {"volumes": [
+                {"type": "bind", "source": str(self.root), "target": "/static", "read_only": True},
+                {"type": "bind", "source": str(assets), "target": "/www/assets"}]}}}
+        with patch.object(setup_module, "ROOT", self.root):
+            setup_module.require_fresh_storage(model, "fixture")
+            self.assertFalse(data.exists())
+            data.mkdir(parents=True)
+            assets.mkdir(parents=True)
+            for original, target in setup_module.HOMER_SEEDS:
+                (self.root / original).parent.mkdir(parents=True, exist_ok=True)
+                (self.root / original).write_text(target)
+                (assets / target).write_text(target)
+            setup_module.require_fresh_storage(model, "fixture")
+            (assets / "config.yml").write_text("custom")
+            with self.assertRaisesRegex(config.ConfigError, "homer"):
+                setup_module.require_fresh_storage(model, "fixture")
+            (data / "tailscaled.state").write_text("retained")
+            with self.assertRaisesRegex(config.ConfigError, "tailscale"):
+                setup_module.require_fresh_storage(model, "fixture")
+
+    def test_first_start_refuses_project_and_explicit_named_volumes_without_mounting_them(self):
+        model = {"services": {"reader": {"volumes": [
+            {"type": "volume", "source": "data", "target": "/state"}]}}}
+        with patch.object(setup_module, "ROOT", self.root), patch("modules.docker") as docker:
+            for key, volume in (({}, "fixture_data"), ({"name": "old-data"}, "old-data")):
+                model["volumes"] = {"data": key}
+                docker.return_value.stdout = volume + "-unrelated\n"
+                setup_module.require_fresh_storage(model, "fixture")
+                docker.return_value.stdout = volume + "\n"
+                with self.assertRaisesRegex(config.ConfigError, "reader"):
+                    setup_module.require_fresh_storage(model, "fixture")
+                docker.assert_called_with("volume", "ls", "--filter", f"name={volume}", "--format", "{{.Name}}")
+            self.assertEqual(docker.call_count, 4)
+
     def test_all_dry_runs_create_no_files_and_make_no_calls(self):
         shutil.copy2(REPO / "pi", self.root / "pi")
+        before = set(self.root.rglob("*"))
+        for tool in ("sudo", "apt-get", "dpkg", "ssh"):
+            (self.fakebin / tool).symlink_to("docker")
         for command in ("configure", "validate", "start", "install-deps"):
             args = [command, "--dry-run"]
             if command == "configure":
                 args += ["--project-name", "new-pi"]
             result = self.run_setup(*args)
             self.assertEqual(result.returncode, 0, result.stderr)
-        for pi_args in (["access", "enroll", "uptime-kuma", "--dry-run"],
+        for pi_args in (["guide", "--dry-run"],
+                        ["install-deps", "--with-docker", "--dry-run"],
+                        ["access", "enroll", "uptime-kuma", "--dry-run"],
                         ["access", "apply", "--dry-run"],
                         ["review", "--record", "accounts", "--dry-run"],
                         ["recreate", "reading", "--dry-run"]):
             result = subprocess.run([str(self.root / "pi"), *pi_args], cwd=self.temporary.name,
                                     capture_output=True, text=True, env=self.env)
             self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse((self.root / ".env").exists())
-        self.assertFalse((self.root / "local").exists())
-        self.assertFalse((self.root / ".context").exists())
-        self.assertFalse(list(self.root.rglob("__pycache__")))
+            if pi_args[0] == "install-deps":
+                self.assertIn("Docker", result.stdout)
+            elif pi_args[0] == "guide":
+                self.assertIn("Tailscale", result.stdout)
+        self.assertEqual(set(self.root.rglob("*")), before)
         self.assertFalse(self.calls.exists())
+
+    def test_command_help_matches_the_public_interface_offline(self):
+        shutil.copy2(REPO / "pi", self.root / "pi")
+        before = set(self.root.rglob("*"))
+
+        def cli(*args):
+            return subprocess.run([str(self.root / "pi"), *args], cwd=self.temporary.name,
+                                  capture_output=True, text=True, env=self.env, check=True)
+
+        help_text = cli("--help").stdout
+        for example in ("./pi guide --dry-run", "./pi modules --catalog", "./pi doctor --summary", "./pi access bookmarks"):
+            self.assertIn(example, help_text)
+        self.assertEqual(cli("help", "backup").stdout, cli("backup", "--help").stdout)
+        commands = ("guide init modules plan enable disable stop-media access review recreate inventory status "
+                    "doctor configure validate pull start install-deps backup restore update")
+        for command in commands.split():
+            with self.subTest(command=command):
+                text = cli("help", command).stdout
+                self.assertIn(f"pi {command} ", text.splitlines()[0])
+                self.assertEqual("--project-name" in text, command == "configure")
+                self.assertEqual("--with-docker" in text, command == "install-deps")
+                if command in ("status", "doctor"):
+                    self.assertEqual("--summary" in text, command == "doctor")
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(set(self.root.rglob("*")), before)
+
+    def test_docker_install_requires_explicit_option_on_dependency_stage(self):
+        for command, option in (("start", "--with-docker"), ("install-deps", "--with")):
+            with self.subTest(command=command):
+                result = self.run_setup(command, option, "--dry-run")
+                self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(self.calls.exists())
+        self.assertFalse((self.root / "local").exists())
+
+    def test_status_keeps_the_json_contract_before_setup(self):
+        shutil.copy2(REPO / "pi", self.root / "pi")
+        for args in (["status"], ["status", "--json"], ["doctor", "--json"]):
+            report = subprocess.run([str(self.root / "pi"), *args], cwd=self.temporary.name,
+                                    capture_output=True, text=True, env=self.env)
+            self.assertEqual(report.returncode, 1, report.stderr)
+            self.assertFalse(json.loads(report.stdout)["runtime_ready"])
+        self.assertFalse(self.calls.exists())
+
+    def test_module_scopes_are_validated_offline(self):
+        shutil.copy2(REPO / "pi", self.root / "pi")
+        before = set(self.root.rglob("*"))
+
+        def cli(*args):
+            return subprocess.run([str(self.root / "pi"), *args], cwd=self.temporary.name,
+                                  capture_output=True, text=True, env=self.env)
+
+        preview = cli("pull", "anime", "--dry-run")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        for name in ("anime-bridge", "anime-gateway", "media-vpn", "torrserver", "media-gateway"):
+            self.assertIn(name, preview.stdout)
+        self.assertNotIn("pihole", preview.stdout)
+        typo = cli("pull", "anme", "--dry-run")
+        self.assertNotEqual(typo.returncode, 0)
+        self.assertIn("modules --catalog", typo.stderr)
+        for args, module, services in [
+                (["anime"], "anime", None),
+                (["--module=media"], "media", None),
+                (["--services", "anime"], None, ["anime"]),
+                (["homer", "--wait-seconds", "60", "tailscale"], None, ["homer", "tailscale"])]:
+            result = cli("recreate", *args, "--dry-run")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            preview = json.loads(result.stdout)
+            self.assertEqual((preview["requested_module"], preview["requested_services"]), (module, services))
+        for args in (["media", "anime"], ["media", "--module", "reading"], ["homer", "homer"], ["homer", "anime"],
+                     ["--services", "anime", "--services", "homer"], ["--module=media", "--module=anime"]):
+            result = cli("recreate", *args, "--dry-run")
+            self.assertNotEqual(result.returncode, 0, args)
+            self.assertRegex(result.stderr, "scope once|distinct service names|separate operations")
+        help_text = cli("recreate", "media", "--help").stdout
+        self.assertIn("pi recreate", help_text)
+        self.assertNotIn("--revision", help_text)
+        help_text = cli("backup", "anime", "--help")
+        self.assertEqual(help_text.returncode, 0, help_text.stderr)
+        self.assertIn("MODULE", help_text.stdout)
+        self.assertIn("dependencies", help_text.stdout)
+        mixed = cli("backup", "anime", "--services", "homer")
+        self.assertNotEqual(mixed.returncode, 0)
+        self.assertIn("--services", mixed.stderr)
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(set(self.root.rglob("*")), before)
 
     def test_catalog_from_fresh_checkout_creates_nothing(self):
         shutil.copy2(REPO / "pi", self.root / "pi")
@@ -400,6 +590,7 @@ class SetupTests(unittest.TestCase):
     def test_escaped_trailing_backslash_in_dotenv_parses_cleanly(self):
         env_path = self.root / ".env"
         env_path.write_text('EXAMPLE="trailing\\\\"\n')
+        env_path.chmod(0o600)
         self.assertEqual(config.load_env(env_path)["EXAMPLE"], "trailing\\")
 
 

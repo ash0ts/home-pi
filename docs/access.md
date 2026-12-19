@@ -18,6 +18,9 @@ from application login and allowed/denied client verification.
 | FreshRSS | Loopback HTTP8082 | 8450 | Granted users + enrolled app login |
 | Home Assistant | Loopback HTTP8123 | 8451 | Granted users + enrolled app login and exact proxy trust |
 | Syncthing GUI | Loopback HTTP8384 | 8452 | Granted admins + enrolled GUI login; sync transport separate |
+| [Media queue](../modules/media/README.md) | Loopback HTTP8090 | 8453 | Mac and phone with the owner login. |
+| [Library](../modules/anime/README.md) | Loopback HTTP8092 | 8455 `/` | Mac and phone with the owner login. Enroll separately as `anime-gateway`. |
+| [Kodi playback](../modules/media/README.md#5-connect-kodi-over-wi-fi) | Loopback HTTP8091 | 8454 `/dav/` | Projector only, with the read-only player login. Enroll separately as `torrserver`. |
 | Webtop | Loopback HTTPS3002 | 8449 | Granted users + Webtop password; browser privacy is a separate gate |
 
 The external URL is `https://ACTUAL_NODE.ts.net:PORT` (443 may be omitted).
@@ -26,6 +29,17 @@ No public Funnel, router forward, exit-node, or subnet-route configuration is
 created. `home.arpa` names do not acquire tailnet certificates.
 
 ## Who can open what
+
+For one person with a Wi-Fi projector, use the [personal setup](personal-setup.md)
+and [device-specific example](../config/tailscale-personal-policy.example.json).
+Use each device's actual Tailscale IP. Check for existing user-wide grants
+before pairing. Revisit aliases when removing or replacing devices. These
+rules govern Tailscale traffic only. Test ordinary LAN access separately.
+Run `./pi access bookmarks` on the Pi to list matching, registered private
+links and Kodi connection fields. It reads Tailscale Serve and local enrollment
+and checks each media listener locally. A failed listener check hides its
+address or Kodi fields. Review `./pi doctor --summary` before republishing. Test login and who can reach
+each address separately. Keep the output private.
 
 ![In this example the resident can reach Home. Tailscale blocks a direct link to Pi-hole administration.](guide/art/access-2.svg)
 
@@ -56,7 +70,7 @@ Test guests on guest Wi-Fi with Tailscale off. No visitor account is needed.
 ## Selection and migration
 
 New configuration selects core plus the `health` module. Diagnostics,
-administration, browser, reading, home, and files modules are opt-in. One ignored
+administration, browser, reading, home, files, media and anime modules are opt-in. One ignored
 `local/selection.json` is authoritative; inherited `COMPOSE_FILE` and
 `COMPOSE_PROFILES` are rejected. Raw `docker compose` starts core only; managed
 commands apply the selection and preserve the recorded project name.
@@ -68,7 +82,7 @@ configuration. It checks known service groups, including stopped containers,
 and refuses unknown services. A saved selection is compared with the inventory
 and preserved on disagreement. Investigate deliberately disabled apps before
 resolving a difference. This command leaves containers alone. For a new core-only
-installation use `./scripts/select.sh init --preset core` before configuring.
+installation use `./pi init --preset core` before configuring.
 The old Watchtower container needs the explicit retirement step in the update
 workflow; excluding its profile does not prove it stopped.
 
@@ -76,9 +90,10 @@ workflow; excluding its profile does not prove it stopped.
 
 Use `./pi plan --enable MODULE` to review the candidate, then check the
 previous container, image and mounts against the [inventory](setup.md#existing-installations).
-Enable checks the running Tailscale container for unexpected listeners on
-reserved ports even if no private hostname is saved. Resolve any conflict
-before starting the app. Enable also checks the stopped container's
+Enable checks the running Tailscale container even if no private hostname is
+saved. It stops before starting an app if a reserved port is occupied or a
+different Serve listener already forwards requests to the app's backend.
+Review any conflicts privately. Enable also checks the stopped container's
 image pin and writable mounts before creating directories or starting services.
 
 - A first start accepts a new or empty essential bind directory. Without an
@@ -105,6 +120,19 @@ image pin and writable mounts before creating directories or starting services.
   account or detect every replacement of a database or volume.
 
 ## HTTPS registration
+
+`./pi access plan SERVICE` reads the configured Compose model. The
+`homer` and `bookmarks` commands also need configured services. These
+commands reject `--dry-run`. For an offline preview of a change, use
+`./pi access apply SERVICE --dry-run`. It shows the requested scope only.
+Review the actual plan before publishing.
+
+The [Mac launcher](personal-setup.md#guided-setup-from-your-mac) can handle
+first sign-in with a [single-use key](https://tailscale.com/docs/features/access-control/auth-keys)
+and open the two local tunnels below. It passes the key through standard
+input once and checks the resulting node name. You still approve the device,
+adapt the policy and test the logins. If you prefer browser sign-in, use
+step 1 below and reopen the launcher after enrollment.
 
 1. Keep an independent SSH or console session. From the confirmed Pi, run
    `./pi doctor --services tailscale --summary`. If already enrolled, preserve
@@ -143,7 +171,10 @@ image pin and writable mounts before creating directories or starting services.
 4. Run `./pi access plan`; review URLs and ports, then `./pi access apply`.
    Use `./pi access homer --yaml` to print ready-to-paste Homer cards for
    enabled household apps. Pending enrollment prevents a route
-   from being published. The owner records each applied route in
+   from being published. Apply compares every Docker binding on the container
+   that publishes the ports with the selected Compose model. For example,
+   publishing playback checks both the queue and playback bindings on Media's
+   VPN container. The owner records each applied route in
    `local/routes-owned.json`, checks actual Serve state, and refuses collisions,
    unrelated subpaths, and public routes. It never calls `serve reset`.
 5. Verify HTTPS trust and login from an allowed client, failure from denied
@@ -180,8 +211,20 @@ reserved ports for disabled apps, even without a local ownership file. A listene
 without required enrollment, a conflicting or public handler on a managed port,
 a missing owned route or obsolete ownership fails the household review. A service
 without an active or owned route shows `SKIP`. Unavailable live status stays
-`NEEDS_CONFIGURATION`. Doctor never changes Serve. Its scope excludes unrelated
-ports and the client's actual permissions.
+`NEEDS_CONFIGURATION`. Doctor never changes Serve.
+
+Enable, apply and doctor check [Serve destinations](https://tailscale.com/docs/reference/tailscale-cli/serve)
+on other ports too. Check every path, foreground session, named service,
+TCP forward and public Funnel handler in private Serve status. Only the owned
+root proxy may target a managed backend. A second route can give clients
+access under a different grant. Remove only the conflicting route after
+confirming who owns it. Unrelated listeners stay in place.
+
+The automated check recognizes explicit local destinations such as a bare
+port, `localhost` and loopback addresses. It does not resolve arbitrary DNS
+aliases, trace another proxy, or test client permissions. Review these
+separately. For disabled apps, doctor checks reserved HTTPS ports. Enable
+checks the actual backend again before the service returns.
 
 After a failed module change, rollback targets only listeners confirmed
 created or removed by that operation. A failed disable can restore previously

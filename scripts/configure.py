@@ -12,6 +12,7 @@ import secrets
 import sys
 
 from lib.config import ConfigError, PROJECT_RE, ROOT, atomic_write, command_lock, load_env, reject_root
+from lib.deployment import has_installation_records
 
 TZ_RE = re.compile(r"^(?:UTC|Etc/[A-Za-z0-9_+-]+|[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)+)$")
 
@@ -77,13 +78,13 @@ def known_speedtest():
     return False
 
 
-def _configure(project_name=None, dry_run=False):
+def _configure(project_name=None, dry_run=False, *, new_password=None):
     reject_root()
     path = ROOT / ".env"
     if path.is_symlink():
         raise ConfigError(".env must be a regular private file, not a symbolic link.")
     is_new = not path.exists()
-    existing = load_env(required=False)
+    existing = load_env(required=False, repair_permissions=True)
     recorded = existing.get("COMPOSE_PROJECT_NAME")
     if recorded and project_name and recorded != project_name:
         raise ConfigError("Refusing to change the installed Compose project name. A project/volume migration requires a separate reviewed procedure.")
@@ -101,14 +102,16 @@ def _configure(project_name=None, dry_run=False):
         if key in existing and not existing[key]:
             raise ConfigError(f"Existing {key} is empty; set it privately before retrying. No values were changed.")
     if is_new and (any(retained_state(p) for p in ("tailscale/var-lib", "homer/assets", "uptime-kuma/data",
-                                                  "home-assistant/config", "syncthing", "freshrss", "pihole/etc-dnsmasq.d"))
-                   or any((ROOT / "local" / p).exists() for p in ("current-deployment.json", "routes-owned.json",
-                                                                 "access-enrollment.json", "last-full-backup.json"))):
+                                                  "home-assistant/config", "syncthing", "freshrss", "pihole/etc-dnsmasq.d",
+                                                  "torrserver/config", "anime/data"))
+                   or has_installation_records(ROOT)):
         raise ConfigError("Found existing deployment data without .env. Recover the original private configuration and follow docs/setup.md for existing installations.")
+    if new_password is not None and (not is_new or not re.fullmatch(r"[a-zA-Z0-9._-]{20,64}", new_password)):
+        raise ConfigError("Set a new Pi-hole password only on a blank installation. Use 20–64 letters, digits, dots, underscores or dashes.")
     defaults = {
         "COMPOSE_PROJECT_NAME": project_name,
         "TZ": detect_timezone(), "PUID": str(os.getuid()), "PGID": str(os.getgid()),
-        "PIHOLE_PASSWORD": secrets.token_hex(24), "PIHOLE_HOSTNAME": "pi-hole",
+        "PIHOLE_PASSWORD": new_password or secrets.token_hex(24), "PIHOLE_HOSTNAME": "pi-hole",
         "PIHOLE_DOMAIN": "home.arpa", "PIHOLE_DNS": "1.1.1.1;1.0.0.1", "TS_AUTHKEY": "",
         "PIHOLE_LISTENING_MODE": "local", "ACK_REMOTE_DNS": "no",
         "SPEEDTEST_APP_KEY": "base64:" + base64.b64encode(secrets.token_bytes(32)).decode(),
@@ -124,20 +127,20 @@ def _configure(project_name=None, dry_run=False):
         separator = b"" if not original or original.endswith(b"\n") else b"\n"
         additions = "".join(f"{key}={value}\n" for key, value in missing.items()).encode()
         atomic_write(path, original + separator + additions)
-    else:
-        path.chmod(0o600)
+    elif path.stat().st_mode & 0o7777 != 0o600:
+        atomic_write(path, original)
     if is_new:
         from lib.selection import initialize
         initialize(preset="standard")
     print("Private configuration ready (mode 0600); existing values preserved. No services started.")
 
 
-def configure(project_name=None, dry_run=False):
+def configure(project_name=None, dry_run=False, *, new_password=None):
     reject_root()
     if dry_run:
         return _configure(project_name, dry_run=True)
     with command_lock():
-        return _configure(project_name)
+        return _configure(project_name, new_password=new_password)
 
 
 def main(argv=None):

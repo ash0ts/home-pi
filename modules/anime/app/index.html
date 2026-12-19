@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f7f2">
+  <title>Library · Home Pi</title>
+  <link rel="stylesheet" href="./app.css">
+  <script defer src="./shelf.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true">
+          <circle cx="19" cy="15" r="14" fill="#ec5134"/>
+          <path d="M0 29 12 15l6 6 4-4 14 12v4H0z" fill="#222822" stroke="#f8f7f2" stroke-width="2"/>
+        </svg>
+        <strong>Home Pi</strong> <span>Library</span>
+      </div>
+      <nav aria-label="Library">
+        <a href="#discover"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>Discover</a>
+        <a href="#following"><svg viewBox="0 0 24 24"><path d="M6 21V4q0-1 1-1h10q1 0 1 1v17l-6-4Z"/></svg>Watchlist</a>
+        <a href="#matches"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3Zm6 4v6l6-3Z"/></svg>Matches <b id="count" hidden></b></a>
+        <a href="#history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2-6L3 9m0-6v6h6m3-2v5l4 2"/></svg>History</a>
+      </nav>
+      <button id="sources" aria-label="Sources and settings">Sources</button>
+    </div>
+  </header>
+  <main>
+    <div id="notice" role="alert"></div>
+    <div id="status" role="status">Opening your library…</div>
+    <h1 id="heading" tabindex="-1">Discover</h1>
+    <div id="kinds" role="group" aria-label="Browse by format" hidden>
+      <a href="#discover">Anime</a>
+      <a href="#discover/movie">Movies</a>
+      <a href="#discover/series">TV shows</a>
+    </div>
+    <p id="caption"></p>
+    <div id="tools" hidden>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+        <input id="search" type="search" placeholder="Search titles and aliases" aria-label="Search titles and aliases" autocomplete="off">
+      </label>
+      <div id="filters" role="group" aria-label="Show series by">
+        <button data-filter="popular">Popular</button>
+        <button data-filter="aired">Just aired</button>
+        <button data-filter="next">Coming up</button>
+      </div>
+    </div>
+    <div id="shelfTools" class="actions" hidden></div>
+    <p id="summary" class="label" aria-live="polite"></p>
+    <section id="content" aria-labelledby="heading"></section>
+    <footer>Schedule and titles from <a href="https://anilist.co/" target="_blank" rel="noopener noreferrer">AniList</a><span id="credit" hidden> · Sub estimates from <a href="https://animeschedule.net/sub" target="_blank" rel="noopener noreferrer">AnimeSchedule.net</a></span> · Anime releases from Anime Tosho<span id="chartCredit" hidden> · Movie and TV charts from <a href="https://www.stremio.com/" target="_blank" rel="noopener noreferrer">Cinemeta</a></span></footer>
+  </main>
+  <dialog aria-labelledby="dialogTitle">
+    <div class="row"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">×</button></div>
+    <p id="formError" role="alert"></p>
+    <div id="detail"></div>
+  </dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

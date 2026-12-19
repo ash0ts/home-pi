@@ -91,6 +91,31 @@ class OptionalSafetyTests(unittest.TestCase):
         self.assertEqual(copied.read_bytes(), self.key.read_bytes())
         self.assertEqual(copied.stat().st_mode & 0o777, 0o600)
 
+    def test_backup_rejects_stale_running_bind_and_mid_capture_secret_change(self):
+        stage = self.base / 'stage'
+        stage.mkdir()
+        record = dict(service='gluetun', container_id='a' * 64, was_running=True)
+        mount = dict(Type='bind', Source=str(self.key), Destination='/run/secrets/wireguard_private_key', RW=False)
+        settings = backup.digest(self.root / '.env')
+
+        def identity():
+            info = self.key.stat()
+            return SimpleNamespace(returncode=0, stdout=f'{info.st_dev}:{info.st_ino}:600:{info.st_uid}')
+
+        with patch.object(backup, 'ROOT', self.root), patch.object(backup, 'load_env'), \
+                patch.object(backup, 'docker', return_value=SimpleNamespace(stdout=json.dumps([mount]))), \
+                patch.object(service_config, 'docker', return_value=identity()) as probe:
+            files = backup.copy_private_config(stage, self.model, ['gluetun'])
+            backup.verify_captured_secrets(self.model, [record], files, settings)
+            self.key.rename(self.base / 'old')
+            self.key.write_bytes(base64.b64encode(b'y' * 32) + b'\n')
+            self.key.chmod(0o600)
+            with self.assertRaisesRegex(ConfigError, 'mounts differ'):
+                backup.verify_captured_secrets(self.model, [record], files, settings)
+            probe.return_value = identity()
+            with self.assertRaisesRegex(ConfigError, 'credential changed'):
+                backup.verify_captured_secrets(self.model, [record], files, settings)
+
     @unittest.skipUnless(shutil.which('restic'), 'restic is required for the encryption fixture')
     def test_encrypted_backup_restores_external_secret_only_into_quarantine(self):
         # Keep restic's per-user cache inside the disposable fixture.
@@ -109,15 +134,18 @@ class OptionalSafetyTests(unittest.TestCase):
         record = {'service': 'gluetun', 'container_id': 'a' * 64,
                   'was_running': False, 'mounts': []}
         original = self.key.read_bytes()
+        mount = dict(Type='bind', Source=str(self.key), Destination='/run/secrets/wireguard_private_key', RW=False)
         with patch.object(backup, 'ROOT', self.root), patch.object(modules, 'ROOT', self.root), \
+                patch.object(backup, 'docker', return_value=SimpleNamespace(stdout=json.dumps([mount]))) as docker, \
                 patch.object(backup, 'compose_model', return_value=self.model), \
                 patch.object(backup, 'load_env', return_value={'COMPOSE_PROJECT_NAME': 'fixture'}), \
                 patch.object(backup, 'state_policy', return_value={}), \
                 patch.object(backup, 'inventory', return_value=[record]), \
-                patch.object(backup, 'source_commit', return_value='b' * 40), \
-                patch.object(backup, 'docker') as docker:
+                patch.object(backup, 'source_commit', return_value='b' * 40):
             result = backup.create_backup(['gluetun'], allow_local_repository=True)
-            docker.assert_not_called()
+            self.assertEqual(docker.call_count, 2)
+            for call in docker.call_args_list:
+                self.assertEqual(call.args, ('inspect', '--format', '{{json .Mounts}}', record['container_id']))
         for path in repository.rglob('*'):
             if path.is_file():
                 self.assertNotIn(original.strip(), path.read_bytes())
@@ -139,7 +167,9 @@ class OptionalSafetyTests(unittest.TestCase):
         with patch.object(access, 'run_compose', side_effect=compose), \
                 patch.object(access, 'docker', side_effect=[SimpleNamespace(stdout=json.dumps(owner)),
                                                          SimpleNamespace(stdout=json.dumps(consumer))]):
-            access.verify_sources([route])
+            spec = {'ports': [{'target': 3001, 'host_ip': '127.0.0.1', 'published': '3002'}]}
+            services = {'gluetun': spec, 'webtop': {'network_mode': 'service:gluetun'}}
+            access.verify_sources([route], model={'services': services})
 
     def test_current_running_namespace_consumer_can_publish(self):
         self.verify_namespace({'running': True, 'network': 'container:' + 'a' * 64})

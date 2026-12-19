@@ -1,0 +1,148 @@
+:root {
+  --paper: #f8f7f2; --ink: #222822; --muted: #586359; --line: #d7dbd2;
+  --green: #196049; --accent: #b43620; --tint: #e1eee5;
+  background: var(--paper); color: var(--ink); font: 16px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+[hidden], :empty:is(#notice, #status, #summary, #formError, #toast) { display: none !important }
+h1, h2, h3, strong { line-height: 1.14; letter-spacing: -.035em; text-wrap: pretty }
+h1 { font-size: clamp(36px, 5.5vw, 58px); font-weight: 670; letter-spacing: -.05em; outline: none }
+h2 { font-size: 24px }
+h3 { font-size: 19px }
+button, input, a { color: inherit; font: inherit; touch-action: manipulation }
+a, button { cursor: pointer; text-underline-offset: .18em }
+button, nav a {
+  background: transparent; border: 0; border-radius: 8px; display: inline-flex; align-items: center;
+  justify-content: center; gap: 6px; padding: 9px 14px; min-height: 44px;
+  text-decoration: none; font-weight: 600; font-size: 14px;
+}
+input { border-radius: 8px; padding: 11px; border: 1px solid #adb6ad; width: 100%; min-width: 0; background: #fff }
+button:hover:not(:disabled), nav a:hover { background: #0001 }
+button:disabled { opacity: .55; cursor: wait }
+:focus-visible { outline: 3px solid #097196; outline-offset: 2px }
+.primary, .primary:hover:not(:disabled) { color: white; background: var(--ink) }
+.primary:hover:not(:disabled) { background: var(--green) }
+.secondary, #sources { border: 1px solid #b5bdb3 }
+.followed, .ready { color: var(--green) }
+.followed, .badge { background: var(--tint) }
+.danger, .held, #formError { color: var(--accent) }
+.bar, .brand, nav, .row, #tools, #filters, .search, .actions, .entry { display: flex; align-items: center }
+.bar, #tools, .row { justify-content: space-between; gap: 12px }
+.row > :first-child, .entry > div { min-width: 0; overflow-wrap: anywhere }
+.bar { max-width: 1160px; margin: auto; min-height: 76px; padding: 0 24px }
+header { border-bottom: 1px solid var(--line) }
+.brand { font-size: 21px; gap: 10px; letter-spacing: -.03em }
+.brand span { color: var(--muted); font-size: 17px; padding-left: 12px; border-left: 1px solid var(--line) }
+nav a { position: relative; color: var(--muted); padding: 9px 12px }
+nav a[aria-current] { background: #e9e9e0; color: var(--ink) }
+nav svg, .search svg { width: 20px; height: 20px; stroke-width: 1.8; fill: none; stroke: currentColor; stroke-linejoin: round; stroke-linecap: round }
+#count { color: #fff; border-radius: 12px; font-size: 12px; background: var(--accent); padding: 1px 6px }
+main { max-width: 940px; padding: 46px 24px 80px; margin: auto }
+#caption, .muted, footer, .label, summary, .time, #status { color: var(--muted) }
+#caption { margin: 10px 0 24px; max-width: 70ch; text-wrap: pretty }
+#notice, #formError, #status { margin-bottom: 16px; font-size: 15px }
+#notice, #status { background: #f9e7cf; padding: 12px 16px; border-left: 3px solid var(--accent) }
+#notice button { text-decoration: underline; min-height: 36px }
+.search { flex: 1; max-width: 410px; position: relative }
+.search svg { position: absolute; left: 14px; color: var(--muted) }
+.search input { padding-left: 44px; height: 46px }
+#filters { background: #eaeae3; padding: 3px; border-radius: 10px }
+#filters button { padding: 6px 14px; color: var(--muted); min-height: 40px }
+#filters [aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px #0002 }
+.label, .stamp, .badge { font: 600 12px/1.4 ui-monospace, "SFMono-Regular", monospace; letter-spacing: .055em; text-transform: uppercase }
+#summary { margin: 30px 0 10px }
+.entry { border-top: 1px solid var(--line); gap: 20px; padding: 20px 0 }
+.stamp { min-width: 62px; text-align: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--accent) }
+.stamp strong { display: block; color: var(--ink); font-size: 24px; letter-spacing: -.03em }
+.body { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.entry button { flex-shrink: 0 }
+.entry .follow { width: 116px }
+.title { font-size: 20px; text-align: left; justify-content: flex-start; line-height: 1.22; letter-spacing: -.025em; padding: 6px 0; margin: -6px 0 1px; min-height: 42px; max-width: 100%; overflow-wrap: anywhere }
+.title:hover:not(:disabled) { background: transparent; text-decoration: underline }
+.time, .muted, footer, .meta, .held { font-size: 14px }
+.meta { display: flex; gap: 4px 12px; flex-wrap: wrap; align-items: center }
+.time { font-variant-numeric: tabular-nums }
+a.ready, .review { color: var(--green); font-weight: 600; text-decoration: underline; padding: 6px 0 }
+.review { font-size: 16px; text-align: left; line-height: 1.3 }
+.receipt { padding: 14px 18px; border: 1px solid #b2cebd; border-radius: 12px; background: var(--tint); overflow-wrap: anywhere }
+.receipt strong { color: var(--green); font-size: 18px }
+.receipt p { margin: 6px 0; font-size: 15px }
+.receipt a { display: inline-block }
+#receipt, #notice, #status { scroll-margin-block: 18px 96px }
+.empty { border-top: 1px solid var(--line); padding: 30px 0; display: grid; gap: 12px; justify-items: start }
+section h2 { margin: 32px 0 12px }
+.sheet { background: white; padding: 20px; margin: 14px 0; border-radius: 12px; border: 1px solid var(--line); overflow-wrap: anywhere }
+.sheet h2 { margin: 5px 0 10px }
+.sheet .row { flex-wrap: wrap }
+.sheet p { margin: 5px 0 }
+.sheet code { font-size: 13px; overflow-wrap: anywhere; user-select: all }
+.option { border-top: 1px solid var(--line); padding: 16px 0 0; margin-top: 16px }
+.badge { display: inline-block; padding: 5px 7px; border-radius: 4px; font-size: 11px }
+.actions { gap: 8px; flex-wrap: wrap; margin-top: 16px }
+details { margin-top: 14px }
+summary { cursor: pointer; padding: 10px 0; font-weight: 600 }
+dialog { border: none; border-radius: 16px; width: min(490px, 94vw); color: inherit; padding: 22px; max-height: 89dvh; overflow-wrap: anywhere }
+dialog::backdrop { background: #11191480 }
+dialog h2 { font-size: 24px }
+dialog p, dialog form, dialog h3 { margin: 14px 0 }
+dialog form { display: grid; gap: 14px }
+dialog label { display: grid; gap: 6px; font-size: 14px; font-weight: 600 }
+dialog input { font-size: 16px; font-weight: 400 }
+#close { font-size: 26px }
+#toast { background: var(--ink); color: white; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: 90vw; border-radius: 8px; padding: 12px 18px; pointer-events: none }
+footer { border-top: 1px solid var(--line); margin-top: 24px; padding: 20px 0; font-size: 13px }
+@media(max-width: 965px) {
+  .bar { flex-wrap: wrap; min-height: 64px }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; background: var(--paper); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) }
+  nav a { flex: 1; flex-direction: column; gap: 3px; padding: 6px 1px; font-size: 12px }
+  #count { position: absolute; right: 10%; top: 1px }
+  main { padding-bottom: calc(94px + env(safe-area-inset-bottom)) }
+  #toast { bottom: calc(85px + env(safe-area-inset-bottom)) }
+}
+@media(max-width: 680px) {
+  main { padding: 26px 16px calc(90px + env(safe-area-inset-bottom)) }
+  .bar { padding: 0 14px; gap: 4px }
+  .brand { gap: 5px; font-size: 17px }
+  .brand svg { width: 28px }
+  .brand span { padding-left: 7px; margin-left: 3px; font-size: 15px }
+  #sources { font-size: 13px; padding: 7px 9px }
+  #caption { font-size: 15px; margin-bottom: 18px }
+  #tools { align-items: stretch; flex-direction: column }
+  #filters button { flex: 1; padding: 6px 4px; font-size: 13px }
+  .search { max-width: none }
+  .entry { gap: 12px; align-items: flex-start; padding: 17px 0 }
+  .entry .follow { width: auto; padding: 8px 10px; font-size: 13px }
+  .title { font-size: 17px; min-height: 36px }
+  .meta { font-size: 13px; gap: 4px 6px }
+  .stamp { min-width: 42px; font-size: 10px; padding: 5px 4px }
+  .stamp strong { font-size: 19px }
+  .sheet { padding: 16px }
+  .sheet h2 { font-size: 21px }
+  .option .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px }
+  .option button { width: 100% }
+  .time { text-wrap: pretty }
+  #summary { margin-top: 24px }
+}
+@media(max-width: 360px) { .brand span { display: none } }
+
+#kinds { display: flex; gap: 22px; margin: 12px 0; border-bottom: 1px solid var(--line) }
+#kinds a { display: flex; align-items: center; min-height: 46px; font-weight: 600; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent }
+#kinds a[aria-current] { border-color: var(--accent); color: var(--ink) }
+#kinds a:hover { color: var(--green) }
+#shelfTools { gap: 18px; margin-bottom: 18px }
+dialog textarea { width: 100%; resize: vertical; font: 400 16px/1.5 ui-monospace, monospace; color: var(--ink); border-radius: 8px; border: 1px solid #adb6ad; padding: 11px }
+@media(max-width: 680px) {
+  #kinds { gap: 0 }
+  #kinds a { flex: 1; justify-content: center; font-size: 15px }
+}
+
+.release-settings { padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff }
+.release-settings p, .release-settings h3 { margin: 0 }
+.release-settings p { margin-top: 6px }
+.release-settings [role=switch] { min-width: 76px; border-radius: 24px; gap: 8px }
+.release-settings [role=switch]::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--muted) }
+.release-settings [aria-checked=true] { flex-direction: row-reverse; background: var(--green) }
+.release-settings [aria-checked=true]::before { background: white }
+.checks .row { flex-wrap: wrap; gap: 4px 10px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px }
+.checks .row strong { letter-spacing: 0 }

@@ -11,15 +11,35 @@ from lib.config import ConfigError, ROOT, reject_root, command_lock
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) == 2 and args[0] == "help":
+        args = [args[1], "--help"]
     if not args or args[0] in ("-h", "--help", "help"):
-        print("Usage: ./pi {init,modules,plan,enable,disable,access,review,recreate,inventory,status,doctor,configure,install-deps,validate,pull,start,backup,restore,update} [options]")
-        print("Browse before setup with ./pi modules --catalog. Check a configured Pi with ./pi doctor --summary.")
+        print("""Home Pi    ./pi COMMAND [options]    ./pi help COMMAND
+
+Guided setup   ./pi guide --dry-run      Preview the personal installation
+Before setup   ./pi modules --catalog    Browse apps and their guides
+Running Pi     ./pi doctor --summary     Find the next action
+After sign-in  ./pi access bookmarks     Find private links and Kodi settings
+
+First install  install-deps  init  configure  validate  pull  start
+Apps           modules  plan  enable  disable  stop-media
+Checks         doctor  status  review  inventory  access
+Maintenance    backup  restore  recreate  update
+
+For Library use the module ID anime. See docs/personal-setup.md for the
+phone and projector. Use docs/setup.md for an existing installation.""")
         return 0
     command, rest = args[0], args[1:]
     try:
         if command in ("modules", "plan", "enable", "disable"):
             import modules
             return modules.main(args)
+        if command == "guide":
+            import guide
+            return guide.main(rest)
+        if command == "stop-media":
+            import stop_media
+            return stop_media.main(rest)
         if command == "access":
             import access
             return access.main(rest)
@@ -30,33 +50,8 @@ def main(argv=None):
             import inventory
             return inventory.main(rest)
         if command == "recreate":
-            if not rest or rest[0] in ("-h", "--help"):
-                print("Usage: ./pi recreate (<module-or-service>... | --module ID | --services NAME...) [--allow-dns-interruption] [--wait-seconds N] [--dry-run] [--json]")
-                return 0
-            import modules
             import update
-            if "--services" not in rest and "--module" not in rest:
-                positional, flags = [], []
-                index = 0
-                while index < len(rest):
-                    token = rest[index]
-                    if token == "--wait-seconds":
-                        flags.extend(rest[index:index + 2])
-                        index += 2
-                    elif token.startswith("-"):
-                        flags.append(token)
-                        index += 1
-                    else:
-                        positional.append(token)
-                        index += 1
-                if not positional:
-                    raise ConfigError("Supply a module ID or one or more service names to recreate.")
-                entries = modules.catalog()
-                if len(positional) == 1 and positional[0] in entries and positional[0] not in modules.CORE:
-                    rest = ["--module", positional[0], *flags]
-                else:
-                    rest = ["--services", *positional, *flags]
-            return update.main(["--recreate-only", *rest])
+            return update.main(["--recreate-only", *(rest or ["--help"])])
         if command == "init":
             parser = argparse.ArgumentParser(prog="pi init")
             choice = parser.add_mutually_exclusive_group(required=True)
@@ -78,40 +73,33 @@ def main(argv=None):
             return 0
         if command in ("configure", "validate", "start", "install-deps"):
             from setup import main as setup_main
-            return setup_main([command, *rest])
+            return setup_main(rest, command=command)
         if command == "pull":
+            import modules
             parser = argparse.ArgumentParser(prog="pi pull")
-            parser.add_argument("module", nargs="?")
+            parser.add_argument("module", nargs="?", help="Fetch this module and its dependencies. Defaults to all selected services.")
             parser.add_argument("--dry-run", action="store_true")
             options = parser.parse_args(rest)
+            scope = list(modules.metadata_for_services([options.module])) if options.module is not None else None
             if options.dry_run:
-                print("Dry run: fetch selected images; no Docker calls or writes.")
+                target = ", ".join(scope) if scope else "all selected services"
+                print(f"Dry run: would fetch images for {target}. No Docker calls or writes.")
                 return 0
-            import modules
             from lib.config import run_compose
             selection = modules.selected()
             if options.module:
                 selection = modules.resolve(list(dict.fromkeys([*selection, options.module])))
             model = modules.validate(selection)
-            services = list(modules.metadata_for_services(modules.resolve([options.module]))) if options.module else sorted(model["services"])
+            services = scope if scope is not None else sorted(model["services"])
             run_compose("pull", *services, files=modules.compose_files(selection), timeout=1800)
             print("Selected images fetched. No containers were recreated.")
             return 0
         if command in ("doctor", "status"):
-            target = "doctor.sh"
-            rest = (["--json"] if command == "status" else []) + rest
-        elif command in ("backup", "restore", "update"):
+            import doctor
+            os.chdir(ROOT)
+            return doctor.main(rest, status=command == "status")
+        if command in ("backup", "restore", "update"):
             target = command + ".sh"
-            if command == "backup" and rest and not rest[0].startswith("-") and rest[0] not in ("snapshots", "forget"):
-                import modules
-                name = rest.pop(0)
-                if name == "core":
-                    raise ConfigError("Core services do not use a module ID; pass --services pihole tailscale homer (with --allow-dns-interruption for pihole).")
-                if name not in modules.selected():
-                    raise ConfigError("Backup module must be selected; use the explicit restore workflow for disabled data.")
-                names = modules.resolve([name])
-                services = list(modules.metadata_for_services(names))
-                rest = [*rest, "--services", *services]
         else:
             raise ConfigError("Unknown pi command. Run ./pi --help.")
         path = ROOT / "scripts" / target

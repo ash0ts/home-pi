@@ -11,9 +11,9 @@ authorize test messages before sending anything.
 | Pi check-in | [Heartbeat service](monitoring/home-pi-heartbeat.service) every [5 minutes](monitoring/home-pi-heartbeat.timer), independent of Docker | Existing Kuma **outside** the home's power and internet connection, 900 seconds |
 | Operational checks | [Checks service](monitoring/home-pi-checks.service) every [30 minutes](monitoring/home-pi-checks.timer), only after automatic checks pass | Existing private Kuma on the Pi or the independent receiver, 5,400 seconds |
 
-In [Kuma's editor](https://github.com/louislam/uptime-kuma/blob/2.5.5/src/pages/EditMonitor.vue)
+In [Kuma's editor](https://github.com/louislam/uptime-kuma/blob/2.5.13/src/pages/EditMonitor.vue)
 start with zero retries. The intervals already allow missed runs. A
-[missing heartbeat](https://github.com/louislam/uptime-kuma/blob/2.5.5/server/model/monitor.js)
+[missing heartbeat](https://github.com/louislam/uptime-kuma/blob/2.5.13/server/model/monitor.js)
 means the receiver has stopped hearing from the Pi. Power, connectivity, a
 failed timer or receiver access could be responsible. The external receiver
 also needs [phone delivery](operations.md#register-native-monitors-and-notifications)
@@ -24,7 +24,7 @@ independent of home. Without one, leave full outage detection unverified.
 - Use a different direct, trusted HTTPS Push URL for each monitor. Confirm
   the Pi can reach the receiver without opening any inbound ports. Disable or
   redact request-path logging at the receiver and any proxies first. Anyone
-  with the URL can [submit a heartbeat](https://github.com/louislam/uptime-kuma/blob/2.5.5/server/routers/api-router.js).
+  with the URL can [submit a heartbeat](https://github.com/louislam/uptime-kuma/blob/2.5.13/server/routers/api-router.js).
 - Using a private editor, save each URL as the only line of its own
   [curl config](https://curl.se/docs/manpage.html#-K), in the form
   `url = "REPLACE_WITH_PRIVATE_HTTPS_PUSH_URL"`. Use atomic writes to regular

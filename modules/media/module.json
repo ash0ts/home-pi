@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "media",
+  "description": "Queue on a phone and play in Kodi over private Wi-Fi or HDMI. Requires a dedicated Mullvad device and live VPN checks.",
+  "services": ["media-vpn", "torrserver", "media-gateway"],
+  "requires": [],
+  "access": [
+    {"service": "media-gateway", "title": "Media queue", "https_port": 8453, "scheme": "http", "path": "/", "auth": "Owner login for the queue"},
+    {"service": "torrserver", "title": "Kodi playback", "https_port": 8454, "scheme": "http", "path": "/dav/", "auth": "Player login on the read-only gateway"}
+  ],
+  "state": [{"service": "torrserver", "target": "/config", "kind": "essential", "consistency": "stop"}],
+  "secrets": ["MEDIA_WIREGUARD_KEY_FILE", "MEDIA_WIREGUARD_ADDRESSES", "MEDIA_OWNER_AUTH_FILE", "MEDIA_PLAYER_AUTH_FILE"]
+}

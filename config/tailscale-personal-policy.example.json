@@ -1,0 +1,65 @@
+{
+  "tagOwners": {"tag:home-pi": ["owner@example.com"]},
+  "hosts": {
+    "owner-mac": "100.90.0.11",
+    "owner-phone": "100.90.0.12",
+    "projector": "100.90.0.13",
+    "other-device": "100.90.0.14"
+  },
+  "grants": [
+    {"src": ["owner-mac"], "dst": ["tag:home-pi"], "ip": ["tcp:443", "tcp:8443", "tcp:8444", "tcp:8453", "tcp:8455"]},
+    {"src": ["owner-phone"], "dst": ["tag:home-pi"], "ip": ["tcp:443", "tcp:8453", "tcp:8455"]},
+    {"src": ["projector"], "dst": ["tag:home-pi"], "ip": ["tcp:8454"]}
+  ],
+  "tests": [
+    {
+      "src": "owner-mac",
+      "proto": "tcp",
+      "accept": ["tag:home-pi:443", "tag:home-pi:8443", "tag:home-pi:8444", "tag:home-pi:8453", "tag:home-pi:8455"],
+      "deny": [
+        "tag:home-pi:8445", "tag:home-pi:8446", "tag:home-pi:8447", "tag:home-pi:8448", "tag:home-pi:8449",
+        "tag:home-pi:8450", "tag:home-pi:8451", "tag:home-pi:8452", "tag:home-pi:8454", "tag:home-pi:22",
+        "tag:home-pi:53", "tag:home-pi:3001", "tag:home-pi:8080", "tag:home-pi:8081", "tag:home-pi:8090",
+        "tag:home-pi:8091", "tag:home-pi:8092"
+      ]
+    },
+    {
+      "src": "owner-phone",
+      "proto": "tcp",
+      "accept": ["tag:home-pi:443", "tag:home-pi:8453", "tag:home-pi:8455"],
+      "deny": [
+        "tag:home-pi:8443", "tag:home-pi:8444", "tag:home-pi:8445", "tag:home-pi:8446", "tag:home-pi:8447",
+        "tag:home-pi:8448", "tag:home-pi:8449", "tag:home-pi:8450", "tag:home-pi:8451", "tag:home-pi:8452",
+        "tag:home-pi:8454", "tag:home-pi:22", "tag:home-pi:53", "tag:home-pi:3001", "tag:home-pi:8080",
+        "tag:home-pi:8081", "tag:home-pi:8090", "tag:home-pi:8091", "tag:home-pi:8092"
+      ]
+    },
+    {
+      "src": "projector",
+      "proto": "tcp",
+      "accept": ["tag:home-pi:8454"],
+      "deny": [
+        "tag:home-pi:443", "tag:home-pi:8443", "tag:home-pi:8444", "tag:home-pi:8445", "tag:home-pi:8446",
+        "tag:home-pi:8447", "tag:home-pi:8448", "tag:home-pi:8449", "tag:home-pi:8450", "tag:home-pi:8451",
+        "tag:home-pi:8452", "tag:home-pi:8453", "tag:home-pi:8455", "tag:home-pi:22", "tag:home-pi:53",
+        "tag:home-pi:3001", "tag:home-pi:8080", "tag:home-pi:8081", "tag:home-pi:8090", "tag:home-pi:8091",
+        "tag:home-pi:8092"
+      ]
+    },
+    {
+      "src": "other-device",
+      "proto": "tcp",
+      "deny": [
+        "tag:home-pi:443", "tag:home-pi:8443", "tag:home-pi:8444", "tag:home-pi:8445", "tag:home-pi:8446",
+        "tag:home-pi:8447", "tag:home-pi:8448", "tag:home-pi:8449", "tag:home-pi:8450", "tag:home-pi:8451",
+        "tag:home-pi:8452", "tag:home-pi:8453", "tag:home-pi:8454", "tag:home-pi:8455", "tag:home-pi:22",
+        "tag:home-pi:53", "tag:home-pi:3001", "tag:home-pi:8080", "tag:home-pi:8081", "tag:home-pi:8090",
+        "tag:home-pi:8091", "tag:home-pi:8092"
+      ]
+    },
+    {"src": "owner-mac", "proto": "udp", "deny": ["tag:home-pi:53"]},
+    {"src": "owner-phone", "proto": "udp", "deny": ["tag:home-pi:53"]},
+    {"src": "projector", "proto": "udp", "deny": ["tag:home-pi:53"]},
+    {"src": "other-device", "proto": "udp", "deny": ["tag:home-pi:53"]}
+  ]
+}

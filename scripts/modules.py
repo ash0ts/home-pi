@@ -14,6 +14,7 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
+import releases
 from lib.config import ConfigError, ROOT, atomic_write, command_lock, compose_args, docker, load_env, reject_root, run_compose
 
 CORE = ["pihole", "tailscale", "homer"]
@@ -102,7 +103,7 @@ def resolve(selection, entries=None):
     ordered, visiting, visited = [], set(), set()
     def visit(name):
         if name not in entries:
-            raise ConfigError(f"Unknown module or missing dependency: {name}.")
+            raise ConfigError(f"Unknown module or missing dependency: {name}. Check ./pi modules --catalog for available IDs.")
         if name in visiting:
             raise ConfigError("Module dependency cycle detected.")
         if name in visited:
@@ -121,7 +122,7 @@ def resolve(selection, entries=None):
 def selected():
     path = ROOT / "local" / "selection.json"
     if path.is_symlink() or not path.is_file():
-        raise ConfigError("Desired selection missing. Run ./pi init --preset standard for a new install or ./pi init --existing for migration.")
+        raise ConfigError("Desired selection missing. Browse with ./pi modules --catalog. Run ./pi init --preset standard for a new install or ./pi init --existing for migration.")
     try:
         data = json.loads(path.read_text())
         if not isinstance(data, dict) or set(data) != {"schema_version", "modules"} or type(data["schema_version"]) is not int or data["schema_version"] != 1:
@@ -183,6 +184,29 @@ def network_owner(service, services):
         if service not in services:
             raise ConfigError("Service network namespace refers to a missing service.")
     return service
+
+
+SERVE_TARGET = "io.home-pi.serve-target"
+
+
+def route_backend(service, services):
+    """Resolve one published TCP port without relying on Compose list order."""
+    owner = network_owner(service, services)
+    ports = services[owner].get("ports", [])
+    target = services[service].get("labels", {}).get(SERVE_TARGET)
+    if target is None and len(ports) == 1 and ports[0].get("protocol", "tcp") == "tcp":
+        return ports[0]
+    # In a shared namespace each listener must correspond to exactly one
+    # consumer. The label references a Compose port target via a YAML anchor.
+    targets = [str(port.get("target")) for port in ports]
+    selectors = [str(spec["labels"][SERVE_TARGET]) for name, spec in services.items()
+                 if SERVE_TARGET in spec.get("labels", {}) and network_owner(name, services) == owner]
+    if (target is None or str(target) not in targets or len(set(targets)) != len(ports)
+            or sorted(selectors) != sorted(targets)
+            or any(port.get("protocol", "tcp") != "tcp" or port.get("host_ip") != "127.0.0.1"
+                   for port in ports)):
+        raise ConfigError(f"Service {service} requires one unambiguous TCP backend per private route.")
+    return ports[targets.index(str(target))]
 
 
 def validate_storage(model):
@@ -250,7 +274,7 @@ def validate(selection, probe_services=(), *, env_override=None, model_loader=No
     render = _model if model_loader is None else model_loader
     for name in ordered:
         if any(not env.get(key) for key in entries[name]["secrets"]):
-            raise ConfigError(f"Module {name} is missing required private settings; review its secrets list. No values were printed.")
+            raise ConfigError(f"Module {name} is missing required private settings. Follow modules/{name}/README.md. No values were printed.")
     owners = {}
     for name, files in [("core", [ROOT / "docker-compose.yaml"]), *[(name, [ROOT / "modules" / name / "compose.yaml"]) for name in ordered]]:
         fragment = render(files, consistency=False).get("services", {})
@@ -274,6 +298,7 @@ def validate(selection, probe_services=(), *, env_override=None, model_loader=No
     if set(services) != set(owners):
         raise ConfigError("The merged service set differs from declared ownership.")
     listeners, routes = {}, {443: "homer", 8443: "pihole"}
+    backends = set()
     for service, spec in services.items():
         if service in metadata and spec.get("network_mode") == "host":
             raise ConfigError("Optional modules must use isolated Docker networks, not host networking.")
@@ -286,7 +311,9 @@ def validate(selection, probe_services=(), *, env_override=None, model_loader=No
                 published = int(port["published"])
             except (TypeError, ValueError) as exc:
                 raise ConfigError("Port ranges are unsupported; use explicit published ports.") from exc
-            host = port.get("host_ip", "0.0.0.0")
+            host = port.get("host_ip")
+            if not isinstance(host, str):
+                raise ConfigError("Declare an explicit loopback bind address for each published service.")
             protocol = port.get("protocol", "tcp")
             if not 1 <= published <= 65535 or protocol not in ("tcp", "udp") or not _listener_host(host, env):
                 raise ConfigError("Administration listeners must bind loopback, or the explicit acknowledged RFC1918 ADMIN_BIND_IP.")
@@ -305,12 +332,16 @@ def validate(selection, probe_services=(), *, env_override=None, model_loader=No
             if access["https_port"] in routes:
                 raise ConfigError("Conflicting HTTPS routes across enabled modules.")
             routes[access["https_port"]] = service
-            ports = services[network_owner(service, services)].get("ports", [])
-            if len([port for port in ports if port.get("protocol", "tcp") == "tcp"]) != 1:
-                raise ConfigError(f"Service {service} access must resolve to exactly one TCP backend in Compose.")
+            backend = route_backend(service, services)
+            key = (backend["host_ip"], int(backend["published"]))
+            if key in backends:
+                raise ConfigError("Private routes must use distinct backends.")
+            backends.add(key)
+    if 'media' in ordered:
+        releases.validate_model(ROOT, services)
     if runtime_checks:
-        from service_config import active_file_secrets, validate_browser_vpn
-        validate_browser_vpn(env, model, active_file_secrets(model))
+        from service_config import validate_service_secrets
+        validate_service_secrets(env, model)
         validate_storage(model)
     for (host, port, protocol), service in listeners.items():
         if not runtime_checks or service not in probe_services:
@@ -327,6 +358,11 @@ def validate(selection, probe_services=(), *, env_override=None, model_loader=No
     return model
 
 
+def _service_changes(before, after):
+    """List the services in the selection change, including dependencies."""
+    return {"enable": sorted(after.keys() - before.keys()), "disable": sorted(before.keys() - after.keys())}
+
+
 def plan(enable=None, disable=None):
     current = selected()
     candidate = _candidate(current, enable, disable)
@@ -334,7 +370,8 @@ def plan(enable=None, disable=None):
     metadata = metadata_for_services(candidate)
     services = sorted(model["services"])
     planned = {
-        "schema_version": 1, "modules": candidate, "services": services,
+        "schema_version": 1, "modules": candidate,
+        "service_changes": _service_changes(metadata_for_services(current), metadata), "services": services,
         "compose_argv": shlex.join(["docker", *compose_args(files=compose_files(candidate))]),
         "routes": [{"service": service, **route} for service, item in metadata.items() for route in item["access"]],
         "storage": [{"service": service, "type": mount.get("type"), "source": mount.get("source"), "target": mount["target"], "read_only": mount.get("read_only", False)}
@@ -353,12 +390,14 @@ def _candidate(current, enable=None, disable=None):
     if enable:
         return resolve(list(dict.fromkeys([*current, enable])))
     if disable:
-        if disable not in catalog():
-            raise ConfigError("Unknown module.")
+        entries = catalog()
+        if disable not in entries:
+            raise ConfigError("Unknown module. Check ./pi modules --catalog for available IDs.")
         remaining = [name for name in current if name != disable]
-        if disable in resolve(remaining):
-            raise ConfigError("Cannot disable a dependency of another enabled module.")
-        return resolve(remaining)
+        needed_by = [name for name in remaining if disable in entries[name]["requires"]]
+        if needed_by:
+            raise ConfigError(f"Cannot disable {disable}. It is a dependency of {', '.join(needed_by)}. Review ./pi plan --disable {needed_by[0]} first.")
+        return resolve(remaining, entries)
     return resolve(current)
 
 
@@ -367,8 +406,9 @@ def _write_selection(values):
 
 
 def _readiness(services):
-    result = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "doctor.py"), "--json", "--wait", "180", "--services", *services],
-                            cwd=ROOT, capture_output=True, text=True, timeout=270)
+    wait = 240 if "anime" in services else 180
+    result = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "doctor.py"), "--json", "--wait", str(wait), "--services", *services],
+                            cwd=ROOT, capture_output=True, text=True, timeout=wait + 90)
     if result.returncode:
         raise ConfigError("New module services did not pass bounded doctor checks. Their output is private; run ./pi doctor after resolving the service issue.")
 
@@ -382,22 +422,35 @@ def _routes(action, module_ids, changes):
     return status
 
 
-def _has_essential_data(model, service, metadata, project):
-    targets = {row["target"] for row in metadata["state"] if row["kind"] == "essential"}
+def retained_data(model, service, project, *, targets=None, seeds=None):
+    """Check storage even when Docker lost every container. Never mount a volume."""
     for mount in model["services"][service].get("volumes", []):
-        if mount["target"] not in targets:
+        if targets is not None and mount["target"] not in targets:
+            continue
+        if mount.get("read_only") or (mount.get("source"), mount["target"]) in SYSTEM_BINDS:
             continue
         if mount["type"] == "bind":
             source = Path(mount["source"])
+            if source.is_symlink() or source.parent.is_symlink():
+                return True
             try:
-                if any(source.iterdir()):
-                    return True
+                for entry in source.iterdir():
+                    original = (seeds or {}).get(entry)
+                    if (not original or entry.is_symlink() or not entry.is_file()
+                            or not original.is_file() or original.is_symlink()
+                            or entry.stat().st_size != original.stat().st_size
+                            or entry.read_bytes() != original.read_bytes()):
+                        return True
             except FileNotFoundError:
-                continue
-            except NotADirectoryError:
+                if not source.exists():
+                    continue
+                return True
+            except OSError:
                 return True
         elif mount["type"] == "volume":
             key = mount.get("source")
+            if not key:
+                raise ConfigError("Cannot verify storage for an anonymous volume.")
             name = model.get("volumes", {}).get(key, {}).get("name") or f"{project}_{key}"
             # A volume can outlive its container. Never mount it to check contents.
             matches = docker("volume", "ls", "--filter", f"name={name}", "--format", "{{.Name}}").stdout.split()
@@ -406,16 +459,40 @@ def _has_essential_data(model, service, metadata, project):
     return False
 
 
+def _check_media_dependency(model, added, env):
+    # A legacy gateway exposed /anime/ on the owner listener. Check the actual
+    # running Media release before adding the new isolated Anime endpoints.
+    if 'anime' not in added or 'media-vpn' in added:
+        return
+    from backup import inventory
+    media = metadata_for_services(['media'])
+    records = inventory(model, sorted(media), env['COMPOSE_PROJECT_NAME'],
+                        {name: row['state'] for name, row in media.items()})
+    releases.require_matching(ROOT, model['services'], records)
+    for row in records:
+        if not row['was_running'] or row['image_reference'] != model['services'][row['service']]['image']:
+            raise ConfigError('Update the running Media installation to this reviewed revision before enabling Anime.')
+
+
 def _check_reenable(model, files, added, metadata, env):
     """An old app must return on its own image and storage before a scoped update."""
     from access import check_unpublished, enrolled_services
     installed = set(run_compose("ps", "--all", "--services", *added, files=files).stdout.split())
     retained = sorted(installed.intersection(added))
-    enrolled = enrolled_services().intersection(added)
-    if enrolled - installed:
+    protected = enrolled_services().intersection(added)
+    if protected:
+        # A gateway can use the same network namespace or reach its stateful
+        # dependency over a private socket. Preserve both enrollment boundaries.
+        namespaces = {network_owner(name, model["services"]) for name in protected}
+        dependencies = {dep for name in protected for dep in model["services"][name].get("depends_on", {})}
+        protected.update(name for name in added
+                         if any(row["kind"] == "essential" for row in metadata[name]["state"])
+                         and (name in dependencies or network_owner(name, model["services"]) in namespaces))
+    if protected - installed:
         raise ConfigError("An enrolled app has no retained container. Verify its state and review enrollment in docs/access.md before enabling it.")
     for service in set(added) - installed:
-        if _has_essential_data(model, service, metadata[service], env["COMPOSE_PROJECT_NAME"]):
+        targets = {row["target"] for row in metadata[service]["state"] if row["kind"] == "essential"}
+        if retained_data(model, service, env["COMPOSE_PROJECT_NAME"], targets=targets):
             raise ConfigError("Essential state exists without a retained container. Preserve the data and verify the original image and storage using docs/access.md.")
     if retained:
         from backup import inventory
@@ -432,20 +509,32 @@ def _check_reenable(model, files, added, metadata, env):
             if not isinstance(image, str) or not re.search(r"@sha256:[a-f0-9]{64}$", image) or image != record["image_reference"]:
                 raise ConfigError("The retained image differs from the reviewed pin. Re-enable at the prior revision before a backed-up update. See docs/access.md.")
             essential = [mount for mount in record["mounts"] if mount["kind"] == "essential"]
-            if service in enrolled and any(
-                    mount["type"] == "bind" and not any(Path(mount["source"]).iterdir()) for mount in essential):
-                raise ConfigError("An enrolled app has empty state. Recover its data or review replacement enrollment in docs/access.md.")
+            if service in protected:
+                for mount in essential:
+                    if mount["type"] != "bind":
+                        continue
+                    path = Path(mount["source"])
+                    if service == "anime":
+                        from lib.recovery import private_file
+                        private_file(path / "owner.json", "Enrolled Anime library")
+                    elif not any(path.iterdir()):
+                        raise ConfigError("An enrolled app has empty state. Recover its data or review replacement enrollment in docs/access.md.")
+        releases.require_matching(ROOT, model["services"], records)
     check_unpublished(model, env, added)
     return retained
 
 
-def change(enable=None, disable=None, dry_run=False):
+def change(enable=None, disable=None, dry_run=False, *, require_unenrolled=False):
     reject_root()
     if dry_run:
         current = selected()
         candidate = _candidate(current, enable, disable)
         # Strict dry-run contract: read metadata only, no Docker or lock/file writes.
-        return {"modules": candidate, "status": "NEEDS_CONFIGURATION", "next_action": "Dry run only. Run ./pi plan to validate the rendered model before applying."}
+        changes = _service_changes(metadata_for_services(current), metadata_for_services(candidate))
+        option = f"--enable {enable}" if enable else f"--disable {disable}"
+        next_action = ("Desired selection already matches. No service changes planned." if candidate == current
+                       else f"Dry run only. Run ./pi plan {option} to validate the proposed selection.")
+        return {"modules": candidate, "service_changes": changes, "status": "NEEDS_CONFIGURATION", "next_action": next_action}
     with command_lock():
         from access import PartialRouteError, undo_module_routes
         current = selected()
@@ -454,11 +543,15 @@ def change(enable=None, disable=None, dry_run=False):
             return {"modules": current, "status": "PASS", "next_action": "Desired selection already matches; no services changed."}
         before_metadata = metadata_for_services(current)
         after_metadata = metadata_for_services(candidate)
-        added = sorted(set(after_metadata) - set(before_metadata))
-        removed = sorted(set(before_metadata) - set(after_metadata))
+        changes = _service_changes(before_metadata, after_metadata)
+        added, removed = changes["enable"], changes["disable"]
+        from update import deployment_state, require_resolved
+        require_resolved(deployment_state(root=ROOT), added + removed)
         if added:
-            from access import owned_routes
+            from access import enrolled_services, owned_routes
             from service_config import check_docker_versions
+            if require_unenrolled and set(added) & enrolled_services():
+                raise ConfigError("Enrollment changed. Review it before enabling the module in guided setup.")
             # Enable rollback must never remove a listener that predated this change.
             if any(row["service"] in added for row in owned_routes(ROOT / "local/routes-owned.json")):
                 raise ConfigError("A disabled service still owns a private route. Reconcile it using docs/access.md before enabling it.")
@@ -473,8 +566,11 @@ def change(enable=None, disable=None, dry_run=False):
             from service_config import validate_services, prepare_bind_directories
             env = load_env()
             validate_services(env, added)
+            _check_media_dependency(candidate_model, added, env)
             retained = _check_reenable(candidate_model, new_files, added, after_metadata, env) or []
-            prepare_bind_directories({"services": {name: candidate_model["services"][name] for name in added}}, env)
+            activating = {name: candidate_model["services"][name] for name in added}
+            prepare_bind_directories({"services": activating}, env)
+            releases.stage(ROOT, activating)
         core_before = run_compose("ps", "--all", "--quiet", *CORE, files=old_files).stdout.split()
         path = ROOT / "local" / "selection.json"
         original = path.read_bytes()
@@ -483,7 +579,7 @@ def change(enable=None, disable=None, dry_run=False):
         attempted_stop = False
         try:
             if added:
-                run_compose("up", "-d", "--no-deps", "--pull", "never", *added, files=new_files, timeout=180)
+                run_compose("up", "-d", "--no-deps", "--pull", "never", *added, files=new_files, timeout=300 if "anime" in added else 180)
                 _write_selection(candidate)
                 _readiness(added)
                 route_status = _routes("enable", changed_modules, route_changes)
@@ -519,6 +615,13 @@ def change(enable=None, disable=None, dry_run=False):
                     run_compose("stop", *added, files=new_files, timeout=180)
                 previously_running = sorted(set(removed) & running_before)
                 if attempted_stop and previously_running:
+                    runtime = sorted(releases.MOUNTS.keys() & set(previously_running))
+                    if runtime:
+                        # Keep legacy and damaged installations stopped even when
+                        # rolling back a failed selection or route change.
+                        from backup import inventory
+                        inventory(_model(old_files), runtime, load_env()["COMPOSE_PROJECT_NAME"],
+                                  {name: before_metadata[name]["state"] for name in runtime})
                     run_compose("start", *previously_running, files=old_files, timeout=180)
                 if removed and route_changes and selection_restored:
                     undo_module_routes("disable", route_changes)
@@ -534,7 +637,7 @@ def change(enable=None, disable=None, dry_run=False):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="pi", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser("modules")
     listing.add_argument("--catalog", action="store_true", help="Browse available modules without local configuration or Docker.")

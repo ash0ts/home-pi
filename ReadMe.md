@@ -35,6 +35,9 @@ Ad filtering, remote access and the browser VPN each do a different job. The bro
 
 ## Start here
 
+- **Old card or no personal computer?** [Check from your phone first](docs/phone-setup.md). Preserve the original microSD. Use the Pi itself to prepare a separate spare.
+- **New Pi and a Mac?** Follow [first boot and guided setup](docs/personal-setup.md#1-connect-the-pi). With the matching media bundle, double-click **Set up Home Pi.command** in Finder. The guide checks the Pi, offers installation and walks you through sign-in. Reopen it to resume.
+- **Watching on a projector?** Keep the Pi by the router. Choose a release in [Library](modules/anime/README.md) on your phone, then play it in Kodi over Wi-Fi. The optional [media module](modules/media/README.md) uses a separate Mullvad device.
 - **Exploring?** Run `./pi modules --catalog` from the checkout to see the options before setup.
 - **Pi not set up yet?** Start with [first boot](docs/setup.md#if-your-pi-is-not-set-up-yet), then get the core apps running.
 - **Already running Home Pi?** Start with [existing installations](docs/setup.md#existing-installations) to keep your settings and data.
@@ -46,6 +49,7 @@ The code and automated checks are in place. Checks on the actual Pi and home net
 
 | I want to… | Guide |
 | --- | --- |
+| Find a show on my phone and watch on the projector | [Personal setup](docs/personal-setup.md) · [Library](modules/anime/README.md) · [Kodi playback](modules/media/README.md) |
 | Open my apps privately | [Access and sign-in](docs/access.md) |
 | See what’s working or troubleshoot a problem | [Diagnostics](docs/diagnostics.md) |
 | Recover from a lost phone, failed disk or outage | [Get back in](docs/recovery.md#when-a-phone-or-the-pi-is-lost) · [Backup and recovery](docs/recovery.md) |

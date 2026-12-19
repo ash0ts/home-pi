@@ -9,6 +9,10 @@ from configure import valid_app_key
 from lib.config import ROOT, ConfigError, atomic_write, docker
 from lib.recovery import private_file
 
+MEDIA_CONFIG = 'torrserver/config'
+PRIVATE_STATE = (('torrserver', MEDIA_CONFIG), ('anime', 'anime/data'),
+                 ('anime', 'local/anime-web'), ('anime-bridge', 'local/anime-rpc'))
+
 
 def active_file_secrets(model, services=None):
     """Return only referenced Compose secrets, after checking private source files."""
@@ -29,18 +33,108 @@ def active_file_secrets(model, services=None):
     return result
 
 
-def validate_browser_vpn(env, model, secrets):
-    if 'gluetun' not in model.get('services', {}):
-        return
+def verify_secret_mounts(model, service, mounts, container_id):
+    """Check bind identity on the supported native Linux host without reading the mounted secret."""
+    spec = model['services'][service]
+    files = active_file_secrets(model, [service])
+    error = 'Private mounts differ from the configured files. Review credentials and recreate the affected services.'
+    expected = {}
+    for entry in spec.get('secrets', []):
+        entry = {'source': entry} if isinstance(entry, str) else entry
+        name = entry['source']
+        # Compose normalizes short syntax to an absolute container path.
+        target = entry.get('target', name)
+        if not isinstance(target, str):
+            raise ConfigError(error)
+        target = target.removeprefix('/run/secrets/')
+        if not re.fullmatch(r'[a-z0-9_-]+', target) or target in expected:
+            raise ConfigError(error)
+        expected[target] = files[name]
+    if not isinstance(mounts, list) or any(not isinstance(m, dict) for m in mounts):
+        raise ConfigError(error)
+    active = [m for m in mounts if m.get('Destination') == '/run/secrets'
+              or str(m.get('Destination', '')).startswith('/run/secrets/')]
+    if len(active) != len(expected):
+        raise ConfigError(error)
+    for target, source in expected.items():
+        destination = '/run/secrets/' + target
+        matches = [m for m in active if m['Destination'] == destination]
+        info = source.stat()
+        owner = str(spec.get('user', os.geteuid())).split(':')[0]
+        if not re.fullmatch(r'[0-9]{1,10}', owner):
+            raise ConfigError(error)
+        uid = int(owner)
+        if (len(matches) != 1 or matches[0].get('Type') != 'bind' or matches[0].get('RW') is not False
+                or matches[0].get('Source') != str(source) or source.resolve() != source
+                or info.st_uid != uid or info.st_nlink != 1):
+            raise ConfigError(error)
+        # Docker inspect still reports the same path after os.replace(). A
+        # running bind can pin the old inode until the consumer is recreated.
+        if container_id is not None:
+            result = docker('exec', container_id, 'stat', '-Lc', '%d:%i:%a:%u', destination,
+                            check=False, timeout=8)
+            if result.returncode or result.stdout.strip() != f'{info.st_dev}:{info.st_ino}:600:{uid}':
+                raise ConfigError(error)
+
+
+def wireguard_key(env, secrets, module, address_name):
     try:
-        key = secrets['browser_wireguard_private_key'].read_bytes().strip()
-        if len(base64.b64decode(key, validate=True)) != 32:
+        raw = secrets[f'{module}_wireguard_private_key'].read_bytes().strip()
+        key = base64.b64decode(raw, validate=True)
+        address = env.get(address_name, '')
+        if len(key) != 32 or '/' not in address:
             raise ValueError()
-        address = env.get('WIREGUARD_ADDRESSES', '')
-        if '/' not in address or ipaddress.ip_interface(address).version != 4:
+        interface = ipaddress.IPv4Interface(address)
+        if module == 'media' and (not address.endswith('/32') or interface.ip.is_unspecified
+                                  or interface.ip.is_loopback or interface.ip.is_multicast
+                                  or interface.ip.is_link_local or interface.ip.is_reserved):
             raise ValueError()
+        return key
     except (KeyError, OSError, ValueError, binascii.Error):
-        raise ConfigError('Browser VPN requires a private base64 WireGuard key encoding 32 bytes and its actual IPv4 interface CIDR in WIREGUARD_ADDRESSES. Existing credentials were preserved.') from None
+        cidr = 'IPv4 /32' if module == 'media' else 'IPv4 interface CIDR'
+        raise ConfigError(f'{module.capitalize()} VPN requires a private base64 WireGuard key encoding 32 bytes and its actual {cidr} in {address_name}. Existing credentials were preserved.') from None
+
+
+def validate_browser_vpn(env, model, secrets):
+    if 'gluetun' in model.get('services', {}):
+        return wireguard_key(env, secrets, 'browser', 'WIREGUARD_ADDRESSES')
+
+
+def media_auth(env, secrets, role):
+    # Compose mounts local file secrets with their host ownership. Only the
+    # configured non-root gateway user can read these mode-0600 credentials.
+    try:
+        path = secrets[f'media_{role}_auth']
+        info = path.stat()
+        if info.st_uid != int(env['PUID']) or info.st_size > 128:
+            raise ValueError()
+        name, _, password = path.read_bytes().partition(b':')
+        if name != role.encode() or not re.fullmatch(rb'\$6\$[./0-9A-Za-z]{1,16}\$[./0-9A-Za-z]{86}\n?', password):
+            raise ValueError()
+        return password.rstrip(b'\n')
+    except (KeyError, OSError, ValueError):
+        raise ConfigError(f'Media {role} authentication requires a file owned by PUID with one {role} entry from openssl passwd -6.') from None
+
+
+def validate_service_secrets(env, model):
+    secrets = active_file_secrets(model)
+    browser_key = validate_browser_vpn(env, model, secrets)
+    if 'media-vpn' in model.get('services', {}):
+        validate_media_secrets(env, secrets, browser_key)
+
+
+def validate_media_secrets(env, secrets, browser_key=None):
+    media_key = wireguard_key(env, secrets, 'media', 'MEDIA_WIREGUARD_ADDRESSES')
+    # Never read credentials of a disabled module. Compare both decoded keys
+    # when active, including copies under different names.
+    browser_path = env.get('GLUETUN_WIREGUARD_KEY_FILE')
+    media_path = env.get('MEDIA_WIREGUARD_KEY_FILE', secrets['media_wireguard_private_key'])
+    same_path = browser_path and os.path.abspath(ROOT / browser_path) == os.path.abspath(ROOT / media_path)
+    same_ip = env['MEDIA_WIREGUARD_ADDRESSES'].split('/')[0] == env.get('WIREGUARD_ADDRESSES', '').split('/')[0]
+    if media_key == browser_key or same_path or same_ip:
+        raise ConfigError('Media requires its own Mullvad device. Use a different WireGuard key and address from the browser.')
+    if media_auth(env, secrets, 'owner') == media_auth(env, secrets, 'player'):
+        raise ConfigError('Use distinct media owner and player credentials.')
 
 
 def check_compose_version(value):
@@ -82,7 +176,7 @@ def validate_services(env, services):
             raise ConfigError('Existing custom dnsmasq files found. Review them and explicitly set PIHOLE_CUSTOM_DNSMASQ=true to retain their effect before migration.')
     if 'speedtest-tracker' in selected and not valid_app_key(env.get('SPEEDTEST_APP_KEY', '')):
         raise ConfigError('Selected Speedtest requires a valid existing APP_KEY. Back up and follow encryption-key migration; do not rotate it silently.')
-    if selected & {'speedtest-tracker', 'webtop', 'syncthing'}:
+    if selected & {'speedtest-tracker', 'webtop', 'syncthing', 'torrserver', 'media-gateway', 'anime', 'anime-bridge', 'anime-gateway'}:
         for key in ('PUID', 'PGID'):
             if not env.get(key, '').isdigit() or int(env[key]) == 0:
                 raise ConfigError(f'{key} must identify the non-root application owner.')
@@ -96,15 +190,31 @@ def validate_services(env, services):
 
 def check_ownership(env, services):
     uid, gid = int(env.get('PUID', 1000)), int(env.get('PGID', 1000))
+    if set(services) & {'anime', 'anime-bridge', 'anime-gateway', 'media-gateway', 'torrserver'}:
+        if uid != os.geteuid():
+            raise ConfigError('The release and config owner must match PUID. Run as the configured owner.')
+        local = ROOT / 'local'
+        if local.is_symlink() or (local.exists() and (not local.is_dir() or local.stat().st_uid != uid
+                                                     or local.stat().st_mode & 0o022)):
+            raise ConfigError('Private runtime paths need an owner-controlled local directory, without symlinks.')
     for service, path in [('homer', 'homer/assets'), ('speedtest-tracker', 'speedtest-tracker/config'),
-                          ('webtop', 'webtop/config'), ('syncthing', 'syncthing')]:
+                          ('webtop', 'webtop/config'), ('syncthing', 'syncthing'), *PRIVATE_STATE]:
         if service not in services:
             continue
         target = ROOT / path
+        if (service, path) in PRIVATE_STATE and (target.parent.is_symlink() or target.is_symlink()):
+            raise ConfigError(f'{service} configuration cannot use symlinks. Inspect the existing state before continuing.')
         if target.exists():
             stat = target.stat()
+            if (service, path) in PRIVATE_STATE and (not target.is_dir() or stat.st_mode & 0o777 != 0o700):
+                raise ConfigError(f'{service} configuration requires a directory with mode 0700. Inspect permissions before continuing.')
             if (stat.st_uid, stat.st_gid) != (uid, gid):
                 raise ConfigError(f'{service} config owner differs from PUID/PGID. Back up, inspect and deliberately repair ownership before recreation.')
+
+
+HOMER_SEEDS = (('docs/household/homer.example.yml', 'config.yml'),
+               ('docs/guide/household.pdf', 'home-help.pdf'),
+               ('docs/guide/index.html', 'guide.html'))
 
 
 def seed_homer_assets():
@@ -112,9 +222,7 @@ def seed_homer_assets():
     assets = ROOT / 'homer/assets'
     if not assets.is_dir() or assets.is_symlink() or (assets / 'config.yml').exists():
         return
-    for source_rel, target_name in (('docs/household/homer.example.yml', 'config.yml'),
-                                    ('docs/guide/household.pdf', 'home-help.pdf'),
-                                    ('docs/guide/index.html', 'guide.html')):
+    for source_rel, target_name in HOMER_SEEDS:
         source = ROOT / source_rel
         target = assets / target_name
         if source.is_file() and not source.is_symlink() and not target.exists():
@@ -124,13 +232,14 @@ def seed_homer_assets():
 def prepare_bind_directories(model, env):
     """New bind paths only; never recursively chmod/chown an existing database."""
     check_ownership(env, model['services'])
+    private = {ROOT / path for _, path in PRIVATE_STATE}
     for service in model['services'].values():
         for mount in service.get('volumes', []):
             if mount['type'] != 'bind' or mount.get('read_only'):
                 continue
             target = Path(mount['source'])
             if target.is_relative_to(ROOT) and not target.exists():
-                target.mkdir(parents=True, mode=0o755)
+                target.mkdir(parents=True, mode=0o700 if target in private else 0o755)
     check_ownership(env, model['services'])
     if 'homer' in model['services']:
         seed_homer_assets()

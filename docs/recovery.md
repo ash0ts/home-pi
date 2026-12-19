@@ -41,11 +41,14 @@ Netdata's regenerable cache is excluded. Its configuration and library are inclu
 Arrange [DNS continuity](home-security.md#client-dns-coverage-and-outage-recovery)
 before using `--allow-dns-interruption`. Keep an independent management session
 because capturing Tailscale state pauses remote access too. Each service pauses
-only for its own archive copies. Previously stopped services stay stopped.
+only for its own archives except Anime and TorrServer. When both writers
+are included and running, they pause together so a new approval cannot slip
+between the copies. The queue restarts first. Stop playback and submissions
+before capture. Previously stopped services stay stopped.
 The backup restarts the same container and checks its ID and native health
 before processing the next service. With no native healthcheck it requires two
-consecutive running samples. These checks have a two-minute retry window plus
-the last inspection. Test actual DNS resolution, remote access and logins
+consecutive running samples. These checks have a two-minute retry window (four for Anime)
+plus the last inspection. Test actual DNS resolution, remote access and logins
 separately. Archive validation, hashing and upload happen outside the pause.
 The manifest records a separate capture window per service.
 
@@ -82,6 +85,18 @@ restic --repo sftp:backup-user@backup-host:/srv/backups/home-pi \
 The maintenance scripts deliberately never initialize a repository automatically. First test restoration with disposable data. `--allow-local-repository` explicitly permits an absolute filesystem repository for fixtures; its marker is labelled `local_test_only` and cannot satisfy off-device backup alerts.
 
 ## Run and schedule backups
+
+Use `./pi backup MODULE` to include a module and its dependencies. In
+particular, `./pi backup anime` covers Library and Media together. Use
+`--services` instead for an explicit list of services. Mixing those
+forms is rejected. Run `./pi backup --help` to check syntax before setup.
+
+Keep private settings, credential files and deployment records unchanged during
+a backup. A changed configuration or stale running secret mount stops capture.
+A broken settings file can also block a paused service from restarting. Check
+[writer recovery](#recover-an-interrupted-backup) first in that case. Use
+[password rotation](../modules/media/README.md#change-a-media-password) to
+change owner or playback logins between backups. Protect older copies too.
 
 ```bash
 ./pi backup health --json
@@ -121,7 +136,9 @@ No schedule or notification destination is installed automatically.
 ## Recover an interrupted backup
 
 Before stopping a running writer, the backup saves its project, service and
-exact container ID in private `local/backup-writer.json`. During this window
+exact container ID in private `local/backup-writer.json`. A joint capture lists
+TorrServer in `companions`. Verify both IDs and recover the queue before
+Anime. During this window
 SIGINT, SIGTERM and SIGHUP request cancellation. The process attempts to
 restart and verify that writer before leaving. A forced kill, power loss or
 failed restart can leave the record in place. It blocks subsequent backups.
@@ -152,14 +169,22 @@ Full snapshots carry `home-pi-full`. Partial snapshots carry `home-pi-scoped`
 and a tag identifying the service set. Pre-update snapshots also carry
 `home-pi-rollback` and are retained until reviewed separately.
 
-Preview only the two classified sets with `./pi backup forget` (which reads
-`local/backup.env` in memory and defaults to `--dry-run`; add `--apply` only
-after reviewing the preview and refusing removal of the current full backup):
+Run `./pi backup forget` to preview the classified sets. Review **every ID**
+it would remove against `./pi backup snapshots`. Check that your last verified
+full backup and rollback points will survive. After a successful restore
+drill, replace `REVIEW_CODE` with the exact code from this preview.
 
 ```bash
 ./pi backup forget
-./pi backup forget --apply
+./pi backup forget --apply --review REVIEW_CODE
 ```
+
+Use the same retention counts for both commands. Apply recomputes the
+project, policy and lists of retained and removed IDs. Any change requires
+a fresh review. Only the listed IDs go to restic for deletion. An unreadable
+or missing private full-backup record, a missing protected snapshot or a
+planned rollback deletion stops the operation. Verify an off-device full
+backup before retrying. Never manufacture a completion record.
 
 Retire any older policy that filters by `home-pi` alone. The preview excludes
 legacy snapshots carrying only that tag. Review those individually against the

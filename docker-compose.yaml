@@ -1,6 +1,6 @@
 services:
   pihole:
-    image: pihole/pihole:2026.09.0@sha256:5b9c8cf51de7d6d3f2240dbe72baf5f06e1fd39cb4d77a99fab4fa13e23bd1be
+    image: pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778
     container_name: pihole
     hostname: ${PIHOLE_HOSTNAME:-pihole}
     domainname: ${PIHOLE_DOMAIN:-lan}
@@ -26,7 +26,7 @@ services:
       options: {max-size: 10m, max-file: "3"}
 
   tailscale:
-    image: tailscale/tailscale:v1.102.5@sha256:c507f3a2a6ab1cabd8d809b98edeb41edbd5c3fb6ad9632ffd098b4c7d0b4065
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
     container_name: tailscale
     network_mode: "host"
     cap_add:
@@ -49,7 +49,7 @@ services:
       options: {max-size: 10m, max-file: "3"}
 
   homer:
-    image: b4bz/homer:v26.08.3@sha256:febc8967c9f7648ec37633ef3ae1ec90dbe8b7c46fecab80299f08f05be7ecb6
+    image: b4bz/homer:v26.12.2@sha256:177d4e61c5ca0353ae54557485b233fad00b06c5de3a25a1c09416f25e573c4a
     container_name: homer
     user: "${PUID:-1000}:${PGID:-1000}"
     ports:
