@@ -36,6 +36,12 @@ Compose owns runtime images, mounts, ports, networks, environment names, health 
 7. Verify [recovery](recovery.md) and review the private policy first. A route using tailnet authentication alone can be published during enablement. Run `./pi pull MODULE` to fetch the pinned images. Then run `./pi enable MODULE`. It validates the candidate, checks ports, starts only new services with `--no-deps --pull never` and waits for doctor. On readiness failure it attempts to restore the selection and stop new services, retaining data. Investigate any partial rollback before retrying.
 8. Run `./pi doctor --services SERVICE --summary` using the actual service names. Complete [private sign-in](access.md#https-registration) before enrolling an app that requires login. Test the allowed and denied clients separately. Confirm the new module appears in the next full backup and restore a sample in quarantine.
 
+When multiple services share a network namespace and need separate private
+routes, declare one loopback TCP port per route on the network owner.
+Use a YAML anchor on each port's `target` for the corresponding consumer's
+`io.home-pi.serve-target` label. Each listener must match exactly once. See
+the [media example](../modules/media/compose.yaml). Single listeners need no label.
+
 `./pi disable MODULE` refuses an in-use dependency. It stops only removed services using the previous Compose file list, then updates selection. It preserves containers, bind data and named volumes. [Re-enable with the original pin and storage](access.md#return-a-disabled-app-to-service) before a backed-up update. Rolling back a schema migration can also require restoring matching data.
 
 New installations explicitly choose `./pi init --preset standard` (core plus health) or `--preset core`. Existing installations use `./pi init --existing` to import deployed service labels and preserve previously enabled functionality; unknown services block import for review. Never infer a migration from the new-install preset.

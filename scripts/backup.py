@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Stop selected writers briefly, archive exact mounts, and encrypt with restic."""
 import argparse
+from datetime import datetime, timezone
+import hashlib
 from contextlib import contextmanager, nullcontext
 import json
 import os
@@ -15,11 +17,13 @@ import time
 
 from lib.config import (ROOT, PROJECT_RE, ConfigError, atomic_write, command_lock, docker,
                         docker_stream, load_env, reject_root, run_compose)
+from lib.deployment import pending_updates, recovery_marker
 from lib.recovery import (FULL_BACKUP_MARKER, SERVICE_RE, SNAPSHOT_RE, WRITER_MARKER,
                           archive_members, digest, now, repository_environment, restic,
-                          core_state_policy, policies_by_target, validate_revisions)
+                          core_state_policy, full_backup_record, policies_by_target, validate_revisions)
+import releases
 from modules import SYSTEM_BINDS, validate_storage
-from service_config import active_file_secrets
+from service_config import active_file_secrets, verify_secret_mounts
 
 PRIVATE_CONFIG = ('.env', 'local/selection.json', 'local/routes-owned.json',
                   'local/backup.env', 'local/notify.env', 'local/home-network.md',
@@ -51,7 +55,7 @@ def state_policy():
     return policies
 
 
-def inventory(model, services, project, policies):
+def inventory(model, services, project, policies, *, legacy_media=False):
     result = []
     for service in services:
         if not SERVICE_RE.fullmatch(service) or service not in model['services']:
@@ -69,6 +73,14 @@ def inventory(model, services, project, policies):
                 or not details['id'].startswith(ids[0]) or type(details.get('running')) is not bool):
             raise ConfigError('Container ownership changed during backup inventory.')
         policy_by_target = policies_by_target(policies[service])
+        if legacy_media:
+            releases.verify_legacy(ROOT, service, details)
+            installed = {}
+            if service == 'anime':
+                # The old single-process application had no gateway socket.
+                policy_by_target.pop('/web', None)
+        else:
+            installed = releases.verify_mounts(ROOT, service, details['mounts'])
         declared = {mount['target']: mount for mount in model['services'][service].get('volumes', [])}
         mounts = []
         actual_targets = set()
@@ -88,7 +100,9 @@ def inventory(model, services, project, policies):
             if actual['Type'] == 'bind':
                 if Path(expected['source']).resolve() != Path(actual['Source']).resolve():
                     raise ConfigError('Running bind source differs from the configured path; inventory the installed state first.')
-                if not Path(actual['Source']).exists():
+                transient = (not details['running'] and policy_by_target[target]['kind'] == 'cache'
+                             and (service, target) in {('anime', '/web'), ('anime-bridge', '/rpc')})
+                if not transient and not Path(actual['Source']).exists():
                     raise ConfigError('A state bind source is absent. Verify storage and the installed data before backup.')
             else:
                 volume_key = expected.get('source')
@@ -105,7 +119,7 @@ def inventory(model, services, project, policies):
         result.append({'service': service, 'container_id': details['id'],
                        'was_running': details['running'], 'image_id': details['image_id'],
                        'image_reference': details['image_reference'], 'repo_digests': digests or [],
-                       'mounts': mounts})
+                       'mounts': mounts, **({'releases': installed} if installed else {})})
     return result
 
 
@@ -122,15 +136,20 @@ def copy_private_config(stage, model=None, services=None):
     files = []
     for relative in PRIVATE_CONFIG:
         source = ROOT / relative
-        if not source.exists() and not source.is_symlink():
-            if relative == '.env':
-                raise ConfigError('The private .env configuration is required for recovery.')
+        content = None
+        if source.exists() or source.is_symlink():
+            if not stat.S_ISREG(source.lstat().st_mode):
+                raise ConfigError('Recovery configuration must use regular files, not symlinks.')
+            content = source.read_bytes()
+        elif relative == '.env':
+            raise ConfigError('The private .env configuration is required for recovery.')
+        if relative == 'local/current-deployment.json':
+            content = recovery_marker(source.parent, content)
+        if content is None:
             continue
-        if not stat.S_ISREG(source.lstat().st_mode):
-            raise ConfigError('Recovery configuration must use regular files, not symlinks.')
         target = stage / 'config' / relative
         target.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
-        atomic_write(target, source.read_bytes(), 0o600)
+        atomic_write(target, content, 0o600)
         files.append({'path': str(target.relative_to(stage)), 'sha256': digest(target)})
     for index, (name, source) in enumerate(active_file_secrets(model or {}, services).items()):
         # Numeric quarantine paths never reuse an external source path. The
@@ -143,36 +162,69 @@ def copy_private_config(stage, model=None, services=None):
     return files
 
 
+def verify_captured_secrets(model, records, files, settings_digest):
+    """Refuse a snapshot that would restore credentials different from those in use."""
+    settings = [item['sha256'] for item in files if item['path'] == 'config/.env']
+    load_env()  # Recheck file ownership, type and permissions before comparing bytes.
+    if settings != [settings_digest] or digest(ROOT / '.env') != settings_digest:
+        raise ConfigError('Private settings changed during backup. Review the configured files and retry.')
+    copied = {item['compose_secret']: item['sha256'] for item in files if 'compose_secret' in item}
+    for record in records:
+        service = record['service']
+        if not model['services'][service].get('secrets'):
+            continue
+        cid = record['container_id']
+        mounts = json.loads(docker('inspect', '--format', '{{json .Mounts}}', cid, timeout=10).stdout)
+        verify_secret_mounts(model, service, mounts, cid if record['was_running'] else None)
+        for name, path in active_file_secrets(model, [service]).items():
+            if copied.get(name) != digest(path):
+                raise ConfigError('A configured credential changed during backup. Confirm the mounted files and retry.')
+
+
 def source_commit():
     result = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True, check=False)
     return result.stdout.strip() if result.returncode == 0 else None
 
 
 def installed_revisions(stage, records, previous):
+    # The current image can still be the old one during a partial recreation.
+    # Never assign a commit to that group's data before reconciliation.
+    local = stage / 'config/local'
+    marker = local / 'current-deployment.json'
+    try:
+        deployment = json.loads(marker.read_bytes()) if marker.exists() else {'schema_version': 1, 'services': {}}
+        if deployment['schema_version'] != 1 or not isinstance(deployment['services'], dict):
+            raise ValueError()
+        unresolved = {name for group in pending_updates(local, deployment) for name in group['services']}
+    except (ConfigError, OSError, ValueError, TypeError, AttributeError, KeyError):
+        if previous is not None:
+            raise ConfigError('Cannot verify deployment evidence for the pre-update backup.') from None
+        return {}
     services = {record['service'] for record in records}
     if previous is not None:
+        if unresolved & services:
+            raise ConfigError('Reconcile the pending update before another pre-update backup.')
         validate_revisions(previous, services)
         if set(previous) != services:
             raise ConfigError('A pre-update backup requires an installed revision for each selected service.')
-        return previous
-    marker = stage / 'config/local/current-deployment.json'
-    if not marker.exists():
-        return {}
     # A routine backup should preserve data even if the recorded deployment
-    # has drifted. Only attribute a revision when the image identity agrees.
+    # has drifted. Pre-update backups must still match any existing evidence
+    # when the writer is inventoried again, even with an explicit revision.
     try:
-        deployment = json.loads(marker.read_bytes())
-        if deployment.get('schema_version') != 1:
-            return {}
         revisions = {}
         for record in records:
             name = record['service']
             row = deployment['services'].get(name)
-            if row and row.get('image_id') == record['image_id']:
+            if (name not in unresolved and row and row.get('image_id') == record['image_id']
+                    and row.get('releases') == record.get('releases')):
                 revisions[name] = row['source_commit']
+            if previous is not None and name in deployment['services'] and previous[name] != revisions.get(name):
+                raise ValueError()
         validate_revisions(revisions, services)
-        return revisions
+        return previous if previous is not None else revisions
     except (ConfigError, KeyError, AttributeError, TypeError, ValueError):
+        if previous is not None:
+            raise ConfigError('Installed image, release or revision changed before backup. Inspect the deployment before updating.') from None
         return {}
 
 
@@ -194,13 +246,28 @@ def wait_for_writer(identifier, timeout=120):
     raise ConfigError('The original writer did not recover within the readiness window.')
 
 
+def capture_groups(records, writers):
+    # A send updates the library and the queue. Freeze both during the two
+    # archive copies. Never extend the interruption of DNS or remote access.
+    paired = {'anime', 'torrserver'} <= writers
+    for record in records:
+        if paired and record['service'] == 'anime':
+            yield record, next(row for row in records if row['service'] == 'torrserver')
+        elif not paired or record['service'] != 'torrserver':
+            yield (record,)
+
+
 @contextmanager
-def paused_writer(record, project):
+def paused_writer(record, project, *companions):
     """Defer cancellation during stop and recovery. Abort long archive copies promptly."""
     marker = ROOT / WRITER_MARKER
     identifier = record['container_id']
     pending = {'schema_version': 1, 'project': project, 'service': record['service'],
                'container_id': identifier, 'was_running': True, 'observed_at': now()}
+    if companions:
+        pending['companions'] = [{'service': row['service'], 'container_id': row['container_id']}
+                                 for row in companions]
+    attempted = []
     cancelled = copying = False
     message = 'Backup interrupted. No successful backup was recorded.'
 
@@ -220,7 +287,11 @@ def paused_writer(record, project):
             marker.unlink()
             raise ConfigError(message)
         try:
-            docker('stop', '--time', '30', identifier, timeout=90)
+            for row in (record, *companions):
+                if cancelled:
+                    raise ConfigError(message)
+                attempted.append(row)
+                docker('stop', '--time', '30', row['container_id'], timeout=90)
             try:
                 copying = True
                 if cancelled:
@@ -229,13 +300,18 @@ def paused_writer(record, project):
             finally:
                 copying = False
         finally:
-            # A stop can time out after taking effect. Recover only this writer.
-            try:
-                docker('start', identifier, timeout=90)
-                wait_for_writer(identifier)
-                marker.unlink()
-            except Exception:
+            # Recover every attempted stop, including timeouts. The queue
+            # returns before the library can accept another approval.
+            recovered = True
+            for row in reversed(attempted):
+                try:
+                    docker('start', row['container_id'], timeout=90)
+                    wait_for_writer(row['container_id'], timeout=240 if row['service'] == 'anime' else 120)
+                except Exception:
+                    recovered = False
+            if not recovered:
                 raise ConfigError('Writer recovery could not be verified. Check local/backup-writer.json and docs/recovery.md before retrying.') from None
+            marker.unlink()
         if cancelled:
             raise ConfigError(message)
     finally:
@@ -244,22 +320,23 @@ def paused_writer(record, project):
 
 
 def create_backup(services=None, allow_dns_interruption=False, allow_local_repository=False, *,
-                  previous_source_commits=None):
+                  previous_source_commits=None, legacy_media=False):
     writer = ROOT / WRITER_MARKER
     if writer.parent.is_symlink() or writer.exists() or writer.is_symlink():
         raise ConfigError('Inspect local/backup-writer.json and verify writer recovery using docs/recovery.md before retrying.')
     env, remote = repository_environment(ROOT, allow_local_repository)
     # Verify credentials/repository before interrupting any service; init is explicit.
     restic(['snapshots', '--json'], env)
-    model = compose_model()
     project = load_env()['COMPOSE_PROJECT_NAME']
+    settings_digest = digest(ROOT / '.env')
+    model = compose_model()
     desired = set(model['services'])
     services = sorted(desired if services is None else set(services))
     if not services or set(services) - desired:
         raise ConfigError('Select one or more services in the managed Compose model for backup.')
     full = set(services) == desired
     validate_storage({'services': {name: model['services'][name] for name in services}})
-    records = inventory(model, services, project, state_policy())
+    records = inventory(model, services, project, state_policy(), legacy_media=legacy_media)
     if sorted(record['service'] for record in records) != services:
         raise ConfigError('Backup requires an exact inventory of the requested services.')
     writers = [record for record in records if record['was_running'] and
@@ -275,28 +352,32 @@ def create_backup(services=None, allow_dns_interruption=False, allow_local_repos
     try:
         (stage / 'archives').mkdir(mode=0o700)
         files = copy_private_config(stage, model, services)
+        verify_captured_secrets(model, records, files, settings_digest)
         revisions = installed_revisions(stage, records, previous_source_commits)
         commit = source_commit()
         writer_services = {record['service'] for record in writers}
-        for record in records:
-            # Each application has independent state. Pause only its writer for
-            # its own archives, so large optional data never extends DNS downtime.
-            record['capture_started_at'] = now()
-            with paused_writer(record, project) if record['service'] in writer_services else nullcontext():
-                for index, mount in enumerate(record['mounts']):
-                    if mount.get('exclude'):
-                        continue
-                    name = record['service'] + '-' + str(index) + '.tar'
-                    path = stage / 'archives' / name
-                    copy_archive(record['container_id'], mount['target'], path)
-                    mount.update(archive='archives/' + name, restore_path='state/' + record['service'] + '/' + str(index))
-                record['captured_at'] = now()
+        for batch in capture_groups(records, writer_services):
+            pause = (paused_writer(batch[0], project, *batch[1:])
+                     if batch[0]['service'] in writer_services else nullcontext())
+            with pause:
+                for record in batch:
+                    record['capture_started_at'] = now()
+                    for index, mount in enumerate(record['mounts']):
+                        if mount.get('exclude'):
+                            continue
+                        name = record['service'] + '-' + str(index) + '.tar'
+                        path = stage / 'archives' / name
+                        copy_archive(record['container_id'], mount['target'], path)
+                        mount.update(archive='archives/' + name, restore_path='state/' + record['service'] + '/' + str(index))
+                    record['captured_at'] = now()
             # Validate and hash the immutable staged files outside the service pause.
-            for mount in record['mounts']:
-                if not mount.get('exclude'):
-                    path = stage / mount['archive']
-                    archive_members(path)
-                    mount['sha256'] = digest(path)
+            for record in batch:
+                for mount in record['mounts']:
+                    if not mount.get('exclude'):
+                        path = stage / mount['archive']
+                        archive_members(path)
+                        mount['sha256'] = digest(path)
+        verify_captured_secrets(model, records, files, settings_digest)
         manifest = {'schema_version': 1, 'created_at': now(), 'project': project,
                     'source_commit': commit, 'installed_source_commits': revisions,
                     'services': records, 'configuration': files,
@@ -354,7 +435,7 @@ def list_snapshots(allow_local_repository=False):
     return {'schema_version': 1, 'local_test_only': not remote, 'snapshots': snapshots}
 
 
-def forget_snapshots(apply=False, allow_local_repository=False, keep_daily=7, keep_weekly=4, keep_monthly=6):
+def forget_snapshots(apply=False, allow_local_repository=False, keep_daily=7, keep_weekly=4, keep_monthly=6, *, review=None):
     if any(value < 1 for value in (keep_daily, keep_weekly, keep_monthly)):
         raise ConfigError('Retention counts must be positive integers.')
     project = load_env().get('COMPOSE_PROJECT_NAME', '')
@@ -367,21 +448,45 @@ def forget_snapshots(apply=False, allow_local_repository=False, keep_daily=7, ke
             '--keep-daily', str(keep_daily), '--keep-weekly', str(keep_weekly),
             '--keep-monthly', str(keep_monthly), '--json']
     groups = json.loads(restic([*args, '--dry-run'], env).stdout or '[]')
-    keep_ids = [item.get('id', '') for group in groups if isinstance(group, dict) for item in (group.get('keep') or [])]
-    remove_ids = [item.get('id', '') for group in groups if isinstance(group, dict) for item in (group.get('remove') or [])]
+    if not isinstance(groups, list):
+        raise ConfigError('Invalid retention preview.')
+    keep, remove = {}, {}
+    for group in groups:
+        if not isinstance(group, dict):
+            raise ConfigError('Invalid retention group.')
+        for key, items in [('keep', keep), ('remove', remove)]:
+            for item in group.get(key) or []:
+                sid = item.get('id') if isinstance(item, dict) else None
+                if not isinstance(sid, str) or not SNAPSHOT_RE.fullmatch(sid) or sid in keep or sid in remove:
+                    raise ConfigError('Invalid or duplicate retention snapshot ID.')
+                items[sid] = item
+    remove_ids = sorted(remove)
+    # Bind the review to both sets, the project and policy. A changed inventory
+    # requires a fresh preview. Never hand the policy back to restic for deletion.
+    plan = json.dumps([args, sorted(keep), remove_ids], separators=(',', ':'))
+    token = hashlib.sha256(plan.encode()).hexdigest()
     if apply:
-        marker = ROOT / FULL_BACKUP_MARKER
-        if marker.is_file() and not marker.is_symlink():
-            try:
-                protected = json.loads(marker.read_text()).get('snapshot_id')
-            except (OSError, ValueError, AttributeError):
-                protected = None
-            if protected and protected in remove_ids:
-                raise ConfigError('Refusing to forget the current recorded full backup snapshot.')
+        try:
+            marker, _ = full_backup_record(ROOT, datetime.now(timezone.utc))
+        except ConfigError:
+            raise ConfigError('Refusing to forget snapshots without a valid off-device full backup record.') from None
+        current = keep.get(marker['snapshot_id'], {})
+        tags = current.get('tags')
+        if (current.get('hostname') != project or not isinstance(tags, list)
+                or 'home-pi-full' not in tags or 'home-pi' not in tags or 'home-pi-scoped' in tags):
+            raise ConfigError('Refusing to forget snapshots unless this project keeps its recorded full backup.')
+        for item in remove.values():
+            tags = item.get('tags')
+            if (item.get('hostname') != project or not isinstance(tags, list)
+                    or 'home-pi-rollback' in tags or 'home-pi' not in tags
+                    or ('home-pi-full' in tags) == ('home-pi-scoped' in tags)):
+                raise ConfigError('Refusing to forget protected or unclassified snapshots.')
+        if not review or review != token:
+            raise ConfigError('Missing or changed retention review. Preview again and pass --review with its exact code.')
         if remove_ids:
-            restic(args, env)
-    return {'schema_version': 1, 'dry_run': not apply, 'project': project,
-            'keep_count': len(keep_ids), 'remove_count': len(remove_ids),
+            restic(['forget', '--json', *remove_ids], env)
+    return {'schema_version': 1, 'dry_run': not apply, 'project': project, 'review': token,
+            'keep_count': len(keep), 'remove_count': len(remove_ids),
             'remove_ids': remove_ids, 'local_test_only': not remote}
 
 
@@ -407,6 +512,7 @@ def main(argv=None):
             sub = argparse.ArgumentParser(prog='pi backup forget', description='Preview or apply tag-grouped snapshot retention.')
             sub.add_argument('--apply', action='store_true', help='Remove snapshots selected by the policy (defaults to dry-run preview).')
             sub.add_argument('--allow-local-repository', action='store_true')
+            sub.add_argument('--review', help='Exact code printed by the reviewed preview. Required with --apply.')
             sub.add_argument('--keep-daily', type=int, default=7)
             sub.add_argument('--keep-weekly', type=int, default=4)
             sub.add_argument('--keep-monthly', type=int, default=6)
@@ -416,22 +522,39 @@ def main(argv=None):
                 reject_root()
             with command_lock() if opts.apply else nullcontext():
                 result = forget_snapshots(opts.apply, opts.allow_local_repository,
-                                          opts.keep_daily, opts.keep_weekly, opts.keep_monthly)
+                                          opts.keep_daily, opts.keep_weekly, opts.keep_monthly, review=opts.review)
             if opts.json:
                 print(json.dumps(result, indent=2))
             else:
+                if not opts.apply:
+                    for sid in result['remove_ids']:
+                        print('Would remove', sid)
+                    print('Review code', result['review'])
                 mode = 'Applied retention' if opts.apply else 'Retention preview (dry run)'
                 print(f"{mode}: keep {result['keep_count']}, remove {result['remove_count']}.")
             return 0
-        parser = argparse.ArgumentParser(description=__doc__)
-        parser.add_argument('--services', nargs='+')
+        parser = argparse.ArgumentParser(prog='pi backup', description=__doc__, allow_abbrev=False,
+            epilog='Omit the scope for a full backup. List copies with ./pi backup snapshots or preview retention with ./pi backup forget.')
+        scope = parser.add_mutually_exclusive_group()
+        scope.add_argument('module', nargs='?', metavar='MODULE', help='Back up a selected module and its dependencies.')
+        scope.add_argument('--services', nargs='+', action='append', help='Back up only the listed services.')
         parser.add_argument('--allow-dns-interruption', action='store_true')
         parser.add_argument('--allow-local-repository', action='store_true')
         parser.add_argument('--json', action='store_true')
         args = parser.parse_args(raw_args)
         reject_root()
+        services = args.services[0] if args.services else None
+        if services and (len(args.services) != 1 or len(set(services)) != len(services)):
+            raise ConfigError('Use --services once with distinct service names.')
+        if args.module == 'core':
+            raise ConfigError('Core services use --services pihole tailscale homer. Arrange DNS continuity before using --allow-dns-interruption.')
         with command_lock():
-            result = create_backup(args.services, args.allow_dns_interruption, args.allow_local_repository)
+            if args.module is not None:
+                from modules import selected, metadata_for_services
+                if args.module not in selected():
+                    raise ConfigError('Backup module must be selected. Check ./pi modules or use the restore workflow for disabled data.')
+                services = list(metadata_for_services([args.module]))
+            result = create_backup(services, args.allow_dns_interruption, args.allow_local_repository)
         if args.json:
             print(json.dumps(result))
         else:

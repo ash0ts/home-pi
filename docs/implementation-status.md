@@ -3,6 +3,169 @@
 Continue from the [remaining-work checklist](TODO.md). Keep evidence from a
 checkout separate from tests on the actual household network.
 
+## Personal media
+
+### Setup and daily use
+
+The [phone kit](phone-setup.md) checks standard paths on a running Pi or
+the original card in a separate reader. Device and Imager tests use
+synthetic drive metadata, temporary private files and fake commands.
+Transfer tests use a real disposable Git bundle. Phone access tests keep
+both admin pages unpublished. No real card, account, network access,
+first boot, Imager write or hardware restore is established by these tests.
+
+The [Mac launcher](personal-setup.md#guided-setup-from-your-mac) transfers a
+matching Git bundle and opens a guided session. Tests use a disposable Git
+checkout and simulated SSH, package installation, Docker, Tailscale and DNS.
+They cover pausing before Media, resuming through Library, reopening a
+completed setup and refusing changed plans or incomplete deployments.
+
+Both login roles were also checked against isolated Media and Library
+gateways using synthetic credentials and simulated VPN health. Hardware
+startup, actual sign-in, the device policy, tunnel failure and recovery on
+the household network still require owner verification.
+
+Module previews show the affected services and dependencies. Invalid access
+options stop before reading private settings or contacting Docker. The
+bookmark and diagnostic commands use the same three local listener checks.
+These checks cannot establish which devices your network lets through.
+
+The [phone workflow](personal-setup.md) starts in Library. Review matches
+under a saved title to limit results to that title. A confirmed send shows
+the Kodi folder. If the reply is lost, Library reads back the result without
+repeating the add. A pending send can be checked in History. Saving minutes
+keeps the watched flag and leaves the release feeds alone.
+
+For the optional browser check, run `python3 -B tests/library_browser.py`
+on a development machine with Node, Playwright for Node and its Chromium
+and WebKit browsers available. The test uses a temporary Unix socket and
+synthetic releases. Both widths passed locally, including a film and a
+series with the same name, a lost reply and a pending anime send. The test
+checks three explicit approvals against three queue calls. CI checks the
+JavaScript syntax. Neither the Pi nor the default test suite needs Playwright.
+
+### Security review follow-up
+
+On 19 December, a replay of the 13 original defensive checks passed with
+synthetic state. Managed access checks now cover alternate listeners and
+extra bindings. Recovery retains evidence for interrupted service groups,
+blocks ambiguous first starts and requires an exact retention review.
+Library holds cross-category conflicts and known future episodes.
+
+In a network-isolated ARM64 fixture the pinned gateways accepted only the
+intended owner and player logins. The queue denied missing and cross-site
+write metadata. Both gateways reported stale binds after replacing dummy
+password files. After recreation both accepted the replacements and rejected
+the originals. The VPN health endpoint was simulated. A separate isolated
+monitoring fixture passed its health check and loopback ping. A disposable
+encrypted restic repository preserved full, scoped and legacy snapshots
+while deleting the exact reviewed test ID.
+
+The [image review](image-review.md) records remaining upstream advisories.
+Real tailnet permissions, VPN failure containment, DNS reliability under
+load, Kodi playback and recovery from an independent backup remain unverified.
+
+### Automatic movie and TV releases
+
+On 19 December the [Library](../modules/anime/README.md#movies-and-tv-shows)
+gained an optional switch for recent YTS movie and showRSS episode checks.
+The Pi matches saved titles in memory. Only an owner approval sends a hash
+to the existing queue. The switch starts off, including for existing owners.
+
+All 393 local tests passed with restic 0.20.0. They cover opt-in, fixed
+requests, malformed metadata, conflicting identities, stale matches,
+VPN failure, same-origin approval and recovery after an uncertain send.
+Static checks passed with dummy Compose models and 16 pinned images.
+Chromium at 390 and 1160 pixels and WebKit at 360 pixels exercised both
+automatic and manual matching with fictional releases and a simulated queue.
+
+Separate HTTPS checks from the Mac parsed recent metadata from both sources.
+No peers or trackers were contacted. Availability through the Pi VPN, tunnel
+failure behavior, owner isolation, Kodi playback and recovery on the target
+hardware still need live checks.
+
+### Movie and TV expansion
+
+The [Library](../modules/anime/README.md) update keeps the existing owner
+address, playback address, `anime` module and joint backup. On 19 December
+the local suite passed 369 tests with restic 0.20.0, including synthetic
+chart failures, collisions, opt-out during refresh, atomic imports, season
+numbering, approval checks and pending sends across restarts. Static
+validation passed with dummy Compose models and the 16 existing image pins.
+
+Chromium at 390 and 1160 pixels and WebKit at 360 pixels exercised movie
+and TV saving, batch review, progress, anime approval and chart opt-out
+using the actual phone UI, temporary owner state and simulated providers
+and queue. Public chart samples confirmed the metadata shape. Real chart
+availability through the Pi tunnel, playback, device isolation and recovery
+on the household equipment remain unchecked.
+
+### Security fixes for the 19 December review
+
+For a new device use the [one-owner checklist](personal-setup.md). For a
+running Media installation, follow [migration and recovery](release-snapshots.md)
+before changing commits. Use the **Library** bookmark on **8455**. The old
+queue path no longer opens the library.
+
+- An isolated ARM64 fixture tested all six services with simulated VPN
+  health, a private loopback listener, a dummy owner and a dummy player.
+  The player could list the empty folder on playback only. Both owner
+  addresses rejected the player. The queue listener returned 404 for
+  WebDAV for every role. A separate receiver confirmed that credentials,
+  cookies, forwarded client addresses and Tailscale identity headers were
+  absent from all three upstream requests.
+- The same fixture verified the socket handoff, app protocol, backup
+  inventory, and unchanged served JavaScript after a checkout edit and
+  writer restart. Tests covered an interrupted approval, failed backup
+  upload, a failed post-update readiness check and paired writer recovery.
+  Chromium and WebKit exercised the phone workflow with fictional data.
+- The [image review](image-review.md) covers 16 distinct ARM64 images.
+  The reviewed manifests and saved per-image scan results matched the
+  lock. Docker Hub rate-limited the subsequent live registry check and
+  replacement downloads. The runtime fixtures used cached Python 3.13
+  and nginx 1.30.9 builds from the previous pins with the current
+  TorrServer digest. Run the exact replacements and [live checks](TODO.md#personal-media)
+  before relying on this setup. No household devices or policies changed.
+
+### Earlier test results
+
+The [Anime extension](../modules/anime/README.md) to `dc91833` passed 295
+local tests with no skips on 2026-12-18, including 41 Anime tests. Static
+validation, guide consistency and registry inspection of all 16 ARM64
+image references passed. Chromium and WebKit exercised discovery, follows,
+matching, history, errors and recovery using fictional feeds and a simulated
+queue, with layouts checked at 320, 390 and 1280 pixels.
+
+An isolated ARM64 Compose project used the pinned Python, gateway and
+TorrServer images with external networking disabled and simulated tunnel
+health. It verified owner access, player and anonymous denial, rejection
+of an unconfirmed POST, listing an empty queue, and continued queue and
+WebDAV access with Anime stopped. The [live checklist](TODO.md#personal-media)
+still covers the real providers, VPN, permissions, playback and recovery.
+
+The Wi-Fi extension to `b106e39` passed 254 local tests with no skips,
+static validation and guide consistency checks. Tests cover separate
+device grants, ambiguous or swapped ports, playback enrollment and
+removing the projector while preserving the queue. The isolated ARM64
+fixture also tested the second gateway listener with external networking
+disabled. The player could list an empty folder. Anonymous requests, writes
+and access to queue functions were blocked, including requests with the
+owner port in the Host header. Real Tailscale policy, Wi-Fi, Kodi playback
+and VPN failure behavior still need [live checks](TODO.md#personal-media).
+
+Local verification on 2026-12-18 covered the [optional module](../modules/media/README.md)
+and [one-owner setup](personal-setup.md) based on `4c6bd69`. The full suite
+passed 249 tests with no skips, including temporary encrypted recovery.
+Static validation passed and registry checks confirmed 15 distinct ARM64
+image references.
+
+A disposable ARM64 Compose fixture ran the pinned gateway and TorrServer
+on loopback with external networking disabled and simulated VPN health.
+It checked startup, owner login, denial of anonymous and wrong-role requests,
+read-only listing of an empty WebDAV folder, rejection of writes and playlists,
+and restart. No live VPN, peer traffic, playback, Tailscale permissions,
+projector or household network was tested. See the [live checklist](TODO.md#personal-media).
+
 ## Connected household
 
 ### Local verification on 2026-12-18

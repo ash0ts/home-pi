@@ -87,7 +87,7 @@ using the guide's rebuild instructions.
 | Private routes or app enrollment | [access](../../../docs/access.md), `./pi access {plan,enroll,apply,remove,homer}`; route registration and application login are separate checks |
 | Data recovery or image change | [recovery](../../../docs/recovery.md), [updates](../../../docs/updates.md), `./pi backup {snapshots,forget}`, `python3 -B scripts/check_images.py --write` |
 | Actual host/client checks | [home security](../../../docs/home-security.md); keep observations in ignored private `local/` |
-| Device profiles, guest boundaries or remote DNS | [network setup](../../../docs/network.md); identify the actual Verizon model, keep DNS filtering distinct from traffic accounting and VPN egress |
+| Device profiles, guest boundaries or remote DNS | [network setup](../../../docs/network.md); identify the router model, keep DNS filtering distinct from traffic accounting and VPN egress |
 | Home automation | [home module](../../../modules/home/README.md); Container, manual IP integration, exact observed proxy trust; hardware access requires a selected device |
 | Personal folder sync | [files module](../../../modules/files/README.md); GUI access and sync transport are separate, preserve paired identity and recover independently of sync |
 | Homer, monitors, schedules or capacity | [operations](../../../docs/operations.md) and [monitoring](../../../docs/monitoring.md). Keep timer examples opt-in and prove DNS fallback before scheduling pauses. |

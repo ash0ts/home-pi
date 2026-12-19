@@ -27,6 +27,8 @@ portainer/
 freshrss/
 /home-assistant/
 /syncthing/
+/torrserver/
+/anime/
 data/
 
 # Generated service configuration (tracked templates live under config/)

@@ -1,0 +1,159 @@
+services:
+  media-vpn:
+    image: qmcgaw/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    networks: [media-egress]
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+      net.ipv6.conf.default.disable_ipv6: "1"
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      VPN_SERVICE_PROVIDER: mullvad
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY_SECRETFILE: /run/secrets/media_wireguard_private_key
+      WIREGUARD_ADDRESSES: ${MEDIA_WIREGUARD_ADDRESSES:?Configure a separate Mullvad IPv4 interface CIDR}
+      WIREGUARD_ALLOWED_IPS: 0.0.0.0/0
+      SERVER_COUNTRIES: ${MEDIA_SERVER_COUNTRIES:-}
+      FIREWALL: "on"
+      FIREWALL_INPUT_PORTS: "8080,8082"
+      DNS_SERVER: "on"
+      DNS_ADDRESS: 127.0.0.1
+      DNS_UPSTREAM_RESOLVER_TYPE: dot
+      DNS_UPSTREAM_RESOLVERS: cloudflare
+      DNS_KEEP_NAMESERVER: "off"
+      DNS_UPSTREAM_IPV6: "off"
+    secrets: [media_wireguard_private_key]
+    # Separate gateway listeners let Serve grant only WebDAV to the TV.
+    ports:
+      - host_ip: 127.0.0.1
+        published: "8090"
+        target: &queue 8080
+      - host_ip: 127.0.0.1
+        published: "8091"
+        target: &playback 8082
+    restart: unless-stopped
+    logging:
+      driver: local
+      options: {max-size: 10m, max-file: "3"}
+
+  torrserver:
+    image: ghcr.io/yourok/torrserver:MatriX.152@sha256:3931b898b70cd30364efaebf1432fe4691237f33279653c534ee68dc1a412d4a
+    network_mode: service:media-vpn
+    # Enroll the WebDAV service independently. Both ports terminate at nginx.
+    labels:
+      io.home-pi.serve-target: *playback
+    depends_on:
+      media-vpn:
+        condition: service_healthy
+        restart: true
+    user: "${PUID:?Configure the existing application UID}:${PGID:?Configure the existing application GID}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+    environment:
+      HOME: /tmp
+      TZ: ${TZ:-Etc/UTC}
+    # Engine restarts can bypass Compose dependency ordering. Gate every launch.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until wget -q -T 3 -O /dev/null http://127.0.0.1:9999/; do sleep 2; done
+        umask 077
+        exec /usr/bin/torrserver --ip 127.0.0.1 --port 8090 --path /config --webdav
+    volumes:
+      - type: bind
+        source: ./torrserver/config
+        target: /config
+        bind: {create_host_path: false}
+      - &resolver
+        type: bind
+        source: ./local/releases/media/40121501c0a01f8572cf9b265aab54c8bba187b2c9be07d63e887213b4053a16/resolv.conf
+        target: /etc/resolv.conf
+        read_only: true
+        bind: {create_host_path: false}
+      # Direct playback only. Keep the bundled media helpers inaccessible.
+      - type: bind
+        source: ./local/releases/media/40121501c0a01f8572cf9b265aab54c8bba187b2c9be07d63e887213b4053a16/disabled
+        target: /usr/bin/ffmpeg
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./local/releases/media/40121501c0a01f8572cf9b265aab54c8bba187b2c9be07d63e887213b4053a16/disabled
+        target: /usr/bin/ffprobe
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test ! -x /usr/bin/ffmpeg && test ! -x /usr/bin/ffprobe &&
+          wget -q -T 3 -O /dev/null http://127.0.0.1:8090/echo
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    restart: unless-stopped
+    # The application prints magnet links in its ordinary output.
+    logging:
+      driver: "none"
+
+  media-gateway:
+    image: nginx:1.30.9@sha256:c499daa883f92e2f886d62c5b77b4ed276616f4daa180ad7e186105ebf3dd033
+    network_mode: service:media-vpn
+    labels:
+      io.home-pi.serve-target: *queue
+    depends_on:
+      media-vpn:
+        condition: service_healthy
+        restart: true
+      torrserver:
+        condition: service_healthy
+    user: "${PUID:?Configure the existing application UID}:${PGID:?Configure the existing application GID}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
+    entrypoint: [nginx]
+    command: ["-g", "daemon off;"]
+    secrets: [media_owner_auth, media_player_auth]
+    volumes:
+      - type: bind
+        source: ./local/releases/media/40121501c0a01f8572cf9b265aab54c8bba187b2c9be07d63e887213b4053a16/nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind: {create_host_path: false}
+      - *resolver
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test -r /run/secrets/media_owner_auth && test -r /run/secrets/media_player_auth &&
+          curl -fs -o /dev/null http://127.0.0.1:8090/echo &&
+          test "$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = 401 &&
+          test "$$(curl -s -o /dev/null -w '%{http_code}' -X PROPFIND http://127.0.0.1:8080/dav/)" = 404 &&
+          test "$$(curl -s -o /dev/null -w '%{http_code}' -X PROPFIND http://127.0.0.1:8082/dav/)" = 401 &&
+          test "$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8082/)" = 404
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    restart: unless-stopped
+    logging:
+      driver: local
+      options: {max-size: 5m, max-file: "2"}
+
+networks:
+  media-egress:
+    driver: bridge
+    enable_ipv6: false
+secrets:
+  media_wireguard_private_key:
+    file: ${MEDIA_WIREGUARD_KEY_FILE:?Supply the dedicated media VPN key file}
+  media_owner_auth:
+    file: ${MEDIA_OWNER_AUTH_FILE:?Supply the owner password file}
+  media_player_auth:
+    file: ${MEDIA_PLAYER_AUTH_FILE:?Supply the playback password file}

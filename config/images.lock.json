@@ -1,24 +1,25 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-10-05T16:49:26.861954+00:00",
+  "verified_at": "2026-12-19T05:29:18.880887+00:00",
   "method": "Registry manifest inspection; ARM64 child manifests confirmed. Runtime evidence is separate.",
   "images": [
     {
       "service": "pihole",
       "repository": "pihole/pihole",
-      "tag": "2026.09.0",
-      "digest": "sha256:5b9c8cf51de7d6d3f2240dbe72baf5f06e1fd39cb4d77a99fab4fa13e23bd1be",
-      "reference": "pihole/pihole:2026.09.0@sha256:5b9c8cf51de7d6d3f2240dbe72baf5f06e1fd39cb4d77a99fab4fa13e23bd1be",
-      "arm64_digest": "sha256:0759b8cbc772f7c33c48effb08d6f069d84551a43a011766cfa8c407f09b218e",
+      "tag": "2026.11.0",
+      "digest": "sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778",
+      "reference": "pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778",
+      "arm64_digest": "sha256:13089e5c4d33c5cd8eb7b011949a380145f3ff1405dea24c81dd54dcb255b792",
       "platforms": [
         "linux/386",
-        "linux/arm64",
+        "linux/arm/v6",
         "linux/amd64",
         "linux/arm/v7",
-        "linux/arm/v6",
-        "linux/riscv64"
+        "linux/riscv64",
+        "linux/arm64"
       ],
       "documentation": [
+        "https://github.com/pi-hole/docker-pi-hole/releases/tag/2026.11.0",
         "https://docs.pi-hole.net/docker/upgrading/v5-v6/",
         "https://docs.pi-hole.net/ftldns/configfile/"
       ]
@@ -26,10 +27,10 @@
     {
       "service": "tailscale",
       "repository": "tailscale/tailscale",
-      "tag": "v1.102.5",
-      "digest": "sha256:c507f3a2a6ab1cabd8d809b98edeb41edbd5c3fb6ad9632ffd098b4c7d0b4065",
-      "reference": "tailscale/tailscale:v1.102.5@sha256:c507f3a2a6ab1cabd8d809b98edeb41edbd5c3fb6ad9632ffd098b4c7d0b4065",
-      "arm64_digest": "sha256:472c549d2ef8cebc000de2c8a94061bbdc864d2454177b2ada713262475449ef",
+      "tag": "v1.106.6",
+      "digest": "sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45",
+      "reference": "tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45",
+      "arm64_digest": "sha256:2f408510995a9f71d7ba98bd30411a9b2969d8d7126c8d5a7d90821114ab65ab",
       "platforms": [
         "linux/arm64",
         "linux/arm/v7",
@@ -43,10 +44,10 @@
     {
       "service": "homer",
       "repository": "b4bz/homer",
-      "tag": "v26.08.3",
-      "digest": "sha256:febc8967c9f7648ec37633ef3ae1ec90dbe8b7c46fecab80299f08f05be7ecb6",
-      "reference": "b4bz/homer:v26.08.3@sha256:febc8967c9f7648ec37633ef3ae1ec90dbe8b7c46fecab80299f08f05be7ecb6",
-      "arm64_digest": "sha256:6661f76eb6f5b08d0964697759c552f8f098e092c73439b1ff59006027a092e9",
+      "tag": "v26.12.2",
+      "digest": "sha256:177d4e61c5ca0353ae54557485b233fad00b06c5de3a25a1c09416f25e573c4a",
+      "reference": "b4bz/homer:v26.12.2@sha256:177d4e61c5ca0353ae54557485b233fad00b06c5de3a25a1c09416f25e573c4a",
+      "arm64_digest": "sha256:42ad1d3b8acdf0ff4a69f4ca976d50b01be3e6f33a0d34ee5772d234145de9fa",
       "platforms": [
         "linux/amd64",
         "linux/arm/v7",
@@ -54,99 +55,37 @@
         "linux/arm64"
       ],
       "documentation": [
-        "https://github.com/bastienwirtz/homer",
-        "https://github.com/bastienwirtz/homer/blob/v26.08.3/Dockerfile"
-      ]
-    },
-    {
-      "service": "speedtest-tracker",
-      "repository": "lscr.io/linuxserver/speedtest-tracker",
-      "tag": "v1.15.0-ls174",
-      "digest": "sha256:3f8a2d06703bde3a6d04dcc8178fcd6251b601ce3b8b52958779d5335b5719d1",
-      "reference": "lscr.io/linuxserver/speedtest-tracker:v1.15.0-ls174@sha256:3f8a2d06703bde3a6d04dcc8178fcd6251b601ce3b8b52958779d5335b5719d1",
-      "arm64_digest": "sha256:e4c7c42b65868489aace7a1f4afa108ca4435162428db1898edb11a892f5cb78",
-      "platforms": [
-        "linux/amd64",
-        "linux/arm64"
-      ],
-      "documentation": [
-        "https://docs.linuxserver.io/images/docker-speedtest-tracker/",
-        "https://docs.speedtest-tracker.dev/security/encryption"
-      ]
-    },
-    {
-      "service": "netdata",
-      "repository": "netdata/netdata",
-      "tag": "v2.12.0",
-      "digest": "sha256:1e50cc0b11f0941a2a4d8b8592a71d67a8777a4a6ddefbbd024b4725543e4b19",
-      "reference": "netdata/netdata:v2.12.0@sha256:1e50cc0b11f0941a2a4d8b8592a71d67a8777a4a6ddefbbd024b4725543e4b19",
-      "arm64_digest": "sha256:05fcd0c0010bf9ba878ed6ceaa90eb404e5452f0fcbafa1d086816cfde2cc5bf",
-      "platforms": [
-        "linux/arm/v7",
-        "linux/amd64",
-        "linux/arm64"
-      ],
-      "documentation": [
-        "https://learn.netdata.cloud/docs/netdata-agent/installation/docker"
+        "https://github.com/homer-dashboard/homer",
+        "https://github.com/homer-dashboard/homer/blob/v26.12.2/Dockerfile"
       ]
     },
     {
       "service": "portainer",
       "repository": "portainer/portainer-ce",
-      "tag": "2.45.1",
-      "digest": "sha256:4d616db18cfeb5dd41a69c0958bc825c84483ea9cde1106eb82a5d26f3bd8b0e",
-      "reference": "portainer/portainer-ce:2.45.1@sha256:4d616db18cfeb5dd41a69c0958bc825c84483ea9cde1106eb82a5d26f3bd8b0e",
-      "arm64_digest": "sha256:9836dba183366d42091cc071f22c198a9526e2ec73975894557ee62d7d852d1f",
+      "tag": "2.45.6",
+      "digest": "sha256:5f54937b7cd8db38d917f529153ad77bdd79752fc6beef9b34b45c6ef305ab9f",
+      "reference": "portainer/portainer-ce:2.45.6@sha256:5f54937b7cd8db38d917f529153ad77bdd79752fc6beef9b34b45c6ef305ab9f",
+      "arm64_digest": "sha256:8877c1426814607dc31471eb14ca8a5f1446c2127ba3acdbd3f9829ca065b148",
       "platforms": [
         "linux/amd64",
         "linux/arm64",
         "linux/arm/v7",
-        "linux/ppc64le"
+        "linux/ppc64le",
+        "windows/amd64",
+        "windows/amd64",
+        "windows/amd64"
       ],
       "documentation": [
         "https://docs.portainer.io/start/upgrade"
       ]
     },
     {
-      "service": "webtop",
-      "repository": "lscr.io/linuxserver/webtop",
-      "tag": "debian-xfce-d086b04b-ls215",
-      "digest": "sha256:918aa840a4374a2eb1ab5e05aebb7c869a6fb4563eb2015b829c08fa46725b2c",
-      "reference": "lscr.io/linuxserver/webtop:debian-xfce-d086b04b-ls215@sha256:918aa840a4374a2eb1ab5e05aebb7c869a6fb4563eb2015b829c08fa46725b2c",
-      "arm64_digest": "sha256:066d929d36faa0586cd96636bbf0e2f010cb703e3286ee65f6cef7133024c1db",
-      "platforms": [
-        "linux/amd64",
-        "linux/arm64"
-      ],
-      "documentation": [
-        "https://docs.linuxserver.io/images/docker-webtop/"
-      ]
-    },
-    {
-      "service": "uptime-kuma",
-      "repository": "louislam/uptime-kuma",
-      "tag": "2.5.5",
-      "digest": "sha256:c74379ac4509ce2d2c2633f509e67003ee2e45b6e995c5e43fc101f45a0e1fbe",
-      "reference": "louislam/uptime-kuma:2.5.5@sha256:c74379ac4509ce2d2c2633f509e67003ee2e45b6e995c5e43fc101f45a0e1fbe",
-      "arm64_digest": "sha256:91b9ed75424d8c638124e5a04f3012c34b0fbe06e928191e576bdbc362a2b3ad",
-      "platforms": [
-        "linux/amd64",
-        "linux/arm64",
-        "linux/arm/v7"
-      ],
-      "documentation": [
-        "https://github.com/louislam/uptime-kuma/releases/tag/2.5.5",
-        "https://github.com/louislam/uptime-kuma/wiki/Migration-From-v1-To-v2",
-        "https://github.com/louislam/uptime-kuma/blob/2.5.5/extra/healthcheck.go"
-      ]
-    },
-    {
       "service": "dozzle",
       "repository": "amir20/dozzle",
-      "tag": "v11.2.0",
-      "digest": "sha256:db7e19fd36189823c66239894e821561cb201248af35362ec6d39a08e23ff88b",
-      "reference": "amir20/dozzle:v11.2.0@sha256:db7e19fd36189823c66239894e821561cb201248af35362ec6d39a08e23ff88b",
-      "arm64_digest": "sha256:b2d81b66a84cbca9a59bd89349987b1827481b7651f3f2c601a1e25cb6d4904b",
+      "tag": "v11.6.3",
+      "digest": "sha256:c72706ef053551396484a067536a9784a1815e80f061c7e57aecdb366932a712",
+      "reference": "amir20/dozzle:v11.6.3@sha256:c72706ef053551396484a067536a9784a1815e80f061c7e57aecdb366932a712",
+      "arm64_digest": "sha256:c4d04eec2cb6eee4a8b8037285db7a0257b80319aa1e7001e1670124e1016bd7",
       "platforms": [
         "linux/amd64",
         "linux/arm/v6",
@@ -155,7 +94,75 @@
       ],
       "documentation": [
         "https://dozzle.dev/guide/healthcheck",
-        "https://github.com/amir20/dozzle/blob/v11.2.0/docs/guide/healthcheck.md"
+        "https://github.com/amir20/dozzle/blob/v11.6.3/docs/guide/healthcheck.md"
+      ]
+    },
+    {
+      "service": "anime-bridge",
+      "repository": "python",
+      "tag": "3.13-slim-trixie",
+      "digest": "sha256:8babce8949bb000dab731bfbba037feafc24364b72a509d4d7ef925dd4ac8fac",
+      "reference": "python:3.13-slim-trixie@sha256:8babce8949bb000dab731bfbba037feafc24364b72a509d4d7ef925dd4ac8fac",
+      "arm64_digest": "sha256:fef1bf0551bb3484ded65b80d46c43ac63aad610c92c162baccf0350554ece72",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm/v5",
+        "linux/arm/v7",
+        "linux/arm64/v8",
+        "linux/386",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "documentation": [
+        "https://hub.docker.com/_/python",
+        "https://github.com/docker-library/python/blob/152874b138f0b1c4699fbdcb52b174608cfbfff5/3.13/slim-trixie/Dockerfile"
+      ]
+    },
+    {
+      "service": "anime",
+      "repository": "python",
+      "tag": "3.13-slim-trixie",
+      "digest": "sha256:8babce8949bb000dab731bfbba037feafc24364b72a509d4d7ef925dd4ac8fac",
+      "reference": "python:3.13-slim-trixie@sha256:8babce8949bb000dab731bfbba037feafc24364b72a509d4d7ef925dd4ac8fac",
+      "arm64_digest": "sha256:fef1bf0551bb3484ded65b80d46c43ac63aad610c92c162baccf0350554ece72",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm/v5",
+        "linux/arm/v7",
+        "linux/arm64/v8",
+        "linux/386",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "documentation": [
+        "https://hub.docker.com/_/python",
+        "https://github.com/docker-library/python/blob/152874b138f0b1c4699fbdcb52b174608cfbfff5/3.13/slim-trixie/Dockerfile"
+      ]
+    },
+    {
+      "service": "anime-gateway",
+      "repository": "nginx",
+      "tag": "1.30.9",
+      "digest": "sha256:c499daa883f92e2f886d62c5b77b4ed276616f4daa180ad7e186105ebf3dd033",
+      "reference": "nginx:1.30.9@sha256:c499daa883f92e2f886d62c5b77b4ed276616f4daa180ad7e186105ebf3dd033",
+      "arm64_digest": "sha256:61141230219b39ef567c349069cc06a6b0a0a4e6da8c09daf3cd69ebc24e77dc",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm/v5",
+        "linux/arm/v7",
+        "linux/arm64/v8",
+        "linux/386",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "verified_at": "2026-12-18",
+      "documentation": [
+        "https://github.com/nginx/docker-nginx/blob/0f97ccfcfb9b2c1947583e741d33ee2535953ffa/stable/debian/Dockerfile",
+        "https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html",
+        "https://nginx.org/en/docs/http/ngx_http_proxy_module.html"
       ]
     },
     {
@@ -179,48 +186,59 @@
       ]
     },
     {
-      "service": "freshrss",
-      "repository": "freshrss/freshrss",
-      "tag": "1.30.0",
-      "digest": "sha256:258b8edfc8a76a61f60d2d6a14d8f8d12495d78abf38646a2137612dfa264a21",
-      "reference": "freshrss/freshrss:1.30.0@sha256:258b8edfc8a76a61f60d2d6a14d8f8d12495d78abf38646a2137612dfa264a21",
-      "arm64_digest": "sha256:d3b79e9239b39b98239cd24c57592c66cc0b7c6317be4f608b14875821725eeb",
+      "service": "webtop",
+      "repository": "lscr.io/linuxserver/webtop",
+      "tag": "debian-xfce-29bafeb8-ls227",
+      "digest": "sha256:7ee558c8882ad347a1ad35ed7bff0a1e16713fc1d385916933ecf82bb91410a0",
+      "reference": "lscr.io/linuxserver/webtop:debian-xfce-29bafeb8-ls227@sha256:7ee558c8882ad347a1ad35ed7bff0a1e16713fc1d385916933ecf82bb91410a0",
+      "arm64_digest": "sha256:cde3310eaee053e9807a3c9751c31868e1013b585363f3d98a5e7f984015811f",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "documentation": [
+        "https://docs.linuxserver.io/images/docker-webtop/"
+      ]
+    },
+    {
+      "service": "speedtest-tracker",
+      "repository": "lscr.io/linuxserver/speedtest-tracker",
+      "tag": "v1.15.3-ls187",
+      "digest": "sha256:a62b3c8c14a34be43512085dae5a40b1193bdaa92ed7e73486c22a557802bf7c",
+      "reference": "lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls187@sha256:a62b3c8c14a34be43512085dae5a40b1193bdaa92ed7e73486c22a557802bf7c",
+      "arm64_digest": "sha256:2009374d5e623df713f0d7c4a8ef6d3ce1cd9f5e3daaeaa1d9eb194f97ccab8a",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "documentation": [
+        "https://docs.linuxserver.io/images/docker-speedtest-tracker/",
+        "https://docs.speedtest-tracker.dev/security/encryption"
+      ]
+    },
+    {
+      "service": "netdata",
+      "repository": "netdata/netdata",
+      "tag": "v2.13.1",
+      "digest": "sha256:96e3d6db1ccef717ce4e9e3c1a48b842e548c00ec2d108c05237a429e3eafa64",
+      "reference": "netdata/netdata:v2.13.1@sha256:96e3d6db1ccef717ce4e9e3c1a48b842e548c00ec2d108c05237a429e3eafa64",
+      "arm64_digest": "sha256:a30093fe37f72499b6d3acec8d780a0de507836321aac28e68a510f297ca2781",
       "platforms": [
         "linux/amd64",
         "linux/arm/v7",
         "linux/arm64"
       ],
       "documentation": [
-        "https://github.com/FreshRSS/FreshRSS/blob/1.30.0/Docker/README.md",
-        "https://github.com/FreshRSS/FreshRSS/blob/1.30.0/cli/health.php",
-        "https://freshrss.github.io/FreshRSS/en/admins/05_Backup.html"
-      ]
-    },
-    {
-      "service": "home-assistant",
-      "repository": "ghcr.io/home-assistant/home-assistant",
-      "tag": "2026.9.4",
-      "digest": "sha256:3e6710a7ab2a61311d9d899b719f6c3657791c63e8f4942cec4ebc42401d6b76",
-      "reference": "ghcr.io/home-assistant/home-assistant:2026.9.4@sha256:3e6710a7ab2a61311d9d899b719f6c3657791c63e8f4942cec4ebc42401d6b76",
-      "arm64_digest": "sha256:35e6df56a9ce632c9b15df869ac73a17af6cdd2cfb99830527ffac9cc5218ba2",
-      "platforms": [
-        "linux/amd64",
-        "linux/arm64"
-      ],
-      "verified_at": "2026-10-05",
-      "documentation": [
-        "https://github.com/home-assistant/core/releases/tag/2026.9.4",
-        "https://www.home-assistant.io/installation/linux/",
-        "https://www.home-assistant.io/integrations/http/"
+        "https://learn.netdata.cloud/docs/netdata-agent/installation/docker"
       ]
     },
     {
       "service": "syncthing",
       "repository": "syncthing/syncthing",
-      "tag": "2.1.5",
-      "digest": "sha256:397aa00b92b48d65540ea3ae3cbf271b87bdccbe07a0b7bd7d2debc3a7b29138",
-      "reference": "syncthing/syncthing:2.1.5@sha256:397aa00b92b48d65540ea3ae3cbf271b87bdccbe07a0b7bd7d2debc3a7b29138",
-      "arm64_digest": "sha256:a654f827a3736b48174ef3da14fe832193cde7a313860b411eb48b964fb427e1",
+      "tag": "2.2.0",
+      "digest": "sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078",
+      "reference": "syncthing/syncthing:2.2.0@sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078",
+      "arm64_digest": "sha256:3d09b72bc0452fa73560faff741e5443148cc31f8aa22c15ff965d796d7bb2d0",
       "platforms": [
         "linux/amd64",
         "linux/arm64",
@@ -228,9 +246,126 @@
       ],
       "verified_at": "2026-10-05",
       "documentation": [
-        "https://github.com/syncthing/syncthing/releases/tag/v2.1.5",
-        "https://github.com/syncthing/syncthing/blob/v2.1.5/README-Docker.md",
+        "https://github.com/syncthing/syncthing/releases/tag/v2.2.0",
+        "https://github.com/syncthing/syncthing/blob/v2.2.0/README-Docker.md",
         "https://docs.syncthing.net/users/faq.html"
+      ]
+    },
+    {
+      "service": "uptime-kuma",
+      "repository": "louislam/uptime-kuma",
+      "tag": "2.5.13-slim",
+      "digest": "sha256:4028be66c425621731407e992343d486f7b74e4e28956de032ce85552285beaa",
+      "reference": "louislam/uptime-kuma:2.5.13-slim@sha256:4028be66c425621731407e992343d486f7b74e4e28956de032ce85552285beaa",
+      "arm64_digest": "sha256:575876c339423071614950dc7d3d7b5b3c4da3a61ea16700264a12fb17c5cee5",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64",
+        "linux/arm/v7"
+      ],
+      "documentation": [
+        "https://github.com/louislam/uptime-kuma/releases/tag/2.5.13",
+        "https://github.com/louislam/uptime-kuma/wiki/Migration-From-v1-To-v2",
+        "https://github.com/louislam/uptime-kuma/blob/2.5.13/extra/healthcheck.go"
+      ]
+    },
+    {
+      "service": "home-assistant",
+      "repository": "ghcr.io/home-assistant/home-assistant",
+      "tag": "2026.12.2",
+      "digest": "sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d",
+      "reference": "ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d",
+      "arm64_digest": "sha256:4003b64579a9a0a585f141ae49a4213d92fa808af47813c8ea7f40bffeba824f",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "verified_at": "2026-10-05",
+      "documentation": [
+        "https://github.com/home-assistant/core/releases/tag/2026.12.2",
+        "https://www.home-assistant.io/installation/linux/",
+        "https://www.home-assistant.io/integrations/http/"
+      ]
+    },
+    {
+      "service": "media-vpn",
+      "repository": "qmcgaw/gluetun",
+      "tag": "v3.41.3",
+      "digest": "sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027",
+      "reference": "qmcgaw/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027",
+      "arm64_digest": "sha256:4ed6faabbaaf54972080d0b22a6fadb1c2eee90f8513baa409ec4314b21b60fc",
+      "platforms": [
+        "linux/amd64",
+        "linux/386",
+        "linux/arm64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/ppc64le"
+      ],
+      "documentation": [
+        "https://github.com/qdm12/gluetun-wiki/blob/main/setup/providers/mullvad.md",
+        "https://github.com/qdm12/gluetun-wiki/blob/main/setup/connect-a-container-to-gluetun.md"
+      ]
+    },
+    {
+      "service": "torrserver",
+      "repository": "ghcr.io/yourok/torrserver",
+      "tag": "MatriX.152",
+      "digest": "sha256:3931b898b70cd30364efaebf1432fe4691237f33279653c534ee68dc1a412d4a",
+      "reference": "ghcr.io/yourok/torrserver:MatriX.152@sha256:3931b898b70cd30364efaebf1432fe4691237f33279653c534ee68dc1a412d4a",
+      "arm64_digest": "sha256:7fb38aeda9ffe5e2f348c1d00c029902f4aa78d9435395651b53d1a9d2291b7b",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64",
+        "linux/arm/v7"
+      ],
+      "verified_at": "2026-12-18",
+      "documentation": [
+        "https://github.com/YouROK/TorrServer/releases/tag/MatriX.152",
+        "https://github.com/YouROK/TorrServer/blob/MatriX.152/Dockerfile",
+        "https://github.com/YouROK/TorrServer/blob/MatriX.152/server/torrfs/webdav/webdav.go"
+      ]
+    },
+    {
+      "service": "media-gateway",
+      "repository": "nginx",
+      "tag": "1.30.9",
+      "digest": "sha256:c499daa883f92e2f886d62c5b77b4ed276616f4daa180ad7e186105ebf3dd033",
+      "reference": "nginx:1.30.9@sha256:c499daa883f92e2f886d62c5b77b4ed276616f4daa180ad7e186105ebf3dd033",
+      "arm64_digest": "sha256:61141230219b39ef567c349069cc06a6b0a0a4e6da8c09daf3cd69ebc24e77dc",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm/v5",
+        "linux/arm/v7",
+        "linux/arm64/v8",
+        "linux/386",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "verified_at": "2026-12-18",
+      "documentation": [
+        "https://github.com/nginx/docker-nginx/blob/0f97ccfcfb9b2c1947583e741d33ee2535953ffa/stable/debian/Dockerfile",
+        "https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html",
+        "https://nginx.org/en/docs/http/ngx_http_proxy_module.html"
+      ]
+    },
+    {
+      "service": "freshrss",
+      "repository": "freshrss/freshrss",
+      "tag": "1.31.0",
+      "digest": "sha256:31b0acfcb8e11600aa6ce697ff8d9d7ea620c85d766e5e764f487b433d20d066",
+      "reference": "freshrss/freshrss:1.31.0@sha256:31b0acfcb8e11600aa6ce697ff8d9d7ea620c85d766e5e764f487b433d20d066",
+      "arm64_digest": "sha256:97d4bd1ac3a00eaa7ff9b759d98490e149e6d4fa9619c982c345268f1921a660",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64"
+      ],
+      "documentation": [
+        "https://github.com/FreshRSS/FreshRSS/blob/1.31.0/Docker/README.md",
+        "https://github.com/FreshRSS/FreshRSS/blob/1.31.0/cli/health.php",
+        "https://freshrss.github.io/FreshRSS/en/admins/05_Backup.html"
       ]
     }
   ]

@@ -20,8 +20,12 @@ import service_config
 from lib import config
 
 
-class ModuleFixture(unittest.TestCase):
+class ComposeFixture(unittest.TestCase):
     module = None
+
+    @classmethod
+    def module_settings(cls):
+        return {}
 
     @classmethod
     def setUpClass(cls):
@@ -36,6 +40,7 @@ class ModuleFixture(unittest.TestCase):
         cls.env = {'PUID': str(os.getuid()), 'PGID': str(os.getgid()), 'TZ': 'Etc/UTC',
                    'PIHOLE_PASSWORD': 'fixture-only', 'PIHOLE_DNS': '1.1.1.1',
                    'COMPOSE_PROJECT_NAME': 'home-pi-fixture'}
+        cls.env.update(cls.module_settings())
         cls.envfile = cls.root / '.env'
         cls.envfile.write_text('\n'.join(f'{k}={v}' for k, v in cls.env.items()) + '\n')
         cls.envfile.chmod(0o600)
@@ -57,6 +62,10 @@ class ModuleFixture(unittest.TestCase):
         if result.returncode:
             raise AssertionError('Dummy module model failed; private configuration was not used.')
         return json.loads(result.stdout)
+
+
+class ModuleFixture(ComposeFixture):
+    """Common checks for optional modules with one application container."""
 
     def test_private_surface_has_no_implicit_hardware_or_host_access(self):
         self.assertEqual(set(self.model['services']), {self.service_name})

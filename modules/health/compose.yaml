@@ -1,7 +1,14 @@
 services:
   uptime-kuma:
-    image: louislam/uptime-kuma:2.5.5@sha256:c74379ac4509ce2d2c2633f509e67003ee2e45b6e995c5e43fc101f45a0e1fbe
+    image: louislam/uptime-kuma:2.5.13-slim@sha256:4028be66c425621731407e992343d486f7b74e4e28956de032ce85552285beaa
     container_name: uptime-kuma
+    # Preserve ping monitors. Only the data directory and scratch space need writes.
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
     ports:
       - "${ADMIN_BIND_IP:-127.0.0.1}:3001:3001" # http://PI-IP:3001
     volumes:

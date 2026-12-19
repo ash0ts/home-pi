@@ -42,6 +42,9 @@ behavior separately using [access](access.md).
 ## Register native monitors and notifications
 
 Complete Uptime Kuma's first-admin enrollment through the private access path.
+The [reviewed slim image](image-review.md) omits Chromium. If an existing
+Real Browser monitor needs the bundled browser, resolve that dependency
+before updating. The monitors below and [Push](monitoring.md) work without it.
 In its UI, add the following monitors using actual reachable addresses:
 
 | Monitor | Configuration and limitation |
@@ -54,7 +57,7 @@ Use `./pi doctor --json` for functional UDP/TCP and blocking-fixture checks afte
 configuration. A loopback address inside Kuma refers to that container, not the
 Pi host. Check each observer's actual network path. Select sensible intervals and
 retries, then use Kuma's built-in maintenance windows during planned work.
-Monitor types follow the pinned release's [native editor](https://github.com/louislam/uptime-kuma/blob/2.5.5/src/pages/EditMonitor.vue).
+Monitor types follow the pinned release's [native editor](https://github.com/louislam/uptime-kuma/blob/2.5.13/src/pages/EditMonitor.vue).
 
 Configure an existing authenticated ntfy destination through Kuma's notification
 UI. Keep its token in private application settings, never in Git or dashboard

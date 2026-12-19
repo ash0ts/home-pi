@@ -85,18 +85,15 @@ def private_file(path, description):
         raise ConfigError(description + ' must be a regular file with mode 0600, not a symlink.')
 
 
-def full_backup_status(root, services, now):
-    """Assess the local completion record only. Restoration needs a separate drill."""
-    desired = set(services)
-    if not desired:
-        return ('NEEDS_CONFIGURATION', 'Cannot check backup coverage without the desired services.',
-                'Verify the managed Compose selection and rerun doctor.')
+def full_backup_record(root, now):
+    """Require a readable private completion record before relying on its snapshot ID."""
     path = Path(root) / FULL_BACKUP_MARKER
     try:
         if path.parent.is_symlink():
             raise ValueError()
         private_file(path, 'Full backup record')
-        if path.stat().st_size > 65536:
+        info = path.stat()
+        if info.st_size > 65536 or info.st_nlink != 1 or info.st_uid != os.geteuid():
             raise ValueError()
         record = json.loads(path.read_bytes())
         if (not isinstance(record, dict) or type(record.get('schema_version')) is not int
@@ -113,7 +110,21 @@ def full_backup_status(root, services, now):
         completed = datetime.datetime.strptime(stamp, pattern).astimezone(datetime.timezone.utc)
         if completed > now:
             raise ValueError()
+        return record, completed
     except (ConfigError, OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        raise ConfigError('Check the full backup record, permissions and clock before continuing.') from None
+
+
+def full_backup_status(root, services, now):
+    """Assess the local completion record only. Restoration needs a separate drill."""
+    desired = set(services)
+    if not desired:
+        return ('NEEDS_CONFIGURATION', 'Cannot check backup coverage without the desired services.',
+                'Verify the managed Compose selection and rerun doctor.')
+    try:
+        record, completed = full_backup_record(root, now)
+        covered = record['services']
+    except ConfigError:
         return ('NEEDS_CONFIGURATION', 'No valid private full backup record is available.',
                 'Check the clock and record permissions. Arrange DNS continuity and alternate access before a full backup per docs/recovery.md.')
 

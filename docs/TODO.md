@@ -14,6 +14,13 @@ See [delivery evidence](implementation-status.md) for checks and limits.
 the [live checklist](#ordered-checklist) with inventory. Use [first boot](setup.md#if-your-pi-is-not-set-up-yet)
 for blank media only. Keep real device details in ignored `local/`.
 
+## Security follow-up
+
+- [x] Check managed routes across listeners, verify live credential mounts, restrict queue writes and document owner and player password changes.
+- [x] Guard retained data and interrupted updates, require reviewed snapshot IDs for retention and hold conflicting releases and future episodes.
+- [x] Gate browser startup on VPN health after restarts and limit monitoring container privileges.
+- [ ] Recheck [upstream packages](image-review.md) before use. Verify device grants, LAN isolation, cold boot, tunnel loss, DNS under playback load and a quarantined restore on the actual hardware.
+
 ## Connected household
 
 Repository changes below are separate from the original merged baseline.
@@ -44,9 +51,49 @@ acceptance are separate; do not mark either complete using evidence from the oth
 - [ ] Select one real automation device; verify useful behavior, reconnect, state restoration and DNS capacity with Home Assistant enabled.
 - [ ] Select one personal computer/folder; verify sync, conflict/deletion behavior, independent file recovery and DNS capacity.
 
-The owner confirmed on 2026-10-05 that the Pi is not set up yet. Hardware access,
-automation devices and folder choices remain unknown. Native
-settings and acceptance procedures are prepared; the live items remain unchecked.
+Record deployment status, device choices and recovery details privately.
+The live checks above require verification on the intended hardware.
+
+## Personal media
+
+- [x] Add [phone setup](phone-setup.md), earlier-installation checks and
+  separate spare preparation. Test device changes and private login boundaries.
+- [ ] Test recovery of an earlier installation, including existing accounts
+  and a restore from an independent backup.
+  Verify Imager, the phone’s SSH forwards and denied admin routes on a spare.
+- [x] Prepare the [one-owner setup](personal-setup.md), private bookmarks and
+  optional [media module](../modules/media/README.md) with separate owner and
+  playback logins. The repository leaves the projector and network unchanged.
+- [x] Add headless setup, device-specific grants and a separate [Kodi playback
+  endpoint](../modules/media/README.md#5-connect-kodi-over-wi-fi) for Android TV.
+- [x] Add opt-in [Anime](../modules/anime/README.md) with owner-only discovery,
+  local follows, optional sub estimates, manual matching rules and per-release approval.
+- [x] Separate Anime, the queue and playback on private ports 8455, 8453 and
+  8454. Preserve pending approvals, verify runtime files and pause both writers
+  for a joint backup. See [release recovery](release-snapshots.md).
+- [x] Expand the private [Library](../modules/anime/README.md) to movies and TV
+  with optional charts, a watchlist and owner-supplied magnet matching. Existing
+  `anime` installations keep the same identity, paths and private route.
+- [x] Add opt-in movie and TV release checks to Library. Match recent lists
+  locally and require owner approval for each queue entry.
+- [x] Align setup previews and private bookmarks. Test title-specific review,
+  interrupted sends and Kodi folder instructions in [two browsers](implementation-status.md#setup-and-daily-use).
+- [x] Add the [Mac launcher and guided setup](personal-setup.md#guided-setup-from-your-mac).
+  Check transfer, approvals, resume and role separation in disposable fixtures.
+- [ ] On a new Pi, verify the SSH fingerprint, package source, login, temporary
+  tunnels and resume after the first sign-in. Keep the independent LAN login.
+- [ ] Check both charts and both release feeds through the Pi VPN. Confirm
+  stale matches pause during an outage. Check a film and two TV seasons with
+  permitted releases, Kodi categories, watch history and off-device restore.
+- [ ] Recheck [upstream image fixes](image-review.md), run the exact replacement
+  containers on the Pi and verify all three login boundaries before sharing access.
+- [ ] Verify the actual feeds and optional token, compare one known episode
+  and a delayed or split season, then check denied devices, tunnel loss,
+  Kodi audio and dialogue subs, scoped disable and a private restore.
+- [ ] After core recovery, verify app availability, pairing, private logins
+  and denied devices. Verify VPN startup, loss and recovery with peer and DNS
+  evidence, then test Wi-Fi playback, capacity, backup, restore and scoped disable.
+  Record actual results only in ignored `local/`.
 
 ## Ordered checklist
 

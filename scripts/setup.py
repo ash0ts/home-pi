@@ -2,7 +2,6 @@
 """Explicit configuration, validation, dependency, and startup stages."""
 
 import argparse
-import os
 from pathlib import Path
 import platform
 import re
@@ -10,14 +9,26 @@ import shutil
 import subprocess
 import sys
 
+import releases
 from configure import configure
-from service_config import check_docker_versions, validate_services, check_ownership, prepare_bind_directories
+from service_config import HOMER_SEEDS, check_docker_versions, validate_services, check_ownership, prepare_bind_directories
 from lib.config import ConfigError, ROOT, command_lock, docker, load_env, reject_root, run_compose
 
 
 def platform_check():
     if platform.system() != "Linux" or platform.machine() not in ("aarch64", "arm64"):
         raise ConfigError("Live setup requires a 64-bit ARM Linux host. Configuration and static validation may run on a workstation.")
+
+
+def require_fresh_storage(model, project):
+    from lib.deployment import has_installation_records
+    from modules import retained_data
+    if has_installation_records(ROOT):
+        raise ConfigError("Deployment or recovery records already exist. Preserve them and follow docs/setup.md for existing installations.")
+    seeds = {ROOT / "homer/assets" / name: ROOT / source for source, name in HOMER_SEEDS}
+    for service in model["services"]:
+        if retained_data(model, service, project, seeds=seeds if service == "homer" else None):
+            raise ConfigError(f"Found retained or unverifiable storage for {service}. Preserve it and follow docs/setup.md for existing installations.")
 
 
 def preflight():
@@ -46,6 +57,7 @@ def preflight():
     project = env["COMPOSE_PROJECT_NAME"]
     if docker("ps", "--all", "--quiet", "--filter", f"label=com.docker.compose.project={project}").stdout.strip():
         raise ConfigError("This project already has containers. Follow docs/setup.md for existing installations. Initial startup will not replace running or stopped services.")
+    require_fresh_storage(model, project)
     expected = {(int(port["published"]), port.get("protocol", "tcp"))
                 for service in model["services"].values() for port in service.get("ports", []) if port.get("published")}
     if model["services"].get("pihole", {}).get("network_mode") == "host":
@@ -67,30 +79,47 @@ def preflight():
     return model, env
 
 
-def install_deps():
+def install_deps(*, with_docker=False):
     platform_check()
     if not Path("/etc/debian_version").exists() or not shutil.which("apt-get"):
         raise ConfigError("Automatic dependency installation supports Debian-family ARM64 Linux only. Follow your OS and Docker installation documentation.")
     if not shutil.which("sudo"):
         raise ConfigError("sudo is required for the explicit dependency installation stage.")
-    # Use configured OS repositories. Docker's repository must already be set up
-    # by the owner if docker-ce-cli/docker-compose-plugin are not available.
-    commands = [["sudo", "apt-get", "update"],
-                ["sudo", "apt-get", "install", "-y", "curl", "openssl", "python3", "iproute2", "bind9-dnsutils", "restic", "shellcheck"]]
-    for command in commands:
-        subprocess.run(command, check=True)
+    if with_docker:
+        from lib import docker_install
+        docker_install.install()
+    else:
+        subprocess.run(["sudo", "apt-get", "update"], check=True)
+    subprocess.run(["sudo", "apt-get", "install", "-y", "--no-remove", "--no-upgrade",
+                    "curl", "openssl", "python3", "iproute2", "bind9-dnsutils", "restic", "shellcheck"], check=True)
     if not shutil.which("docker"):
-        raise ConfigError("Base dependencies installed. Install Docker Engine and Compose v2 using the official Debian guide linked in ReadMe.md, then retry validation.")
+        raise ConfigError("Base dependencies installed. Install Docker Engine and Compose v2 using the official Debian guide linked in docs/setup.md#requirements, then retry validation.")
     docker("compose", "version")
-    print("Base dependencies and Compose are available. No VPN installed or services started.")
+    print("Base dependencies and Compose are available. No Home Pi services started.")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("configure", "validate", "start", "install-deps"))
-    parser.add_argument("--project-name")
-    parser.add_argument("--dry-run", action="store_true")
+def main(argv=None, *, command=None):
+    stages = {
+        "configure": "Prepare private configuration without starting services.",
+        "validate": "Check the selected services and their settings before startup.",
+        "start": "Start the selected services using images already on this Pi.",
+        "install-deps": "Install host dependencies and check Docker access.",
+    }
+    parser = argparse.ArgumentParser(prog=f"pi {command}" if command else "./setup.sh", allow_abbrev=False,
+                                     description=stages[command] if command else __doc__)
+    if command is None:
+        parser.add_argument("command", choices=stages)
+    else:
+        parser.set_defaults(command=command, project_name=None)
+    if command in (None, "configure"):
+        parser.add_argument("--project-name", help="Compose project name for a new installation.")
+    if command in (None, "install-deps"):
+        parser.add_argument("--with-docker", action="store_true",
+                            help="Install Docker Engine and Compose from Docker’s signed Debian repository on a new host.")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without writes or external commands.")
     args = parser.parse_args(argv)
+    if getattr(args, "with_docker", False) and args.command != "install-deps":
+        parser.error("--with-docker belongs to install-deps")
     try:
         if args.command == "configure":
             configure(args.project_name, args.dry_run)
@@ -98,7 +127,8 @@ def main(argv=None):
         if args.project_name:
             raise ConfigError("--project-name belongs to configure; startup always uses the persisted project identity.")
         if args.dry_run:
-            print(f"Dry run: would run {args.command}. No installs, starts, writes, locks, or external commands.")
+            extra = " with Docker’s signed APT repository and Engine" if getattr(args, "with_docker", False) else ""
+            print(f"Dry run: would run {args.command}{extra}. No installs, starts, writes, locks, or external commands.")
             return 0
         if args.command == "validate":
             from validate import validate
@@ -106,11 +136,13 @@ def main(argv=None):
         reject_root()
         with command_lock():
             if args.command == "install-deps":
-                install_deps()
+                install_deps(with_docker=args.with_docker)
             elif args.command == "start":
                 model, env = preflight()
                 prepare_bind_directories(model, env)
-                run_compose("up", "-d", "--pull", "never", "--wait", "--wait-timeout", "120", timeout=150)
+                releases.stage(ROOT, model.get("services", {}))
+                wait = 300 if "anime" in model.get("services", {}) else 120
+                run_compose("up", "-d", "--pull", "never", "--wait", "--wait-timeout", str(wait), timeout=wait + 30)
                 if model.get("services") and env.get("COMPOSE_PROJECT_NAME"):
                     from update import record_clean_deployment
                     record_clean_deployment(model, sorted(model["services"]), env["COMPOSE_PROJECT_NAME"])

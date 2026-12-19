@@ -1,6 +1,6 @@
 services:
   speedtest-tracker:
-    image: lscr.io/linuxserver/speedtest-tracker:v1.15.0-ls174@sha256:3f8a2d06703bde3a6d04dcc8178fcd6251b601ce3b8b52958779d5335b5719d1
+    image: lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls187@sha256:a62b3c8c14a34be43512085dae5a40b1193bdaa92ed7e73486c22a557802bf7c
     container_name: speedtest-tracker
     ports:
       - "${ADMIN_BIND_IP:-127.0.0.1}:8765:80" # http://PI-IP:8765
@@ -27,7 +27,7 @@ services:
 
   netdata:
     init: true
-    image: netdata/netdata:v2.12.0@sha256:1e50cc0b11f0941a2a4d8b8592a71d67a8777a4a6ddefbbd024b4725543e4b19
+    image: netdata/netdata:v2.13.1@sha256:96e3d6db1ccef717ce4e9e3c1a48b842e548c00ec2d108c05237a429e3eafa64
     container_name: netdata
     hostname: ${NETDATA_HOSTNAME:-rpi-netdata}
     ports:

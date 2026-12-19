@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import backup
 import modules
 import restore
-from lib import recovery
+from lib import config, recovery
 from lib.config import ConfigError
 
 SNAPSHOT = 'b' * 64
@@ -487,6 +487,24 @@ class RecoveryTests(unittest.TestCase):
                 with self.assertRaises(ConfigError):
                     recovery.archive_members(path)
 
+    def test_settings_change_during_render_or_archive_prevents_snapshot(self):
+        def changed_render():
+            config.atomic_write(self.env_file, 'COMPOSE_PROJECT_NAME=fixture\nCREDENTIAL_FILE=other\n')
+            return self.model
+
+        def changed_copy(*args):
+            self.copy(*args)
+            config.atomic_write(self.env_file, 'COMPOSE_PROJECT_NAME=fixture\nCREDENTIAL_FILE=new\n')
+
+        with mock.patch.object(backup, 'restic', self.fake_restic):
+            with mock.patch.object(backup, 'compose_model', changed_render), self.assertRaisesRegex(ConfigError, 'settings changed'):
+                backup.create_backup(allow_local_repository=True)
+            self.assertNotIn('stop', self.events)
+            with mock.patch.object(backup, 'copy_archive', changed_copy), self.assertRaisesRegex(ConfigError, 'settings changed'):
+                backup.create_backup(allow_local_repository=True)
+        self.assertIn('start', self.events)
+        self.assertNotIn('restic-backup', self.events)
+
     def test_corrupt_archive_fails_checksum_before_extraction(self):
         target = self.base / 'restore'
         (target / 'archives').mkdir(parents=True)
@@ -517,6 +535,40 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(preview['remove_ids'], [SNAPSHOT])
             with self.assertRaisesRegex(ConfigError, 'Refusing to forget'):
                 backup.forget_snapshots(apply=True, allow_local_repository=True)
+
+    def test_retention_binds_review_to_the_exact_inventory_and_fails_closed(self):
+        full = self.root / recovery.FULL_BACKUP_MARKER
+        current = {'id': SNAPSHOT, 'tags': ['home-pi', 'home-pi-full'], 'hostname': 'fixture'}
+        older = dict(current, id='1' * 64)
+        groups = [{'keep': [current], 'remove': [older]}]
+        def forget(*args, **kwargs):
+            return backup.forget_snapshots(*args, allow_local_repository=True, **kwargs)
+        with mock.patch.object(backup, 'restic', side_effect=lambda *args: completed(json.dumps(groups))) as calls:
+            review = forget()['review']
+            for text in (None, 'bad', '{}'):
+                if text:
+                    full.write_text(text)
+                    full.chmod(0o600)
+                with self.assertRaises(ConfigError):
+                    forget(True, review=review)
+            full.write_text(json.dumps(dict(schema_version=1, snapshot_id=SNAPSHOT, off_device_required=True,
+                                            services=['app'], completed_at=recovery.now(), local_test_only=False)))
+            with self.assertRaises(ConfigError):
+                forget(True)
+            for extras in ([dict(current, id='2' * 64)], [dict(current, id='3' * 64)]):
+                groups[0]['keep'] = [current, *extras]
+                with self.assertRaises(ConfigError):
+                    forget(True, review=review)
+            groups[0]['keep'] = [current]
+            for change in (dict(id='3' * 64), dict(hostname='foreign'), dict(tags=['home-pi']),
+                           dict(tags=['home-pi', 'home-pi-full', 'home-pi-rollback'])):
+                groups[0]['remove'] = [dict(older, **change)]
+                with self.assertRaises(ConfigError):
+                    forget(True, review=review)
+            self.assertTrue(all('--dry-run' in call.args[0] for call in calls.call_args_list))
+            groups[0]['remove'] = [older]
+            forget(True, review=review)
+            self.assertEqual(calls.call_args.args[0], ['forget', '--json', older['id']])
 
     def test_real_restic_encrypted_backup_restore(self):
         binary = shutil.which('restic')
@@ -577,6 +629,18 @@ class RecoveryTests(unittest.TestCase):
             self.assertFalse(any(group.get('remove') for group in groups))
             remaining = json.loads(recovery.restic(['snapshots', '--json'], env).stdout)
             self.assertEqual({s['id'] for s in remaining}, {legacy, previous, full, partial})
+
+            # Exercise exact-ID removal only in this disposable local repository.
+            marker = self.root / recovery.FULL_BACKUP_MARKER
+            config.atomic_write(marker, json.dumps(dict(schema_version=1, snapshot_id=full,
+                                services=['app'], off_device_required=True,
+                                completed_at=recovery.now(), local_test_only=False)))
+            policy = dict(allow_local_repository=True, keep_daily=1, keep_weekly=1, keep_monthly=1)
+            preview = backup.forget_snapshots(**policy)
+            self.assertEqual(preview['remove_ids'], [previous])
+            backup.forget_snapshots(apply=True, review=preview['review'], **policy)
+            remaining = json.loads(recovery.restic(['snapshots', '--json'], env).stdout)
+            self.assertEqual({s['id'] for s in remaining}, {legacy, full, partial})
 
 
 if __name__ == '__main__':

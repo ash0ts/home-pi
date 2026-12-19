@@ -1,6 +1,6 @@
 # Start with a useful home network
 
-Use the Verizon router for Wi-Fi and guest separation, Pi-hole for DNS filtering,
+Use your router for Wi-Fi and guest separation, Pi-hole for DNS filtering,
 and Kuma for health checks. These are native settings, not another management app.
 The repository does not apply router, firewall, or tailnet policy automatically.
 Keep dated observations in private `local/home-network.md` and use the existing
@@ -8,8 +8,8 @@ Keep dated observations in private `local/home-network.md` and use the existing
 
 ## Get one personal device working first
 
-1. Find the Pi and identify the exact Verizon router model and whether the service
-   is Fios or cellular Home Internet. Record the Pi's actual address, login,
+1. Find the Pi and identify the router model and internet connection type.
+   Record the Pi's actual address, login,
    installed project, storage, and recovery connection using [TODO](TODO.md).
 2. Give the Pi a stable address using a reservation in the router. Use short
    names such as `kitchen-lamp` in the router's device list. Keep each device's

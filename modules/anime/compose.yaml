@@ -1,0 +1,138 @@
+services:
+  anime-bridge:
+    image: python:3.13-slim-trixie@sha256:8babce8949bb000dab731bfbba037feafc24364b72a509d4d7ef925dd4ac8fac
+    network_mode: service:media-vpn
+    depends_on:
+      media-vpn:
+        condition: service_healthy
+        restart: true
+      torrserver:
+        condition: service_healthy
+    user: "${PUID:?Configure the existing application UID}:${PGID:?Configure the existing application GID}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,mode=1777,noexec,nosuid,nodev
+    command: ["python", "-B", "-u", "/app/bridge.py"]
+    volumes:
+      - type: bind
+        source: ./local/releases/anime/23498a01c09fdb0ebb16bd39200b2079179c305219da7499a73d2a9971475dbc/app
+        target: /app
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./local/releases/media/40121501c0a01f8572cf9b265aab54c8bba187b2c9be07d63e887213b4053a16/resolv.conf
+        target: /etc/resolv.conf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./local/anime-rpc
+        target: /rpc
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-B", "/app/bridge.py", "--health"]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    restart: unless-stopped
+    logging:
+      driver: "none"
+
+  anime:
+    image: python:3.13-slim-trixie@sha256:8babce8949bb000dab731bfbba037feafc24364b72a509d4d7ef925dd4ac8fac
+    network_mode: none
+    depends_on:
+      anime-bridge:
+        condition: service_healthy
+    user: "${PUID:?Configure the existing application UID}:${PGID:?Configure the existing application GID}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,mode=1777,noexec,nosuid,nodev
+    command: ["python", "-B", "-u", "/app/server.py"]
+    volumes:
+      - type: bind
+        source: ./local/releases/anime/23498a01c09fdb0ebb16bd39200b2079179c305219da7499a73d2a9971475dbc/app
+        target: /app
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./anime/data
+        target: /data
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./local/anime-web
+        target: /web
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./local/anime-rpc
+        target: /rpc
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-B", "/app/server.py", "--health"]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    restart: unless-stopped
+    logging:
+      driver: "none"
+
+  anime-gateway:
+    image: nginx:1.30.9@sha256:c499daa883f92e2f886d62c5b77b4ed276616f4daa180ad7e186105ebf3dd033
+    networks: [anime-private]
+    ports:
+      - host_ip: 127.0.0.1
+        published: "8092"
+        target: 8083
+    depends_on:
+      anime:
+        condition: service_healthy
+    user: "${PUID:?Configure the existing application UID}:${PGID:?Configure the existing application GID}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,mode=1777,noexec,nosuid,nodev
+    entrypoint: [nginx]
+    command: ["-c", "/app/nginx.conf", "-g", "daemon off;"]
+    secrets: [media_owner_auth]
+    volumes:
+      - type: bind
+        source: ./local/releases/anime/23498a01c09fdb0ebb16bd39200b2079179c305219da7499a73d2a9971475dbc/app
+        target: /app
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./local/anime-web
+        target: /web
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test -r /run/secrets/media_owner_auth &&
+          test "$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8083/)" = 401 &&
+          curl -fs -o /dev/null --unix-socket /web/owner.sock http://localhost/health
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    restart: unless-stopped
+    logging:
+      driver: "none"
+
+networks:
+  anime-private:
+    # Docker skips published ports on internal-only bridges. A dedicated
+    # bridge keeps the owner listener on loopback without peer traffic or NAT.
+    driver: bridge
+    enable_ipv6: false
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+      com.docker.network.bridge.enable_ip_masquerade: "false"

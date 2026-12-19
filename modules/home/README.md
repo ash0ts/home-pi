@@ -132,4 +132,4 @@ when observed.
 
 Sources: [Container installation](https://www.home-assistant.io/installation/linux/),
 [HTTP/proxy settings](https://www.home-assistant.io/integrations/http/), and
-[the reviewed release](https://github.com/home-assistant/core/releases/tag/2026.9.4).
+[the reviewed release](https://github.com/home-assistant/core/releases/tag/2026.12.2).

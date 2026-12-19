@@ -17,6 +17,7 @@ services:
       WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:?Set the actual Mullvad IPv4 interface CIDR}
       WIREGUARD_ALLOWED_IPS: 0.0.0.0/0
       SERVER_COUNTRIES: ${GLUETUN_SERVER_COUNTRIES:-}
+      FIREWALL: "on"
       DNS_SERVER: "on"
       DNS_ADDRESS: 127.0.0.1
       DNS_UPSTREAM_RESOLVER_TYPE: dot
@@ -34,9 +35,16 @@ services:
       driver: local
       options: {max-size: 10m, max-file: "3"}
   webtop:
-    image: lscr.io/linuxserver/webtop:debian-xfce-d086b04b-ls215@sha256:918aa840a4374a2eb1ab5e05aebb7c869a6fb4563eb2015b829c08fa46725b2c
+    image: lscr.io/linuxserver/webtop:debian-xfce-29bafeb8-ls227@sha256:7ee558c8882ad347a1ad35ed7bff0a1e16713fc1d385916933ecf82bb91410a0
     container_name: webtop
     network_mode: service:gluetun
+    # Docker can restart this container without Compose's dependency checks.
+    # Keep PID 1 for s6 and require an exact local Gluetun health response.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:9999/ | grep -qx 200; do sleep 2; done
+        exec /init
     depends_on:
       gluetun:
         condition: service_healthy

@@ -27,6 +27,7 @@ class ModuleTests(unittest.TestCase):
         (self.root / 'modules').mkdir()
         (self.root / 'local').mkdir()
         (self.root / '.env').write_text('COMPOSE_PROJECT_NAME=test-pi\n')
+        (self.root / '.env').chmod(0o600)
         self.write_selection([])
         self.core = {'pihole': {}, 'tailscale': {}, 'homer': {}}
         (self.root / 'docker-compose.yaml').write_text(json.dumps({'services': {name: {'image': 'busybox:1.37'} for name in self.core}}))
@@ -141,6 +142,9 @@ class ModuleTests(unittest.TestCase):
 
     def test_nonloopback_only_explicit_rfc1918_acknowledgment(self):
         self.add_module('reader')
+        self.models['reader']['services']['reader']['ports'][0].pop('host_ip')
+        with self.patch_render(), self.assertRaisesRegex(config.ConfigError, 'explicit loopback'):
+            modules.validate(['reader'])
         self.models['reader']['services']['reader']['ports'][0]['host_ip'] = '0.0.0.0'
         with self.patch_render(), self.assertRaisesRegex(config.ConfigError, 'loopback'):
             modules.validate(['reader'])
@@ -235,6 +239,50 @@ class ModuleTests(unittest.TestCase):
         lock.assert_not_called()
         self.assertEqual(result['modules'], ['reader'])
         self.assertEqual((self.root / 'local/selection.json').read_bytes(), original)
+
+    def test_previews_show_the_actual_delta_and_carry_scope_into_the_plan(self):
+        self.add_module('player', service='queue')
+        self.add_module('library', service='reader', requires=['player'], port=18081)
+        with self.patch_render():
+            for current, action, expected in [
+                    ([], 'enable', ['queue', 'reader']),
+                    (['player'], 'enable', ['reader']),
+                    (['player', 'library'], 'disable', ['reader']),
+                    (['player'], 'disable', [])]:
+                with self.subTest(current=current, action=action):
+                    self.write_selection(current)
+                    request = {action: 'library'}
+                    preview = modules.change(**request, dry_run=True)
+                    plan = modules.plan(**request)
+                    self.assertEqual(preview['service_changes'], plan['service_changes'])
+                    self.assertEqual(plan['service_changes'][action], expected)
+                    self.assertEqual(set(modules.selected()), set(current))
+                    if expected:
+                        self.assertIn(f'./pi plan --{action} library', preview['next_action'])
+                    else:
+                        self.assertIn('already matches', preview['next_action'])
+
+        self.write_selection(['player', 'library'])
+        with self.assertRaisesRegex(config.ConfigError, 'dependency of library.*plan --disable library'):
+            modules.change(disable='player', dry_run=True)
+
+    def test_backup_resolves_selected_dependencies_without_overriding_explicit_services(self):
+        self.add_module('player', service='queue')
+        self.add_module('library', service='reader', requires=['player'], port=18081)
+        self.write_selection(['library'])
+        with patch.object(backup, 'command_lock'), patch.object(backup, 'reject_root'), \
+                patch.object(backup, 'create_backup', return_value={}) as capture, patch('builtins.print'):
+            for args, expected in [
+                    ([], None), (['library'], ['queue', 'reader']), (['player'], ['queue']),
+                    (['--services', 'reader'], ['reader'])]:
+                capture.reset_mock()
+                self.assertEqual(backup.main([*args, '--json']), 0)
+                capture.assert_called_once_with(expected, False, False)
+            self.write_selection(['player'])
+            capture.reset_mock()
+            for args in (['library'], ['core'], ['--services', 'queue', '--services', 'homer']):
+                self.assertEqual(backup.main([*args, '--json']), 1)
+            capture.assert_not_called()
 
     def test_catalog_is_independent_of_local_state(self):
         self.add_module('reader', secret='READER_PASSWORD')

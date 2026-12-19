@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "anime",
+  "description": "Library for anime, movies and TV shows. Review matches on your phone and send chosen releases to the private media queue.",
+  "services": ["anime-bridge", "anime", "anime-gateway"],
+  "requires": ["media"],
+  "access": [
+    {"service": "anime-gateway", "title": "Library", "https_port": 8455, "scheme": "http", "path": "/", "auth": "Media owner login"}
+  ],
+  "state": [
+    {"service": "anime", "target": "/data", "kind": "essential", "consistency": "stop"},
+    {"service": "anime", "target": "/web", "kind": "cache", "consistency": "stop", "reason": "Transient owner gateway socket."},
+    {"service": "anime-bridge", "target": "/rpc", "kind": "cache", "consistency": "stop", "reason": "Transient private provider and queue socket."}
+  ],
+  "secrets": []
+}

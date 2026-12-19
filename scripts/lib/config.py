@@ -23,19 +23,37 @@ def reject_root():
         raise ConfigError("Run as the account that owns this checkout, not root. Use PI_DOCKER_SUDO=1 only for Docker access.")
 
 
-def load_env(path=None, required=True):
+def _environment_text(path, repair_permissions):
+    if path.name != ".env":
+        return path.read_text()
+    # Validate the open file, including on the path Compose uses. Never block
+    # on a FIFO or follow a symlink. Only configure may repair a loose mode.
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, encoding="utf-8") as source:
+            info = os.fstat(source.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.geteuid():
+                raise ConfigError(".env must be a regular file owned by this account without links.")
+            if not repair_permissions and stat.S_IMODE(info.st_mode) != 0o600:
+                raise ConfigError(".env must be mode 0600. Use ./pi configure to repair its permissions.")
+            return source.read()
+    except (OSError, UnicodeError) as exc:
+        raise ConfigError("Cannot safely open the private .env file. Check its owner, type and permissions.") from exc
+
+
+def load_env(path=None, required=True, *, repair_permissions=False):
     """Read single-line Compose dotenv values as data; never execute contents.
 
     Quoted values and comments work. Multiline values and duplicate keys are
     rejected with redacted line numbers. This parser never rewrites the file.
     """
     path = Path(path) if path is not None else ROOT / ".env"
-    if not path.exists():
+    if not path.exists() and not path.is_symlink():
         if required:
             raise ConfigError("Missing .env. Run ./setup.sh configure --project-name NAME; use the installed project's exact name when migrating.")
         return {}
     result = {}
-    for number, raw in enumerate(path.read_text().splitlines(), 1):
+    for number, raw in enumerate(_environment_text(path, repair_permissions).splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
@@ -83,6 +101,20 @@ def atomic_write(path, content, mode=0o600):
             os.unlink(temporary)
 
 
+def append_missing(env, settings):
+    """Append simple setup values under the caller's command lock. Preserve existing bytes."""
+    if (env.keys() & settings.keys() or load_env() != env
+            or any(not re.fullmatch(r"[A-Z_][A-Z0-9_]*", key) or not re.fullmatch(r"[A-Za-z0-9_.-]+", value)
+                   for key, value in settings.items())):
+        raise ConfigError("Existing or unexpected private settings. Review the configuration before resuming.")
+    path = ROOT / ".env"
+    original = path.read_bytes()
+    if load_env() != env:
+        raise ConfigError("Private configuration changed. Check it before resuming.")
+    extra = "".join(f"{key}={value}\n" for key, value in settings.items())
+    atomic_write(path, original + (b"" if original.endswith(b"\n") else b"\n") + extra.encode())
+
+
 @lru_cache(maxsize=1)
 def _local_endpoint(prefix, home, config_dir, path):
     """Resolve the CLI's saved context once per runner, then pin each call to that socket."""
@@ -98,7 +130,7 @@ def _local_endpoint(prefix, home, config_dir, path):
     return result.stdout.strip()
 
 
-def _run_docker(args, *, stdout, check, timeout):
+def _run_docker(args, *, stdout, check, timeout, private_input=None):
     prefix = ["sudo", "-n", "docker"] if os.environ.get("PI_DOCKER_SUDO") == "1" else ["docker"]
     child_env = os.environ.copy()
     if child_env.get("DOCKER_CONTEXT") not in (None, "", "default"):
@@ -124,7 +156,8 @@ def _run_docker(args, *, stdout, check, timeout):
         if not re.fullmatch(r"unix:///[^/\s?#][^\s?#]*", host):
             raise ConfigError("Managed Docker commands require a local Unix socket. Check the active context and DOCKER_HOST.")
         completed = subprocess.run([*prefix, "--host", host, *map(str, args)], cwd=ROOT,
-                                   stdout=stdout, stderr=subprocess.PIPE, text=stdout == subprocess.PIPE,
+                                   input=private_input, stdout=stdout, text=stdout == subprocess.PIPE,
+                                   stderr=subprocess.PIPE if private_input is None else subprocess.DEVNULL,
                                    check=False, env=child_env, timeout=timeout)
     except FileNotFoundError as exc:
         raise ConfigError("Docker (or selected sudo runner) is unavailable. See ./setup.sh install-deps.") from exc
@@ -140,6 +173,13 @@ def docker(*args, capture=True, check=True, timeout=60):
     if not capture:
         raise ConfigError("Managed Docker calls must capture output to protect private diagnostics.")
     return _run_docker(args, stdout=subprocess.PIPE, check=check, timeout=timeout)
+
+
+def docker_private_stdin(*args, data, timeout=60):
+    """Send bytes over a pipe. Discard both output streams, including on failure."""
+    if not isinstance(data, bytes) or not data:
+        raise ConfigError("Expected private input for Docker.")
+    _run_docker(args, stdout=subprocess.DEVNULL, check=True, timeout=timeout, private_input=data)
 
 
 def docker_stream(*args, stdout, timeout):

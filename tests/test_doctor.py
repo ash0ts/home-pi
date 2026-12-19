@@ -60,6 +60,26 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("login has not been tested", result["evidence"])
         connection.close.assert_called_once()
 
+    def test_local_certificate_exception_cannot_follow_a_changed_service_port_or_path(self):
+        with patch.object(doctor.ssl, '_create_unverified_context') as local, \
+                patch.object(doctor.ssl, 'create_default_context') as verified, \
+                patch.object(doctor.http.client, 'HTTPSConnection') as conn:
+            conn.return_value.getresponse.return_value.status = 401
+            for service, port, path in [('webtop', 3002, '/'), ('portainer', 9443, '/api/status')]:
+                doctor.http_observation(service, (port, 'https', path))
+                doctor.http_observation(service, (port + 1, 'https', path))
+                doctor.http_observation(service, (port, 'https', '/private'))
+            self.assertEqual(local.call_count, 2)
+            self.assertEqual(verified.call_count, 4)
+
+    def test_media_endpoints_cannot_pass_if_login_challenge_is_missing(self):
+        for service, port, path in (("media-gateway", 8090, "/"), ("torrserver", 8091, "/dav/")):
+            for code in (200, 207, 302, 401, 403, 502):
+                with self.subTest(service=service, code=code), patch.object(doctor.http.client, "HTTPConnection") as connection:
+                    connection.return_value.getresponse.return_value.status = code
+                    result = doctor.http_observation(service, (port, "http", path))
+                    self.assertEqual(result["status"], "PASS" if code == 401 else "FAIL")
+
     def test_http_failure_and_tls_failure_fail(self):
         for failure in (ssl.SSLError("secret-value"), ConnectionRefusedError("secret-value")):
             with self.subTest(failure=type(failure)), patch.object(doctor.http.client, "HTTPSConnection", side_effect=failure):

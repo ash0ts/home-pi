@@ -16,6 +16,12 @@ Create the owner account through the [private tunnel](../../docs/access.md#https
 to loopback port 3001. Confirm login before recording enrollment and publishing
 the route. Test an allowed and a denied client. Add one useful [monitor](../../docs/operations.md#register-native-monitors-and-notifications)
 and verify both failure and recovery on the chosen phone with permission.
+
+The container keeps the existing data directory and a 64 MiB temporary
+filesystem. Its root filesystem is read-only. It drops Linux capabilities
+except `NET_RAW` for ping and blocks privilege escalation. After a reviewed
+update check the database, ping, HTTP monitors and notifications. Keep the
+admin login private and restrict monitor targets to systems you trust.
 Kuma shares power and connectivity with the Pi. [Whole-host detection](../../docs/monitoring.md)
 needs an independent receiver.
 

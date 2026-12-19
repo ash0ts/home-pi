@@ -31,7 +31,7 @@ def inventory(project):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog='pi inventory', description=__doc__)
     parser.add_argument('--project', help='Existing Compose project label; defaults to configured COMPOSE_PROJECT_NAME')
     args = parser.parse_args(argv)
     try:
