@@ -19,7 +19,8 @@ import access
 import modules
 import releases
 from service_config import verify_secret_mounts, check_engine_version
-from lib.config import ConfigError, ROOT, atomic_write, command_lock, docker, load_env, reject_root, run_compose
+from lib.config import (ConfigError, ROOT, atomic_write, command_lock, docker, load_env,
+                        parse_compose_model, reject_root, run_compose)
 from lib.recovery import WRITER_MARKER, full_backup_status
 
 STATUSES = {"PASS", "FAIL", "SKIP", "NEEDS_CONFIGURATION"}
@@ -602,7 +603,7 @@ def main(argv=None, *, status=False):
     services = []
     try:
         env = load_env()
-        model = json.loads(run_compose("config", "--format", "json").stdout)
+        model = parse_compose_model(run_compose("config", "--format", "json").stdout)
         services = selected_services(model, env, args.services)
         deadline = time.monotonic() + args.wait
         while True:

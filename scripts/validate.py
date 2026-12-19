@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from lib.config import ConfigError, ROOT, compose_args, load_env
+from lib.config import ConfigError, ROOT, compose_args, load_env, parse_compose_model
 from lib.recovery import core_state_policy, policies_by_target
 
 
@@ -84,11 +84,9 @@ def validate_models():
             if result.returncode:
                 raise ConfigError("Compose model validation failed with dummy settings; production configuration and command output were not used.")
             try:
-                model = json.loads(result.stdout)
+                model = parse_compose_model(result.stdout, dummy_env=child_env)
             except ValueError:
                 raise ConfigError("Compose returned an invalid dummy model; output was suppressed.") from None
-            if not isinstance(model, dict) or not isinstance(model.get("services"), dict):
-                raise ConfigError("Compose returned an invalid dummy model shape.")
             return model
         model = validate_modules(list(entries), env_override=values, model_loader=render, runtime_checks=False)
         validate_core(model, {name for entry in entries.values() for name in entry["services"]}, values)

@@ -4,6 +4,7 @@ import os
 from contextlib import contextmanager
 import fcntl
 from functools import lru_cache
+import json
 from pathlib import Path
 import re
 import stat
@@ -216,6 +217,29 @@ def compose_args(env_file=None, project_name=None, files=None):
 
 def run_compose(*args, capture=True, check=True, files=None, timeout=60):
     return docker(*compose_args(files=files), *args, capture=capture, check=check, timeout=timeout)
+
+
+def parse_compose_model(output, *, dummy_env=None):
+    """Restore omitted false values only for the renderer that omits them."""
+    model = json.loads(output)
+    if not isinstance(model, dict) or not isinstance(model.get("services"), dict):
+        raise ConfigError("Compose returned an invalid model shape.")
+    # Compose v2 encodes explicit create_host_path: false as bind: {}.
+    # In v5 the same JSON can mean true. Never infer false on an unknown CLI.
+    ambiguous = [v for service in model["services"].values() for v in service.get("volumes", [])
+                 if v.get("type") == "bind" and v.get("read_only") is True and v.get("bind") == {}]
+    if ambiguous:
+        if dummy_env is None:
+            version = docker("compose", "version", "--short").stdout
+        else:
+            # Static renders run unprivileged and must never read the checkout's .env.
+            result = subprocess.run(["docker", "compose", "--env-file", os.devnull, "version", "--short"],
+                                    env=dummy_env, cwd=ROOT, capture_output=True, text=True, timeout=10)
+            version = result.stdout if result.returncode == 0 else ""
+        if re.fullmatch(r"v?2\.\d+\.\d+(?:[-+~][\w.+~-]+)?", version.strip()):
+            for volume in ambiguous:
+                volume["bind"]["create_host_path"] = False
+    return model
 
 
 @contextmanager

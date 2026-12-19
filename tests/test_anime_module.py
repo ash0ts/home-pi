@@ -39,9 +39,12 @@ class AnimeModuleTests(ComposeFixture):
         def config_only(args, **kwargs):
             # Keep the real fragment check with --no-consistency. The anime
             # service references media services defined in a separate file.
-            if args[0] != 'compose' or 'config' not in args or str(self.envfile) not in args:
+            if args != ('compose', 'version', '--short') and (
+                    args[0] != 'compose' or 'config' not in args or str(self.envfile) not in args):
                 raise AssertionError('Expected a read-only dummy Compose model render')
             env = {'PATH': os.environ['PATH'], 'HOME': os.environ['HOME'], 'DOCKER_HOST': 'unix:///tmp/no-daemon.sock'}
+            if 'DOCKER_CONFIG' in os.environ:
+                env['DOCKER_CONFIG'] = os.environ['DOCKER_CONFIG']
             with patch.dict(os.environ, env, clear=True):
                 return render(args, **kwargs)
 

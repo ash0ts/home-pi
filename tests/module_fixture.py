@@ -61,7 +61,7 @@ class ComposeFixture(unittest.TestCase):
                                 capture_output=True, text=True, timeout=30)
         if result.returncode:
             raise AssertionError('Dummy module model failed; private configuration was not used.')
-        return json.loads(result.stdout)
+        return config.parse_compose_model(result.stdout, dummy_env=env)
 
 
 class ModuleFixture(ComposeFixture):
