@@ -453,6 +453,20 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(self.events[0][0], 'up')
         self.assertEqual(self.events[-1], 'doctor')
 
+    def test_chat_model_rechecked_before_a_recreation_or_update(self):
+        name = 'private-chat'
+        with patch.object(update, 'selected_model', return_value={'services': {name: {'image': IMAGE}}}), \
+                patch.object(update, 'inventory', return_value=[row(name, candidate=True)]), \
+                patch.object(update.chat_model, 'verify', side_effect=ConfigError('changed model')) as verify, \
+                patch.object(update, 'create_backup', return_value={'services': [name], 'off_device_required': True,
+                                                                    'local_test_only': False, 'snapshot_id': SNAPSHOT}):
+            with self.assertRaisesRegex(ConfigError, 'changed model'):
+                update.recreate_services(services=[name])
+            with self.assertRaises(ConfigError):
+                update.apply_update(CANDIDATE, services=[name], previous_revision=PREVIOUS)
+        self.assertEqual(verify.call_count, 2)
+        self.assertEqual(self.events, [('pull', name)])
+
 
 class RevisionTests(unittest.TestCase):
     def test_dirty_or_mismatched_checkout_is_refused(self):

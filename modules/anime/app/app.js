@@ -5,6 +5,7 @@ const dialog = $('dialog');
 const feeds = {catalog: 'AniList', subs: 'AnimeSchedule.net', releases: 'Anime Tosho', movie: 'Cinemeta · Movies', series: 'Cinemeta · TV shows',
   films: 'YTS', episodes: 'showRSS'};
 const pages = {
+  watch: ['Tonight', 'Pick up where you left off or review the next release.'],
   discover: ['Discover', 'Follow a series to check for releases. Only you can send a match to the queue.'],
   following: ['Watchlist', 'Save a title once, then review releases in Matches. Tap a title for details and settings.'],
   matches: ['Matches', 'Check the filename and language claims. Only send releases you have permission to share.'],
@@ -12,6 +13,7 @@ const pages = {
 };
 let state, page, kind, filter, writing = false, requestID = 0, timer, refreshTimer;
 let reviewId, lastSent, unconfirmedHash;
+let area, deferredRoute = false;
 const queueActions = new Set(['queue', 'queue_screen', 'queue_auto', 'check', 'dismiss']);
 const content = $('#content');
 
@@ -87,6 +89,15 @@ function showError(message) {
   } else {
     $('#notice').replaceChildren(message, button('Refresh', () => load()));
     $('#notice').scrollIntoView({block: 'nearest'});
+  }
+}
+
+// Don't let navigation hand a reply to another section's open form.
+function finishWrite() {
+  writing = false;
+  if (deferredRoute) {
+    deferredRoute = false;
+    route();
   }
 }
 
@@ -171,8 +182,8 @@ async function load(payload, success, refresh = false) {
       (payload ? ' Refresh to see whether your changes were saved.' : ''));
   } finally {
     if (payload) {
-      writing = false;
       document.querySelectorAll('button').forEach(b => b.disabled = false);
+      finishWrite();
     }
   }
 }
@@ -429,6 +440,93 @@ function progress(entry) {
   }, 'danger');
   openDialog(entryName(entry), el('p', entry.release, 'muted'), form, forget);
 }
+function queueCheck(entry) {
+  const check = button('Check queue entry', async () => {
+    if (writing) return;
+    check.disabled = true;
+    const result = el('p', 'Reading the queue…', 'muted');
+    result.setAttribute('role', 'status');
+    openDialog(entryName(entry), result);
+    try {
+      const {ok, data} = await readJSON('./queue-check', {
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-Home-Pi': state.nonce},
+        body: JSON.stringify({hash: entry.hash})
+      });
+      if (data.error) {
+        result.textContent = data.error;
+        return;
+      }
+      if (!ok || typeof data.listed !== 'boolean') throw new Error();
+      result.textContent = data.listed
+        ? 'In the queue. Refresh Kodi → Favourites → Home Pi and check the ' + kodiFolder(entry) +
+          ' folder. A file may still be waiting for peers or metadata.'
+        : 'Missing from the queue at this check. Let it finish loading and check your Media queue bookmark before trying again.';
+    } catch {
+      result.textContent = 'Queue status unknown. Check the media VPN and try again. Nothing was resent.';
+    } finally {
+      check.disabled = false;
+    }
+  }, 'secondary');
+  return check;
+}
+
+function tonight() {
+  // Keep one next action per title. An unfinished viewing takes precedence
+  // over another episode. Pending sends always go through History.
+  const rows = new Map();
+  for (const entry of state.history) {
+    if (entry.watched) continue;
+    const rank = entry.minutes ? 0 : 1;
+    if (rows.has(entry.id) && rows.get(entry.id).rank <= rank) continue;
+    rows.set(entry.id, {entry, rank, title: entryName(entry)});
+  }
+  if (!unconfirmedHash && !state.pending) {
+    for (const match of [...state.matches, ...state.imports, ...state.suggestions]) {
+      const saved = state.shelf[match.id] || state.following[match.id];
+      if (!saved) continue;
+      const reason = match.reason || (match.ambiguous && 'Check title and year') || state.queue_pause;
+      const rank = reason ? 3 : 2;
+      const old = rows.get(match.id);
+      if (old?.rank < rank) continue;
+      if (old?.rank === rank) {
+        const order = (match.season || 0) - (old.entry.season || 0) || match.episode - old.entry.episode;
+        if (order >= 0) continue;
+      }
+      rows.set(match.id, {rank, entry: match, reason, title: entryName({...match, ...saved})});
+    }
+  }
+  if (!rows.size) {
+    if (state.pending || unconfirmedHash) return;
+    const saved = Object.keys(state.following).length + Object.keys(state.shelf).length;
+    return empty(saved ? 'Nothing to review yet' : 'What do you want to watch?',
+      saved ? 'Check the schedule and release settings for your saved titles.' : 'Follow anime or save a movie or TV show. You choose each release.',
+      saved ? link('My watchlist →', 'following') : link('Browse titles →', 'discover'));
+  }
+  let last;
+  for (const {entry, title, rank, reason} of [...rows.values()].sort((a, b) => a.rank - b.rank)) {
+    if (rank !== last) content.append(el('h2', ['Continue watching', 'Sent to queue', 'For review', 'On hold'][rank]));
+    last = rank;
+    const card = el('article', null, 'entry tonight');
+    const body = el('div', null, 'body');
+    body.append(el('h3', title));
+    const actions = el('div', null, 'actions');
+    if (rank < 2) {
+      body.append(el('p', entry.minutes ? entry.minutes + ' min saved here · Kodi resumes separately' :
+        'Check for the file in Kodi · ' + kodiFolder(entry), 'muted'));
+      actions.append(button('Save place', () => progress(entry), 'secondary'));
+      if (!state.pending) actions.append(queueCheck(entry));
+    } else {
+      const recent = el('span', entry.last_seen ? age(entry.last_seen) : 'Manually added');
+      if (entry.last_seen) recent.dataset.seen = entry.last_seen;
+      const line = el('p', reason ? reason + ' · ' : '', reason ? 'held' : 'muted');
+      line.append(recent);
+      body.append(line);
+      actions.append(reviewButton(entry.id, title));
+    }
+    card.append(body, actions);
+    content.append(card);
+  }
+}
 function historyPage() {
   if (state.pending) {
     const entry = state.pending;
@@ -465,6 +563,7 @@ function historyPage() {
         el('p', entry.release, 'muted'), hashLabel(entry.hash));
       const actions = el('div', null, 'actions');
       actions.append(button(entry.minutes ? 'At ' + entry.minutes + ' min' : 'Save place', () => progress(entry), 'secondary'),
+        ...(state.pending ? [] : [queueCheck(entry)]),
         button(watched ? 'Mark unwatched' : 'Mark watched', () => load({action: 'progress', hash: entry.hash,
           minutes: entry.minutes, watched: !watched}, 'History updated'), watched ? '' : 'primary'));
       card.append(actions);
@@ -510,16 +609,46 @@ function render() {
   tools.hidden = !tools.childElementCount;
   for (const b of document.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
   content.replaceChildren();
-  if (unconfirmedHash && ['matches', 'history'].includes(page))
+  if (unconfirmedHash && ['watch', 'matches', 'history'].includes(page))
     return empty('Waiting for queue status', 'Refresh to check the last decision. The app will not resend it.');
-  if (page === 'history') historyPage();
+  if (page === 'watch') tonight();
+  else if (page === 'history') historyPage();
   else if (page === 'matches') matches();
   else if (kind) chart();
   else catalog();
 }
 function route() {
+  if (writing) {
+    deferredRoute = true;
+    return;
+  }
   const [name, tab] = location.hash.slice(1).split('/');
-  page = Object.hasOwn(pages, name) ? name : 'discover';
+  const previous = area;
+  area = ['read', 'home'].includes(name) ? name : 'watch';
+  if (dialog.open) dialog.close();
+  note('');
+  for (const a of document.querySelectorAll('#areas a')) {
+    if (a.hash === '#' + area) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  $('#watchPanel').hidden = $('#sources').hidden = area !== 'watch';
+  $('#personal').hidden = $('#connections').hidden = area === 'watch';
+  window.scrollTo(0, 0);
+  if (area !== 'watch') {
+    ++requestID;
+    clearTimeout(refreshTimer);
+    state = lastSent = null;
+    $('#search').value = '';
+    $('#status').replaceChildren();
+    $('#notice').replaceChildren();
+    $('#summary').replaceChildren();
+    $('#tools').hidden = $('#kinds').hidden = $('#shelfTools').hidden = true;
+    content.replaceChildren();
+    personal.visit(area, tab);
+    return;
+  }
+  personal.leave();
+  page = Object.hasOwn(pages, name) ? name : 'watch';
   reviewId = page === 'matches' && tab === 'title' ? history.state?.review || 'missing' : null;
   lastSent = null;
   const nextKind = page === 'discover' && ['movie', 'series'].includes(tab) ? tab : '';
@@ -529,10 +658,8 @@ function route() {
   search.placeholder = kind ? 'Search chart by title, year or genre' : 'Search titles and aliases';
   search.setAttribute('aria-label', search.placeholder);
   if (page === 'history' && state?.pending && !unconfirmedHash) $('#notice').replaceChildren();
-  note('');
   filter = ['aired', 'next'].includes(tab) ? tab : 'popular';
-  if (dialog.open) dialog.close();
-  for (const a of document.querySelectorAll('nav a')) {
+  for (const a of document.querySelectorAll('#watchTabs a')) {
     if (a.hash === '#' + page) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
@@ -540,8 +667,12 @@ function route() {
   $('#caption').textContent = kind
     ? 'Save a title from the chart or add your own. Manage automatic release checks in Watchlist.'
     : pages[page][1];
-  render();
-  window.scrollTo(0, 0);
+  if (previous !== area) {
+    $('#notice').replaceChildren();
+    $('#status').textContent = 'Opening your library…';
+    load();
+    scheduleRefresh(5000);
+  } else render();
 }
 $('#sources').onclick = sources;
 $('#close').onclick = () => dialog.close();
@@ -550,12 +681,12 @@ $('#search').oninput = render;
 for (const b of document.querySelectorAll('[data-filter]')) b.onclick = () => location.hash = 'discover/' + b.dataset.filter;
 window.addEventListener('hashchange', route);
 route();
-load();
 function scheduleRefresh(delay) {
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(refresh, delay);
 }
 async function refresh() {
+  if (area !== 'watch') return;
   if (!document.hidden && !dialog.open && !writing && !content.contains(document.activeElement) &&
       !content.querySelector('details[open]')) await load(null, null, true);
   const waiting = state?.connected && ['movie', 'series', 'films', 'episodes'].some(key => {
@@ -564,4 +695,3 @@ async function refresh() {
   });
   scheduleRefresh(waiting ? 3000 : state && !state.pause && !state.pending ? 60000 : 10000);
 }
-scheduleRefresh(5000);

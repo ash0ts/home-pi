@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "chat",
+  "description": "Optional private text chat inside the owner Library. Requires a separately verified local model.",
+  "services": ["private-chat"],
+  "requires": ["anime"],
+  "access": [],
+  "state": [
+    {"service": "private-chat", "target": "/run/chat", "kind": "cache", "consistency": "stop", "reason": "Transient model socket. No chat history."}
+  ],
+  "secrets": []
+}

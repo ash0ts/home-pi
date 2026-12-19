@@ -30,7 +30,7 @@ def chart(rows):
 
 
 def preview(item):
-    return {k: v for k, v in item.items() if k not in ('description', 'schedule')}
+    return {k: v for k, v in item.items() if k not in ('description', 'schedule', 'date_overflow')}
 
 
 def _save_title(shelf, request, catalogs):

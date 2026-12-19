@@ -132,6 +132,71 @@ class AnimeLibraryTests(unittest.TestCase):
         self.assertNotEqual(marker, self.app.status()['revision'])
         self.assertTrue(self.app.snapshot()['matches'][0]['eligible'])
 
+    def test_provider_delay_on_absolute_number_survives_offset_edit_empty_poll_and_restart(self):
+        self.files.return_value = [dict(FILE, title='[East] Tsuki 2 - 13 [1080p] [ENG Subs].mkv')]
+        self.subs.return_value = [dict(SUB, episode=13, delayed=True)]
+        self.app.change(dict(action='connect', token='fixture-only'))
+        self.follow()
+        self.app.change(dict(action='preferences', id='45', offset=12, alias='Tsuki 2'))
+        row, = self.app.snapshot()['matches']
+        self.assertEqual(row['episode'], 1)
+        self.assertIn('delayed', row['reason'])
+        self.app = library.Library(self.path)
+        for batch in ([], [SUB]):
+            self.subs.return_value = batch
+            self.now.return_value += 1800
+            self.app.poll()
+            self.assertFalse(self.app.snapshot()['matches'][0]['eligible'])
+            with self.assertRaises(library.Problem):
+                self.app.change(SEND)
+        self.send.assert_not_called()
+        self.subs.return_value = [dict(SUB, episode=13)]
+        self.now.return_value += 1800
+        self.app.poll()
+        self.assertTrue(self.app.snapshot()['matches'][0]['eligible'])
+        self.app.change(SEND)
+        self.send.assert_called_once_with(SEND['hash'])
+
+    def test_offset_keeps_relative_delay_and_checks_conflicting_absolute_estimate(self):
+        self.files.return_value = [dict(FILE, title='[East] Moonlight Part 2 - 13')]
+        self.subs.return_value = [dict(SUB, delayed=True)]
+        self.app.change(dict(action='connect', token='fixture-only'))
+        self.follow()
+        self.app.change(dict(action='preferences', id='45', offset=12))
+        self.assertIn('delayed', self.app.snapshot()['matches'][0]['reason'])
+        self.subs.return_value = [dict(SUB, episode=13)]
+        self.now.return_value += 1800
+        self.app.poll()
+        self.assertIn('Conflicting', self.app.snapshot()['matches'][0]['reason'])
+        with self.assertRaises(library.Problem):
+            self.app.change(SEND)
+        self.send.assert_not_called()
+
+    def test_provider_alias_and_disagreement_between_numberings_survive_missing_rows(self):
+        self.files.return_value = [dict(FILE, title='[East] A Release Alias - 13')]
+        alt = dict(SUB, title='A Release Alias', episode=13)
+        self.subs.return_value = [SUB, dict(alt, sub_at=NOW - 10)]
+        self.app.change(dict(action='connect', token='fixture-only'))
+        self.follow()
+        self.app.change(dict(action='preferences', id='45', offset=12, alias=alt['title']))
+        self.assertIn('Conflicting', self.app.snapshot()['matches'][0]['reason'])
+        self.app = library.Library(self.path)
+        self.subs.return_value = []
+        self.app.poll()
+        self.assertIn('Conflicting', self.app.snapshot()['matches'][0]['reason'])
+        self.subs.return_value = [SUB, alt]
+        self.now.return_value += 1800
+        self.app.poll()
+        self.assertTrue(self.app.snapshot()['matches'][0]['eligible'])
+        self.send.assert_not_called()
+
+    def test_release_alias_cannot_override_a_different_catalog_titles_delay(self):
+        other = dict(SHOW, id='46', title='Other show', aliases=[])
+        rows = library.with_estimates([SHOW, other], [dict(SUB, delayed=True)], {'46': {'alias': 'Tsuki 2'}})
+        first, second = rows
+        self.assertTrue(first['delayed'])
+        self.assertNotIn('delayed', second)
+
     def test_disconnect_cancels_retained_token_even_after_reconnecting(self):
         self.app.change(dict(action='connect', token='fixture-only'))
         def fetch(token, now, *, active):

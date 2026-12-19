@@ -44,6 +44,28 @@ series with the same name, a lost reply and a pending anime send. The test
 checks three explicit approvals against three queue calls. CI checks the
 JavaScript syntax. Neither the Pi nor the default test suite needs Playwright.
 
+### Owner Library
+
+The optional browser check also saves and searches notes, tracks a chapter,
+checks two shopping entries, validates selected OPML and calendar downloads,
+and checks an existing send without replaying it. It uses a stub for browser
+AI and covers the unavailable path. No real model or calendar is required.
+Unix socket fixtures cover private files, stale revisions, malformed edits
+and interrupted writes. Phone guide tests use fake forwards, confirmations
+and network inspection. None establishes phone login, model availability,
+publisher access, device isolation or a working automation in the home.
+
+The browser check also imports an image comic, reopens the same saved
+page and vertical position, downloads a three-page PDF and records an
+offline page. It uses a synthetic WEBTOON response and a stub for
+private Chat. WebKit's request interceptor omits Blob bodies, so the test
+passes the original synthetic Blob bytes to the same Unix socket handler.
+`node --test tests/travel.cjs` checks PDF structure and limits. Other
+fixtures check the model download and checksum, stale socket, request
+bounds, owner nonce and mount policy. The model and runtime image have
+not been installed on the Pi. Browser fixtures bypass the deployed proxy,
+Tailscale and actual device file storage.
+
 ### Security review follow-up
 
 On 19 December, a replay of the 13 original defensive checks passed with

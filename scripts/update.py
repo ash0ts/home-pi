@@ -15,6 +15,7 @@ import uuid
 sys.dont_write_bytecode = True
 from lib.config import ConfigError, ROOT, atomic_write, command_lock, docker, load_env, reject_root, run_compose
 from lib.deployment import NEW_MEDIA_SERVICES, pending_updates
+from lib import chat_model
 import releases
 from backup import create_backup, inventory, state_policy
 
@@ -374,6 +375,8 @@ def apply_update(revision, services=None, module=None, previous_revision=None, a
         if selected_model() != model:
             raise ConfigError('The selected Compose model changed after backup; no candidate containers were recreated.')
         activating = {name: model['services'][name] for name in services}
+        if 'private-chat' in activating:
+            chat_model.verify(ROOT)
         if migrate_stopped_media:
             from service_config import prepare_bind_directories
             if inventory(model, previous_services, project, state_policy(), legacy_media=True) != records:
@@ -472,6 +475,8 @@ def recreate_services(services=None, module=None, allow_dns_interruption=False, 
     releases.require_matching(ROOT, model['services'], records)
     if 'pihole' in services and not allow_dns_interruption:
         raise ConfigError('Arrange household DNS continuity before using --allow-dns-interruption to recreate Pi-hole.')
+    if 'private-chat' in services:
+        chat_model.verify(ROOT)
     run_compose('up', '-d', '--no-deps', '--no-build', '--force-recreate', '--pull', 'never',
                 '--wait', '--wait-timeout', str(wait_seconds), *services, timeout=wait_seconds + 120)
     doctor(services, wait_seconds)

@@ -8,22 +8,55 @@ from shelf import reserved, slot_key
 KINDS = {'films': 'movie', 'episodes': 'series'}
 INTERVALS = {'films': 600, 'episodes': 1800}
 WINDOW = 7 * 86400
+MAX_DATE_HOLDS = 100
 
 
-def release_dates(watchlist, cache):
+def _chart_dates(series):
+    if 'schedule' in series:
+        yield from series['schedule']
+    else:
+        # A previous bridge may still return hints during a rolling update.
+        for row in series.get('episodes', []):
+            yield row['season'], row['episode'], row['air_at']
+
+
+def date_holds(saved, previous, chart, now):
+    """Keep only blocking evidence for saved series. Missing rows resolve nothing."""
+    holds = {key: rows for key, rows in previous.items() if key in saved}
+    for series in chart:
+        key = series['key']
+        if key not in saved:
+            continue
+        old = holds.pop(key, [])
+        # On overflow require a positive chart date for this title instead
+        # of silently forgetting individual holds. Removing the title resets it.
+        if old is None or series.get('date_overflow'):
+            holds[key] = None
+            continue
+        dates = {(season, episode): stamp for season, episode, stamp in old}
+        dates.update(((season, episode), stamp) for season, episode, stamp in _chart_dates(series))
+        blocked = [[s, e, stamp] for (s, e), stamp in sorted(dates.items())
+                   if stamp is None or stamp > now]
+        if blocked:
+            holds[key] = blocked if len(blocked) <= MAX_DATE_HOLDS else None
+    return holds
+
+
+def release_dates(watchlist, cache, holds):
     # A yearless episode still cannot precede the saved series premiere year.
     dates = {(key, 0, 0): timegm((item['year'], 1, 1, 0, 0, 0)) for key, item in watchlist.items()}
+    for key, blocked in holds.items():
+        for season, episode, stamp in blocked or ():
+            dates[key, season, episode] = None if stamp is None else max(stamp, dates[key, 0, 0])
     for series in cache['series']:
         key = series['key']
         if key not in watchlist:
             continue
-        schedule = series.get('schedule')
-        if schedule is None:
-            # A previous bridge may still return hints during a rolling update.
-            # Retain every known date until the new schedule arrives.
-            schedule = ((e['season'], e['episode'], e['air_at']) for e in series.get('episodes', []))
-        for season, episode, air_at in schedule:
+        for season, episode, air_at in _chart_dates(series):
             dates[key, season, episode] = None if air_at is None else max(air_at, dates[key, 0, 0])
+    for key, blocked in holds.items():
+        if blocked is None:
+            dates[key, 0, 0] = None
     return dates
 
 
@@ -64,6 +97,8 @@ class Review:
     def date_hold(self, row):
         air_at = self.air_at(row)
         if air_at is None:
+            if slot_key(row) not in self.dates:
+                return 'Episode list too large. Wait for a chart with this episode date.'
             return 'Conflicting episode dates. Wait for the next chart update.'
         if self.now < air_at:
             return 'Ahead of the listed date'

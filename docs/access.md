@@ -19,7 +19,7 @@ from application login and allowed/denied client verification.
 | Home Assistant | Loopback HTTP8123 | 8451 | Granted users + enrolled app login and exact proxy trust |
 | Syncthing GUI | Loopback HTTP8384 | 8452 | Granted admins + enrolled GUI login; sync transport separate |
 | [Media queue](../modules/media/README.md) | Loopback HTTP8090 | 8453 | Mac and phone with the owner login. |
-| [Library](../modules/anime/README.md) | Loopback HTTP8092 | 8455 `/` | Mac and phone with the owner login. Enroll separately as `anime-gateway`. |
+| [Library](../modules/anime/README.md) | Loopback HTTP8092 | 8455 `/` | Approved personal devices with the owner login. Includes books and optional Chat. Enroll separately as `anime-gateway`. |
 | [Kodi playback](../modules/media/README.md#5-connect-kodi-over-wi-fi) | Loopback HTTP8091 | 8454 `/dav/` | Projector only, with the read-only player login. Enroll separately as `torrserver`. |
 | Webtop | Loopback HTTPS3002 | 8449 | Granted users + Webtop password; browser privacy is a separate gate |
 
@@ -67,10 +67,33 @@ negative [policy tests](https://tailscale.com/docs/reference/syntax/policy-file)
 The `deny` assertions test the combined rules. They do not revoke access.
 Test guests on guest Wi-Fi with Tailscale off. No visitor account is needed.
 
+## Another personal device
+
+Start with your phone. Only add a device you would trust to manage **all**
+of Watch, Read, Home and optional Chat. Library has one owner role. Leave
+the projector on 8454 only. Keep shared, visitor and work devices out.
+
+1. Sign into Tailscale on your personal tablet or laptop with MFA. Confirm
+   its device and address in Machines. Save a private copy of your current
+   policy. Add a unique host alias such as `owner-tablet` using that device's
+   Tailscale IPv4 address, following the [phone example](../config/tailscale-phone-policy.example.json).
+2. Add just this entry to the existing grants array
+   `{"src":["owner-tablet"],"dst":["tag:home-pi"],"ip":["tcp:8455"]}`.
+   Copy the other-device TCP test for the tablet. Move 8455 from its deny
+   list to accept. Keep all remaining denials, including 8453, 8454, SSH and
+   direct backends. Repeat the other-device UDP denial for the tablet.
+   [Grants are additive](https://tailscale.com/docs/reference/syntax/grants).
+   Review overlapping grants, ACLs, device shares and IPv6 before saving.
+3. Run the policy tests. Confirm the private Library bookmark works from
+   that device over a different network. Check it fails with Tailscale off,
+   with the player login and on denied devices. Pin the same HTTPS bookmark.
+   Revoke lost devices, remove their grants and check for saved logins and
+   offline files as part of [lost phone recovery](recovery.md#when-a-phone-or-the-pi-is-lost).
+
 ## Selection and migration
 
 New configuration selects core plus the `health` module. Diagnostics,
-administration, browser, reading, home, files, media and anime modules are opt-in. One ignored
+administration, browser, reading, home, files, media, anime and chat modules are opt-in. One ignored
 `local/selection.json` is authoritative; inherited `COMPOSE_FILE` and
 `COMPOSE_PROFILES` are rejected. Raw `docker compose` starts core only; managed
 commands apply the selection and preserve the recorded project name.
@@ -168,7 +191,11 @@ step 1 below and reopen the launcher after enrollment.
    `local/access-enrollment.json` atomically while preserving existing entries.
    Use `./pi access unenroll SERVICE` after removing a route if an account is
    reset. This is owner confirmation, not an automated login test.
-4. Run `./pi access plan`; review URLs and ports, then `./pi access apply`.
+4. Review the URL and port with `./pi access plan SERVICE`, then use
+   `./pi access apply SERVICE`. Without names, apply can publish every
+   eligible service on first setup. Once routes are recorded, a blanket
+   apply refuses to add another port. Name the new service explicitly.
+   For phone-only setup publish just `homer` first.
    Use `./pi access homer --yaml` to print ready-to-paste Homer cards for
    enabled household apps. Pending enrollment prevents a route
    from being published. Apply compares every Docker binding on the container

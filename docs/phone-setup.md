@@ -5,9 +5,17 @@ and your phone uses home Wi-Fi. Leave router DNS, forwarding and VPN settings
 unchanged. If anyone relies on the Pi for DNS, arrange an independent
 fallback before any interruption.
 
-**[Download the phone kit](https://github.com/ash0ts/home-pi/releases/download/phone-kit-v1/homepi.pyz)**
-and save it to Downloads. Run it on the Pi only.
-[Check the original](#check-first) before [transferring the kit](#use-the-phone-kit).
+**[Download the v2 phone kit](https://github.com/ash0ts/home-pi/releases/download/phone-kit-v2/homepi.pyz)**
+and its [SHA-256 checksum](https://github.com/ash0ts/home-pi/releases/download/phone-kit-v2/SHA256SUMS).
+Save both to Downloads on your personal phone. Run the kit on the Pi only.
+Already connected by SSH? The [v2 release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v2)
+includes a command to download and verify the kit directly on the Pi.
+
+**Already using Home Pi?** [Check the original](#check-first) before
+[transferring the kit](#use-the-phone-kit). Keep the matching kit and
+snapshot for recovery. The [original v1 release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v1)
+remains available. Follow the [update procedure](updates.md) for existing
+installations. Never run a new kit over an existing setup as an upgrade.
 
 ## Check first
 
@@ -42,15 +50,16 @@ For an untouched original, use the no-upload check above or
 [check offline](#inspect-the-original-offline). For a new installation,
 [boot the spare](#boot-the-spare) first.
 
-1. On your phone, open the [release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v1).
-   Under **Assets**, save **homepi.pyz** to Downloads. Skip the source archives.
+1. Under **Assets** on the [v2 release](https://github.com/ash0ts/home-pi/releases/tag/phone-kit-v2),
+   choose **homepi.pyz** and **SHA256SUMS**. Skip the source archives.
 2. Use an SSH app with SFTP and local port forwarding. Connect to the Pi's
    Ethernet address as your regular user. Verify the SSH host key.
 3. In SFTP, upload **homepi.pyz** from Downloads to your home folder on the
    Pi. Stop if a file already exists there. You can also use the download
    command on the release page directly in the Pi's SSH session.
 4. In the Pi's SSH session, compare the full output hash with the SHA-256
-   on the release page. If it differs, stop before running the kit.
+   in your matching checksum file or on the corresponding release page.
+   If it differs, stop before running the kit.
 
 ```sh
 sha256sum ~/homepi.pyz
@@ -173,9 +182,90 @@ exact checkout already installed, the equivalent guide command is
 - Confirm denied devices and a restore drill. Add phone queue 8453, projector
   playback 8454 and phone Library 8455 one at a time. Test each boundary
   before the next grant. Follow the [playback checks](../modules/media/README.md#before-regular-use)
-  and [Library instructions](personal-setup.md#5-open-your-library-on-the-phone).
+  and pin [Library](../modules/anime/README.md#one-bookmark) using the verified
+  private address. On a phone-only install the guide performs the login
+  checks on the Pi. Skip the separate Mac instructions.
 
-### Build a private kit
+## Read on the go
+
+Once the new **Library** opens on your personal phone, add the verified
+HTTPS address ending in `:8455/#read` to your home screen. Use your owner
+login. Keep the projector on its separate playback login.
+
+1. **At home** download a CBZ from a creator or store that offers one.
+   Try **Read → Shortcuts** for sources. Choose **Import comic** and select
+   the file. Use **Right to left** for manga or **Vertical scroll** for long
+   strips. Tap **Save on Pi**, then the title. Wait for **Saved on Pi**
+   before switching devices.
+2. **Before the flight** tap **Save offline → Prepare flight PDF → Download
+   PDF**. In Files, save to **On My iPhone** or local **Downloads** on Android.
+   Check the first and last pages with airplane mode on and Wi-Fi off.
+   Keep the original CBZ if you want the exact source file.
+3. **After landing** reconnect to Tailscale. Use **Save offline → Back from
+   a trip?** to enter your last PDF page. Local PDFs have no connection to
+   your Pi. Anyone with the file can open it. Remove copies you no longer
+   want from the phone, cloud sync and trash.
+
+For a second [trusted personal device](access.md#another-personal-device),
+allow just Library on 8455 and use the same bookmark. Tap the title there
+to pick up the latest saved page. Phone, tablet and laptop can each save
+their own offline copy. [File limits and chapter checks](../modules/anime/README.md#reading-on-a-phone)
+cover the difference between a series link and a file.
+
+## Talk to your Pi
+
+With Library already tested, run **`./pi guide --from-phone --add chat`**
+in the Pi checkout from your phone’s SSH app. Review the model download
+and activation prompts. Reload **Library → Chat**. Closing the chat clears
+its history. Chat works away from home with an internet connection and
+Tailscale. It cannot answer offline on the plane. See [privacy, limits and
+recovery](../modules/chat/README.md).
+
+## Add one optional app from your phone
+
+On a reviewed build that includes these options, finish Home on 443 and verify
+device denials, capacity and an off-Pi restore first. The original v1 kit
+predates these options. For an existing installation follow the [update
+procedure](updates.md). Keep your original kit and the matching backup.
+
+Choose one command in the Pi checkout over LAN SSH. Append `--dry-run` for
+an offline preview. Neither app requires Media or Library.
+
+| App | Add or resume | Temporary phone port → Pi port | Private HTTPS |
+|---|---|---|---|
+| [FreshRSS](../modules/reading/README.md) | `./pi guide --from-phone --add reading` | 18082 → 8082 | 8450 |
+| [Home Assistant](../modules/home/README.md#private-enrollment-and-access) | `./pi guide --from-phone --add home` | 18123 → 8123 | 8451 |
+
+1. Review the selected app. After startup, bind **both ends** of the temporary
+   local forward to `127.0.0.1`. Use the local phone link from the guide.
+   Pause on an unexpected account wizard. Resume with the same command.
+2. For FreshRSS, use SQLite and form login. Disable anonymous access and APIs.
+   Check retention and use the actual private HTTPS address as the base URL
+   when enrolled. For Home Assistant, review the linked proxy instructions
+   in a second phone SSH session. Trust only the exact bridge peer shown.
+   If edited, restart Home Assistant alone and check the login again.
+   The guide checks the gateway again before publishing. It never edits the
+   application configuration.
+3. Test the signed-out page, sign out and close the forward. Confirm the local
+   link no longer opens. Back up the tailnet policy. Add **only** this app's
+   HTTPS port to the phone grant and move it from deny to accept in the
+   phone's TCP test. Keep the projector and all other clients denied. Keep
+   8443, 8444 and direct backends closed. Run the policy tests, then approve
+   only the listed route in the guide. Avoid unscoped `./pi access apply`.
+4. Open the verified HTTPS bookmark and test a denied device. Check a saved
+   article or the Home Assistant dashboard and WebSocket connection. Follow
+   the chosen module's backup and restoration checks before relying on it.
+
+**Different revisions after an update?** The guide checks every installed
+service against the same reviewed build. A scoped Library update can leave
+other services on prior revisions. Preserve their deployment records.
+Use the app's manual plan, pull and enable steps from the Pi checkout,
+then the same loopback forward and sign-in checks above. After reviewing
+the policy use `./pi access enroll SERVICE`, `./pi access plan SERVICE`
+and `./pi access apply SERVICE` with just `freshrss` or `home-assistant`.
+Leave working DNS and remote access in place.
+
+## Build a private kit
 
 For local use only, from a clean reviewed `codex/media` checkout with its matching
 `local/home-pi-media.bundle`, run `python3 -B scripts/pack_phone.py`.

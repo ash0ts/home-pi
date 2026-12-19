@@ -22,7 +22,7 @@ Running Pi     ./pi doctor --summary     Find the next action
 After sign-in  ./pi access bookmarks     Find private links and Kodi settings
 
 First install  install-deps  init  configure  validate  pull  start
-Apps           modules  plan  enable  disable  stop-media
+Apps           modules  plan  enable  disable  stop-media  prepare-chat
 Checks         doctor  status  review  inventory  access
 Maintenance    backup  restore  recreate  update
 
@@ -37,6 +37,25 @@ phone and projector. Use docs/setup.md for an existing installation.""")
         if command == "guide":
             import guide
             return guide.main(rest)
+        if command == "prepare-chat":
+            parser = argparse.ArgumentParser(prog="pi prepare-chat", allow_abbrev=False)
+            action = parser.add_mutually_exclusive_group(required=True)
+            action.add_argument("--dry-run", action="store_true")
+            action.add_argument("--download", action="store_true", help="Verify or fetch the reviewed Chat model only.")
+            if parser.parse_args(rest).dry_run:
+                print("Would verify or download Qwen2.5 0.5B from Hugging Face. No services or routes changed.")
+                return 0
+            from lib import chat_model
+            from setup import platform_check
+            from update import clean_commit
+            reject_root()
+            platform_check()
+            if not clean_commit():
+                raise ConfigError("Use a clean reviewed checkout for the model download.")
+            with command_lock():
+                chat_model.prepare(ROOT)
+            print("Verified the local Chat model. No services or routes changed.")
+            return 0
         if command == "stop-media":
             import stop_media
             return stop_media.main(rest)

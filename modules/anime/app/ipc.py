@@ -13,7 +13,7 @@ REQUEST_LIMIT = 8192
 REPLY_LIMIT = 12 * 1024 * 1024
 # The wall clock limit includes DNS lookup, pagination, reads and parsing.
 BUDGET = {'ready': 3, 'catalog': 75, 'releases': 20, 'week': 20, 'screen': 12,
-          'films': 12, 'episodes': 12, 'listed': 10, 'add': 15}
+          'films': 12, 'episodes': 12, 'chapters': 12, 'listed': 10, 'add': 15}
 
 
 def same_user(sock):

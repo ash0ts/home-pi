@@ -314,7 +314,7 @@ def disk_observations(mounts):
 
 
 OWNERSHIP_TARGETS = {"webtop": "/config", "speedtest-tracker": "/config", "syncthing": "/var/syncthing",
-                     "torrserver": "/config", "anime": "/data"}
+                     "torrserver": "/config", "anime": "/data", "private-chat": "/run/chat"}
 
 
 def ownership_observation(service, spec, mounts):
@@ -330,14 +330,14 @@ def ownership_observation(service, spec, mounts):
         path = Path(mount["Source"])
         metadata = path.lstat()
         okay = (metadata.st_uid, metadata.st_gid) == owner and stat.S_ISDIR(metadata.st_mode)
-        if service in {"anime", "torrserver"}:
+        if service in {"anime", "torrserver", "private-chat"}:
             okay &= not path.parent.is_symlink() and stat.S_IMODE(metadata.st_mode) == 0o700
         if service == "anime":
-            try:
-                info = (path / "owner.json").lstat()
-            except FileNotFoundError:
-                pass  # A new library has no persisted owner settings yet.
-            else:
+            for name in ("owner.json", "read.json", "home.json"):
+                try:
+                    info = (path / name).lstat()
+                except FileNotFoundError:
+                    continue  # Sections are created independently on the first save.
                 okay &= (stat.S_ISREG(info.st_mode) and info.st_nlink == 1
                          and stat.S_IMODE(info.st_mode) == 0o600 and (info.st_uid, info.st_gid) == owner)
         return check("ownership." + service, "PASS" if okay else "FAIL",
@@ -458,9 +458,9 @@ def media_observations(service, container_id, model, mounts):
             verified = False
         report('gateway', verified, 'Expected login and listener boundaries observed locally.',
                'Check both owner routes and the playback-only route before granting device access.')
-    if service in {'torrserver', 'media-gateway', 'anime-bridge', 'anime', 'webtop'}:
+    if service in {'torrserver', 'media-gateway', 'anime-bridge', 'anime', 'webtop', 'private-chat'}:
         expected = 'none'
-        if service != 'anime':
+        if service not in {'anime', 'private-chat'}:
             owner = run_compose('ps', '--quiet', 'gluetun' if service == 'webtop' else 'media-vpn').stdout.strip()
             if not re.fullmatch('[a-f0-9]{64}', owner):
                 raise ConfigError('Cannot identify the active VPN namespace.')
@@ -480,6 +480,15 @@ def media_observations(service, container_id, model, mounts):
                                 for flag in ('enable_icc', 'enable_ip_masquerade')))
         report('namespace', verified, 'The owner gateway uses its dedicated bridge.',
                'Check the dedicated network, peer isolation and gateway bindings.')
+    if service == 'private-chat':
+        from lib.chat_model import verify_mounts
+        try:
+            verify_mounts(ROOT, mounts)
+            verified = True
+        except (OSError, ConfigError):
+            verified = False
+        report('mounts', verified, 'Only the model and private socket directory are mounted from the host.',
+               'Disable Chat and inspect its mounts before using the model.')
     if spec.get('secrets'):
         try:
             verify_secret_mounts(model, service, mounts, container_id)
@@ -523,7 +532,7 @@ def collect(env, model, services):
                 results.extend(dns_observations(env))
             if service == "tailscale":
                 results.append(tailscale_observation(container_id))
-            if service in releases.MOUNTS or service in {"media-vpn", "gluetun", "webtop"}:
+            if service in releases.MOUNTS or service in {"media-vpn", "gluetun", "webtop", "private-chat"}:
                 results.extend(media_observations(service, container_id, model, service_mounts))
             if service in OWNERSHIP_TARGETS:
                 results.append(ownership_observation(service, model["services"][service], service_mounts))

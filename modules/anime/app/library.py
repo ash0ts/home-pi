@@ -40,6 +40,17 @@ def _read(path):
     if (not isinstance(data.get('shelf', {}), dict) or not isinstance(data.get('imports', []), list)
             or type(data.get('charts', False)) is not bool or type(data.get('auto_releases', False)) is not bool):
         raise ValueError('Invalid watchlist')
+    if not isinstance(data.get('date_holds', {}), dict):
+        raise ValueError('Invalid date holds')
+    for key, rows in data.get('date_holds', {}).items():
+        if data.get('shelf', {}).get(key, {}).get('kind') != 'series':
+            raise ValueError('Unknown series for date hold')
+        if rows is not None and (
+                not isinstance(rows, list) or len(rows) > suggestions.MAX_DATE_HOLDS or
+                any(not isinstance(row, list) or len(row) != 3 or
+                    any(type(n) is not int or n < 1 for n in row[:2]) or
+                    row[2] is not None and type(row[2]) is not int for row in rows)):
+            raise ValueError('Invalid episode date')
     return data
 
 
@@ -61,29 +72,41 @@ def _commit(path, data):
             Path(out.name).unlink(missing_ok=True)
 
 
-def with_estimates(catalog, estimates):
+def _estimated(show, claims):
+    row = dict(show)
+    if len(claims) > 1 or any(stamp is None for stamp, _ in claims):
+        row.update(unresolved=True, delayed=any(delayed for _, delayed in claims))
+    elif claims:
+        row['sub_at'], row['delayed'] = next(iter(claims))
+    return row
+
+
+def with_estimates(catalog, estimates, following=None):
     """A shared alias or conflicting time cannot establish a sub estimate."""
     index = defaultdict(set)
     for show in catalog:
         for name in [show['title'], *show['aliases']]:
             if key := normalize_title(name):
                 index[key].add(show['id'])
+    # A release alias is a fallback only. It must never shadow another
+    # catalog title and erase that series' subtitle evidence.
+    aliases = defaultdict(set)
+    for identity, pref in (following or {}).items():
+        if key := normalize_title(pref.get('alias', '')):
+            aliases[key].add(identity)
     slots = defaultdict(set)
     for estimate in estimates:
         ids = set()
-        for name in [estimate['title'], *estimate['aliases']]:
-            ids.update(index.get(normalize_title(name), ()))
+        names = [normalize_title(name) for name in [estimate['title'], *estimate['aliases']]]
+        for mapping in (index, aliases):
+            for name in names:
+                ids.update(mapping.get(name, ()))
+            if ids:
+                break
         if len(ids) == 1:
             slots[ids.pop(), estimate['episode']].add((estimate['sub_at'], estimate['delayed']))
     for show in catalog:
-        times = slots[show['id'], show['episode']]
-        row = dict(show)
-        if len(times) == 1:
-            row['sub_at'], row['delayed'] = next(iter(times))
-        elif times:
-            row['delayed'] = any(delayed for _, delayed in times)
-            row['unresolved'] = True
-        yield row
+        yield _estimated(show, slots[show['id'], show['episode']])
 
 
 def _recent(row, now):
@@ -156,6 +179,7 @@ class Library:
         self.last_poll = None
         self.sending = False
         self.transitions = []
+        self.date_holds = self.data.get('date_holds', {})
         self._index_shelf()
         self._changed()
 
@@ -164,8 +188,16 @@ class Library:
         self.revision = secrets.token_hex(8)
 
     def _save(self, data):
+        saved = data.get('shelf', {})
+        holds = self.date_holds
+        if saved != self.data.get('shelf', {}):
+            # Capture known dates atomically even for a title saved after a poll.
+            holds = suggestions.date_holds(saved, holds, self.cache['series'], int(time.time()))
+        if holds or 'date_holds' in data:
+            data = dict(data, date_holds=holds)
         _commit(self.path, data)
         self.data = data
+        self.date_holds = holds
         self._changed()
 
     def _active(self, name):
@@ -180,7 +212,7 @@ class Library:
     def _index_shelf(self):
         watchlist = self.data.get('shelf', {})
         self.suggested = list(suggestions.index(watchlist, self.cache))
-        self.dates = suggestions.release_dates(watchlist, self.cache)
+        self.dates = suggestions.release_dates(watchlist, self.cache, self.date_holds)
         self.suggestion_times = sorted(suggestions.transitions(self.suggested, self.dates))
 
     def _sync_shelf(self):
@@ -193,11 +225,36 @@ class Library:
         self._index_shelf()
         self.wake.set()
 
-    def _remember_holds(self, shows, now, fresh_subs):
+    def _provider_rows(self, data):
+        # The release group and the subtitle provider may number a split
+        # season differently. Preserve the provider's own episode identity:
+        # a clean update for 1 cannot clear a delay reported for 13.
+        lookup = {}
+        pairs = []
+        for show in self.cache['catalog']:
+            identity, number = show['id'], show['episode']
+            preference = data['following'].get(identity, {})
+            lookup[identity, number] = show
+            offset = preference.get('offset', 0)
+            if offset and 0 < number + offset <= 99999:
+                lookup.setdefault((identity, number + offset), dict(show, episode=number + offset))
+                pairs.append(((identity, number), (identity, number + offset)))
+        rows = {(row['id'], row['episode']): row
+                for row in with_estimates(lookup.values(), self.cache['subs'], data['following'])}
+        # Disagreement is blocking evidence even if both times have passed.
+        # Retain it through empty responses until both claims are corrected.
+        for left, right in pairs:
+            a, b = rows[left], rows[right]
+            if 'sub_at' in a and 'sub_at' in b and (a['sub_at'], a['delayed']) != (b['sub_at'], b['delayed']):
+                a['unresolved'] = b['unresolved'] = True
+        return rows
+
+    @staticmethod
+    def _remember_holds(data, shows, now, fresh_subs):
         # Episode IDs survive title changes. Keep a delay or disagreement
         # through raw-only, absent or ambiguous rows and through restarts.
         # Retire old keys once the episode has left the rolling schedule.
-        old = self.data.get('holds', {})
+        old = data.get('holds', {})
         holds = dict(old)
         for show in shows:
             key = f"{show['id']}:{show['episode']}"
@@ -210,22 +267,27 @@ class Library:
             elif 'sub_at' in show:
                 holds.pop(key, None)
         holds = {key: row for key, row in holds.items() if row['air_at'] >= now - 14 * 86400}
-        if old != holds:
-            self._save(dict(self.data, holds=holds))
+        return data if old == holds else dict(data, holds=holds)
 
     def _index(self, refreshed=None):
-        shows = list(with_estimates(self.cache['catalog'], self.cache['subs']))
+        providers = self._provider_rows(self.data)
         if refreshed in ('subs', 'catalog') and self._active('subs'):
-            self._remember_holds(shows, int(time.time()), refreshed == 'subs')
-        for show in shows:
-            key = f"{show['id']}:{show['episode']}"
-            hold = self.data.get('holds', {}).get(key)
-            if hold:
-                for k in ('sub_at', 'delayed', 'unresolved'):
-                    show.pop(k, None)
-                    if k in hold:
-                        show[k] = hold[k]
-        self.shows = shows
+            data = self._remember_holds(self.data, providers.values(), int(time.time()), refreshed == 'subs')
+            if data is not self.data:
+                self._save(data)
+        holds = self.data.get('holds', {})
+        self.shows = []
+        for show in self.cache['catalog']:
+            identity, number = show['id'], show['episode']
+            offset = self.data['following'].get(identity, {}).get('offset', 0)
+            claims = set()
+            for episode in {number, number + offset}:
+                row = holds.get(f'{identity}:{episode}') or providers.get((identity, episode), {})
+                if row.get('unresolved'):
+                    claims.add((None, row.get('delayed', False)))
+                elif 'sub_at' in row:
+                    claims.add((row.get('sub_at'), row.get('delayed', False)))
+            self.shows.append(_estimated(show, claims))
         self.candidates = matches(self.shows, self.cache['releases'], self.data['following'])
         # Crossing an air time or availability limit changes the view even
         # between successful polls. Keep the status read independent of its size.
@@ -291,11 +353,19 @@ class Library:
                     self.cache[name] = batch
                     try:
                         if name in shelf.KINDS or name in suggestions.KINDS:
+                            if name == 'series':
+                                self.date_holds = suggestions.date_holds(
+                                    self.data.get('shelf', {}), self.date_holds, batch, now)
                             self._index_shelf()
+                            if name == 'series' and self.date_holds != self.data.get('date_holds', {}):
+                                self._save(self.data)
                         else:
                             self._index(name)
                     except OSError:
-                        self.cache[name] = previous
+                        # Keep a new TV hold effective in memory if persistence
+                        # failed. The next state write retries it.
+                        if name != 'series':
+                            self.cache[name] = previous
                         raise
                     state.update(checked=now, failed=False, next=now + interval)
             except (bridge.SourceError, OSError):
@@ -400,6 +470,27 @@ class Library:
                     'shows': shows, 'following': self.data['following'], 'history': self.data['history'],
                     'pending': dict(pending, busy=self.sending) if pending else None, 'matches': options[:500]}
 
+    def in_queue(self, request):
+        """Explicit readback of a sent entry. Single-item lookups can start peer traffic."""
+        digest = _word(request, 'hash', 40)
+        with self.lock:
+            if set(request) != {'hash'} or not any(r['hash'] == digest for r in self.data['history']):
+                raise Problem('Choose an entry from History.')
+            if self.data.get('pending'):
+                raise Problem('Check the pending send in History first.')
+            if self.sending:
+                raise Problem('A queue request is already in progress.')
+            self.sending = True
+        try:
+            if not vpn_ready():
+                raise Problem('The media VPN is unavailable. Check again later.')
+            return bridge.listed(digest)
+        except bridge.QueueError:
+            raise Problem('Could not verify the queue. Check again later.') from None
+        finally:
+            with self.lock:
+                self.sending = False
+
     def change(self, request):
         action = request.get('action')
         if action in ('queue', 'queue_screen', 'queue_auto', 'check', 'dismiss'):
@@ -433,6 +524,9 @@ class Library:
             elif action == 'preferences' and identity in following:
                 following[identity].update(alias=_word(request, 'alias', 240), group=_word(request, 'group', 64),
                                            offset=_number(request, 'offset', -9999, 9999))
+                if data['token']:
+                    # An offset edit can expose an existing delay between polls.
+                    data = self._remember_holds(data, self._provider_rows(data).values(), int(time.time()), False)
             elif action == 'connect':
                 token = _word(request, 'token', 4096)
                 if data['token'] or not re.fullmatch(r'[!-~]+', token):

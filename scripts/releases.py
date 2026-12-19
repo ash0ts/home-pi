@@ -15,8 +15,11 @@ from lib.config import ConfigError, ROOT, atomic_write, reject_root
 # a local settings file, or a Python bytecode cache into a release.
 FILES = {
     'media': ('disabled', 'nginx.conf', 'resolv.conf'),
-    'anime': ('app/app.css', 'app/app.js', 'app/bridge.py', 'app/bridge_client.py', 'app/film_feed.py', 'app/index.html',
-              'app/ipc.py', 'app/library.py', 'app/matching.py', 'app/nginx.conf', 'app/queue_client.py',
+    'anime': ('app/app.css', 'app/app.js', 'app/books.py', 'app/bridge.py', 'app/bridge_client.py',
+              'app/chapters.py', 'app/chat.js', 'app/chat.py', 'app/film_feed.py', 'app/index.html',
+              'app/ipc.py', 'app/library.py', 'app/matching.py', 'app/nginx.conf',
+              'app/personal.css', 'app/personal.js', 'app/personal.py', 'app/queue_client.py',
+              'app/reader.css', 'app/reader.js', 'app/reader.py', 'app/travel.js',
               'app/screen_match.py', 'app/server.py', 'app/shelf.js', 'app/shelf.py',
               'app/show_feed.py', 'app/sources.py', 'app/suggestions.py'),
 }

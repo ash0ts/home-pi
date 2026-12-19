@@ -42,7 +42,7 @@ Keep the backend on HTTP8384; Tailscale supplies the browser-facing HTTPS.
 
 Follow [access enrollment](../../docs/access.md#https-registration), running
 `./pi access enroll syncthing` only after GUI login works. Grant only the
-chosen administrators TCP8452, run `./pi access apply`, and test allowed and
+chosen administrators TCP8452, run `./pi access apply syncthing`, and test allowed and
 denied clients. Save **Sync settings** in the owner's private bookmarks. Open
 the actual documents on a paired computer. GUI access and sync transport are
 different permissions. The HTTPS route does not carry file synchronization.

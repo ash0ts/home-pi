@@ -11,7 +11,104 @@ save a title and turn on **Automatic releases**. **Only Send to queue starts a
 torrent through this app.** Choose releases you have permission to share.
 BitTorrent can upload too.
 
+## One bookmark
+
+On a build with these tabs, pin **Library** on your phone. This is the
+optional owner app on **8455**. **Home** inside Library is private. Keep
+the shared Homer page on **443** free of personal links and titles. The
+projector needs only the player login on **8454**. Never add it to the
+owner grant.
+
+- **Watch → Tonight** gives one action per title. A saved place comes first,
+  then a previous send, then matches to review or holds. Use **History** to
+  mark an episode watched. **Check queue entry** reads the current list for
+  a previous send without opening the file or resending it. A listed hash
+  can still be waiting for peers. Confirm playback in Kodi.
+- **Read → + Add** saves a manga, manhwa, paper, article or talk. Give it
+  a title and a place like “Chapter 28.5 · page 4”. Optional public HTTPS
+  links open on your phone. Remove tracking, fragments and sign-in details.
+  Saving a link makes no publisher request. Keep editions separate. Watching an
+  adaptation or opening a feed item never moves the chapter bookmark.
+- **Home → + Add** saves a task, shopping item, household record or routine.
+  **Shortcuts** offers editable Wind down and Warranty reminder examples.
+  Try saving a manual location and warranty date. Tap the title and **Save
+  calendar file** to import the title and date into a personal calendar.
+  The file has no alarm or notes. Set reminders in the calendar and update
+  them there if the date changes. A routine is a reusable note. Real lights
+  still need a [configured automation](../../docs/household.md#try-one-useful-automation).
+  Keep the [guest QR card](../../docs/household.md#hand-a-guest-one-card) offline.
+
+Tap a title to see its notes, edit it or move it to Finished or Done.
+Search runs on the current list on your device. **Summarize notes** extracts
+up to two sentences from that one Read entry. On a compatible browser you
+can separately opt into its [built-in AI](https://developer.chrome.com/docs/ai/summarizer-api).
+Library checks for an already available model. Check the result against
+the source. No summary is saved. No model server or external AI account
+is required.
+
+**Shortcuts** offers publisher links and optional Pi services. Verify each
+Pi address against `./pi access bookmarks` first. For chapter updates, save a
+public WEBTOON series list link ending in `/list?title_no=…`. Tap the saved
+title and **Check chapters** to request recent titles through the Media VPN.
+The publisher sees the requested series. Results can be ten minutes old.
+Episode links open on your device. A title can include spoilers. Saving a
+place remains a separate choice.
+
+For periodic checks, under **Read → Shortcuts → Choose feeds for FreshRSS**,
+select individual series or arXiv subjects. Import the OPML file through
+[FreshRSS](../reading/README.md). It contains selected public feed addresses
+and labels only. Keep it private. FreshRSS requests those feeds directly
+from publishers, independently of the Media VPN. A feed can be empty,
+unavailable or point to a chapter that requires a separate publisher login.
+An episode link is a bookmark. A publisher's in-app downloads and account
+unlocks stay with that publisher.
+
+Read and Home use the same Library deployment and login as Watch. They
+remain usable during a feed outage while Library is running. Stopping
+Library takes the three tabs offline. Keep essential information and
+recovery instructions available separately.
+
+## Reading on a phone
+
+1. Get an unencrypted CBZ or ZIP of page images you have permission to keep.
+   A creator may offer both paged and vertical versions, as in
+   [ARENOPIA #1](https://arenopia.itch.io/noan-01). Save the file to your device.
+2. Choose **Read → Import comic**, pick the file and confirm the title and
+   direction. Choose **Vertical scroll** for manhwa strips. Tap **Save on Pi**.
+   If the connection drops, check the shelf before retrying. A duplicate
+   file is rejected.
+3. Tap a book title. Swipe between pages, use arrow keys or scroll. The
+   page menu jumps directly to a page. **Saved on Pi** means you can reopen
+   it from another approved device. An open tab with an older version
+   cannot overwrite a newer saved position. Note the page, then reopen
+   if there is a conflict.
+4. Use **Save offline** for the original CBZ or a PDF for the built-in phone
+   viewer. Follow [the flight checklist](../../docs/phone-setup.md#read-on-the-go).
+   Your phone needs a connection to the Pi until the download finishes.
+   The PDF is a new image copy with one page per source image. Some viewers
+   ignore its starting page. After the trip, **Back from a trip?** sets the
+   Pi position to the top of your chosen page. **Remove from Pi** removes
+   the original and progress from the active shelf. Copies elsewhere remain.
+
+The Pi accepts up to 100 books and 2 GiB total. Each file may contain
+512 naturally sorted still JPEG, PNG or WebP pages at most, 96 MiB packed,
+256 MiB expanded, 8 MiB per page, 16,384 pixels per edge and 30 megapixels
+per page. Use numbered filenames. Split large volumes into chapters.
+The phone prepares PDFs locally up to 64 MiB and 512 megapixels total.
+Use the original CBZ in a comic reader if PDF export hits a limit.
+Keep your device and viewer updated and use trusted files. Archive checks
+cannot guarantee that every page will decode or be safe in another reader.
+
+**Optional [Chat](../chat/README.md)** uses the same owner bookmark. It
+sees only the messages you send in that window. It has no Library data
+mount and cannot read your books or notes. The existing Summarize notes
+button continues to use the browser.
+
 ## Turn it on
+
+**Setting up from a phone?** Use the [phone guide](../../docs/phone-setup.md#set-up-the-spare-from-the-phone)
+through Library. It verifies both login roles on the Pi. Skip the Mac
+instructions below when using that guide.
 
 1. Finish [Media over Wi-Fi](../media/README.md) from the [one-owner checklist](../../docs/personal-setup.md).
    Test the logins, VPN and one permitted episode. Leave the Pi by the router.
@@ -102,11 +199,13 @@ import stays visible with sending disabled. Use **Discard match**, check the
 source and review any remaining suggestion before you send it.
 
 **If the listed date is in the future**, both imports and suggestions wait.
-The phone shows at most two chart dates per series. The Pi checks all dates
-in the current chart's episode list (up to 100 entries per show). Conflicting
-dates put that episode on hold until a chart update resolves them. Charts
-are optional and can omit dates. Check the episode yourself if no date is
-available.
+The phone previews up to two dates on episode lists of 100 or fewer.
+The Pi checks up to 2,048 entries and retains known future or conflicting
+dates for saved shows across chart changes and restarts. A missing chart
+cannot clear a hold. On larger schedules or more than 100 holds for a
+show, a current date for that episode is required. Removing the title
+clears its saved holds. Charts can omit dates. Check undated episodes
+yourself.
 
 **If a title is missing.** Check **Sources** for a failed update. The Pi
 reads one recent page per feed. Older releases and busy periods can fall
@@ -183,7 +282,9 @@ the charts and keeps your saved titles and release settings.
   over the private owner URL. No account password, OAuth login or account
   scopes are used. The Pi checks the [English timetable](https://animeschedule.net/api/v3/documentation/anime)
   about every 30 minutes. Raw and dubbed fallback rows are ignored. Only a
-  unique title and episode match can supply an estimate. Known delays and
+  unique title and episode match can supply an estimate. With an episode
+  offset, the Pi checks both numbers. A delay for release 13 can hold
+  episode 1. Known delays and
   conflicting times stay on hold across empty results and restarts. Wait for
   an unambiguous update. An unavailable
   configured anime source pauses anime sends. Check its status, wait for retry or
@@ -235,9 +336,18 @@ images or fonts. Opening a source credit uses the phone's own connection.
 
 Anime follows (up to 100), preferences, up to 200 saved movies and shows,
 up to 200 imported matches, the last 500 sent entries, manual progress,
-any pending send, subtitle holds and the optional token live together in
+any pending send, date and subtitle holds and the optional token live together in
 `anime/data/owner.json` (0600, plain text). Keep the directory at 0700.
-The schedule, charts and up to 2,500 release rows per feed rebuild in memory.
+Read and Home each hold 100 entries in separate plain-text files,
+`anime/data/read.json` and `anime/data/home.json`, created at 0600 on
+first save. Imports and progress live under `anime/data/books/` in
+private directories with 0600 files. These are included in Library backups.
+Allow room for temporary archive copies. An interrupted import can leave
+a private staging directory until the next import. Leave credentials and
+sensitive account records out. Private
+files are readable by the Pi owner. A stale edit is rejected. Copy any
+unsaved text before refreshing. A lost reply requires checking the list
+before saving again. The schedule, charts and up to 2,500 release rows per feed rebuild in memory.
 The phone checks
 a small change marker and loads summaries when you open a title. Check Pi
 memory, temperature and DNS latency during actual playback.
@@ -256,14 +366,18 @@ memory, temperature and DNS latency during actual playback.
   Kodi. Run `./pi backup anime` for both modules. The library and queue pause together
   for the two archive copies. Avoid new submissions throughout the backup. Keep it encrypted.
   In a [quarantine restore](../../docs/recovery.md), check the watchlist, matches, history, permissions
-  and the actual queue together before resuming. A Media-only backup omits
+  and the actual queue together before resuming. Open an imported book,
+  check its saved position, then verify a saved chapter and
+  a household record and check that the player cannot access either list. A Media-only backup omits
   Anime. Keep the [matching release and snapshot](../../docs/release-snapshots.md)
   for rollback. Updates cover both modules when both are selected.
-- **Stop discovery.** Run `./pi disable anime`. Verify the Library address
+- **Stop discovery.** Disable optional Chat first with `./pi disable chat`
+  if selected. Run `./pi disable anime`. Verify the Library address
   closes and the queue, Kodi, DNS and private access still work. Files and
   existing torrents remain. Re-enable using the retained version and data.
-  An untouched library may have no owner file. If you confirm it was always
-  empty, run `./pi access unenroll anime-gateway` before re-enabling and
+  If you never saved Watch settings or titles, `owner.json` may be absent
+  even with Read and Home entries. Verify this against your backup first.
+  If Watch really was unused, run `./pi access unenroll anime-gateway` before re-enabling and
   repeat the login checks. Recover missing data before re-enabling any
   previously used library.
 - **Configuration failure.** Use [the emergency stop](../media/README.md#emergency-stop)

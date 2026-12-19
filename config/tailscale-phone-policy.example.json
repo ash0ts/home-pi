@@ -18,7 +18,8 @@
         "tag:home-pi:8443", "tag:home-pi:8444", "tag:home-pi:8445", "tag:home-pi:8446", "tag:home-pi:8447",
         "tag:home-pi:8448", "tag:home-pi:8449", "tag:home-pi:8450", "tag:home-pi:8451", "tag:home-pi:8452",
         "tag:home-pi:8454", "tag:home-pi:22", "tag:home-pi:53", "tag:home-pi:3001", "tag:home-pi:8080",
-        "tag:home-pi:8081", "tag:home-pi:8090", "tag:home-pi:8091", "tag:home-pi:8092"
+        "tag:home-pi:8081", "tag:home-pi:8090", "tag:home-pi:8091", "tag:home-pi:8092",
+        "tag:home-pi:8082", "tag:home-pi:8123"
       ]
     },
     {
@@ -30,7 +31,8 @@
         "tag:home-pi:8447", "tag:home-pi:8448", "tag:home-pi:8449", "tag:home-pi:8450", "tag:home-pi:8451",
         "tag:home-pi:8452", "tag:home-pi:8453", "tag:home-pi:8455", "tag:home-pi:22", "tag:home-pi:53",
         "tag:home-pi:3001", "tag:home-pi:8080", "tag:home-pi:8081", "tag:home-pi:8090", "tag:home-pi:8091",
-        "tag:home-pi:8092"
+        "tag:home-pi:8092",
+        "tag:home-pi:8082", "tag:home-pi:8123"
       ]
     },
     {
@@ -41,7 +43,8 @@
         "tag:home-pi:8447", "tag:home-pi:8448", "tag:home-pi:8449", "tag:home-pi:8450", "tag:home-pi:8451",
         "tag:home-pi:8452", "tag:home-pi:8453", "tag:home-pi:8454", "tag:home-pi:8455", "tag:home-pi:22",
         "tag:home-pi:53", "tag:home-pi:3001", "tag:home-pi:8080", "tag:home-pi:8081", "tag:home-pi:8090",
-        "tag:home-pi:8091", "tag:home-pi:8092"
+        "tag:home-pi:8091", "tag:home-pi:8092",
+        "tag:home-pi:8082", "tag:home-pi:8123"
       ]
     },
     {"src": "owner-phone", "proto": "udp", "deny": ["tag:home-pi:53"]},
